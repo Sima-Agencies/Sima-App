@@ -1,0 +1,20 @@
+import { z } from 'zod';
+const text=(n=500)=>z.string().max(n);
+const id=z.string().min(1).max(100);
+const logo=z.string().max(350000).regex(/^(|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/);
+export const brandSchema=z.object({business:text(120),tagline:text(160),about:text(2000),industry:text(100),audience:text(300),tone:text(100),email:text(160),phone:text(50),website:text(300),primary:z.string().regex(/^#[0-9a-fA-F]{6}$/),accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),font:z.enum(['sans','serif']),logo});
+export const lineSchema=z.object({description:text(300),quantity:z.number().min(0.01).max(100000),rate:z.number().min(0).max(100000000)});
+const contact=z.object({id,name:text(120),company:text(160),email:text(160),phone:text(60)});
+const quote=z.object({id,customerId:id,number:text(40),title:text(200),lines:z.array(lineSchema).min(1).max(50),notes:text(2000),status:z.enum(['draft','sent','accepted','declined']),createdAt:text(40),customerSnapshot:contact.optional(),brand:brandSchema});
+const task=z.object({id,title:text(240),done:z.boolean()});
+const job=z.object({id,quoteId:id,customerId:id,title:text(200),status:z.enum(['planned','in_progress','completed']),tasks:z.array(task).max(50),createdAt:text(40)});
+const invoice=z.object({id,jobId:id,customerId:id,quoteId:id,number:text(40),title:text(200),lines:z.array(lineSchema).min(1).max(50),notes:text(2000),status:z.enum(['draft','sent','paid']),dueDate:text(40),createdAt:text(40),customerSnapshot:contact.optional(),brand:brandSchema});
+const design=z.object({id,headline:text(120),body:text(400),cta:text(100),format:z.enum(['social','flyer','card']),createdAt:text(40)});
+const service=z.object({id,name:text(100),url:text(500),provider:text(100),renewal:text(40),notes:text(500)});
+export const workspaceSchema=z.object({brand:brandSchema,contacts:z.array(contact).max(500),quotes:z.array(quote).max(500),jobs:z.array(job).max(500),invoices:z.array(invoice).max(500),designs:z.array(design).max(100),services:z.array(service).max(100)});
+export type Brand=z.infer<typeof brandSchema>;
+export type Line=z.infer<typeof lineSchema>;
+export type Workspace=z.infer<typeof workspaceSchema>;
+export function emptyWorkspace():Workspace{return {brand:{business:'',tagline:'',about:'',industry:'',audience:'',tone:'Friendly and professional',email:'',phone:'',website:'',primary:'#644c82',accent:'#d2fa20',font:'sans',logo:''},contacts:[],quotes:[],jobs:[],invoices:[],designs:[],services:[]};}
+export const total=(lines:Line[])=>lines.reduce((sum,l)=>sum+l.quantity*l.rate,0);
+export const money=(amount:number)=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(amount);
