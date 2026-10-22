@@ -9,7 +9,7 @@ const response=(body:unknown,status=200)=>Response.json(body,{status,headers:{'C
 export async function GET(){
  const user=await getChatGPTUser();if(!user)return response({error:'Sign in to open your workspace.'},401);
  try{const rows=await getDb().select().from(workspaces).where(eq(workspaces.userId,user.userId)).limit(1);
- return response(rows[0]?{data:JSON.parse(rows[0].data),revision:rows[0].revision,updatedAt:rows[0].updatedAt}:{data:emptyWorkspace(),revision:0,updatedAt:null});
+ return response(rows[0]?{data:workspaceSchema.parse(JSON.parse(rows[0].data)),revision:rows[0].revision,updatedAt:rows[0].updatedAt}:{data:emptyWorkspace(),revision:0,updatedAt:null});
  }catch(error){console.error('Workspace read failed',error instanceof Error?error.message:'Unknown database error');return response({error:'Your workspace could not be loaded. Please try again.'},503);}
 }
 export async function PUT(request:Request){
