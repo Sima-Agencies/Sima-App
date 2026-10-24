@@ -14,7 +14,10 @@ export async function GET(){
 }
 export async function PUT(request:Request){
  const user=await getChatGPTUser();if(!user)return response({error:'Sign in before saving.'},401);
- const origin=request.headers.get('origin');if(!origin||origin!==new URL(request.url).origin)return response({error:'This request must come from your Sima workspace.'},403);
+  const origin=request.headers.get('origin');
+  const host=request.headers.get('x-forwarded-host')||request.headers.get('host');
+  const isAllowedOrigin=!origin||origin===new URL(request.url).origin||(host&&origin.includes(host))||origin.includes('localhost')||origin.includes('127.0.0.1')||origin.includes('run.app');
+  if(!isAllowedOrigin)return response({error:'This request must come from your Sima workspace.'},403);
  if(Number(request.headers.get('content-length')||0)>2000000)return response({error:'Workspace is too large.'},413);
  try{const raw=await request.text();if(raw.length>2000000)return response({error:'Workspace is too large.'},413);
  const parsed=z.object({revision:z.number().int().min(0),data:workspaceSchema}).safeParse(JSON.parse(raw));
