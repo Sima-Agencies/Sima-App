@@ -18,6 +18,7 @@ import {
   Check,
   ChevronDown,
 } from 'lucide-react';
+import { localDate,dateAfterDays } from '../lib/local-date';
 import type { Task, Workspace } from '../lib/workspace';
 
 type Priority = 'urgent' | 'high' | 'medium' | 'low';
@@ -29,8 +30,9 @@ export type TaskWithContext = Task & {
 
 interface MyTasksDashboardProps {
   data: Workspace;
-  onUpdateTask: (projectId: string, taskId: string, stage: Task['stage'], done: boolean, priority?: Priority) => Promise<void>;
-  onAddTask: (projectId: string, task: Omit<Task, 'id'>) => Promise<void>;
+  onUpdateTask: (projectId: string, taskId: string, stage: Task['stage'], done: boolean, priority?: Priority) => Promise<boolean>;
+  onAddTask: (projectId: string, task: Omit<Task, 'id'>) => Promise<boolean>;
+  onAddTasks: (projectId:string,tasks:Omit<Task,'id'>[])=>Promise<boolean>;
   onOpenProject: (projectId: string) => void;
   onNotify: (msg: string) => void;
   saving?: boolean;
@@ -40,6 +42,7 @@ export function MyTasksDashboard({
   data,
   onUpdateTask,
   onAddTask,
+  onAddTasks,
   onOpenProject,
   onNotify,
   saving = false,
@@ -50,12 +53,13 @@ export function MyTasksDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [aiSuggesting, setAiSuggesting] = useState(false);
+  const [suggestions,setSuggestions]=useState<{projectId:string;tasks:Omit<Task,'id'>[]}|null>(null);
 
   // New task form state
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskProject, setNewTaskProject] = useState(data.jobs[0]?.id || '');
   const [newTaskPriority, setNewTaskPriority] = useState<Priority>('medium');
-  const [newTaskDue, setNewTaskDue] = useState(new Date().toISOString().split('T')[0]);
+  const [newTaskDue, setNewTaskDue] = useState(localDate());
   const [newTaskAssignee, setNewTaskAssignee] = useState('');
 
   // Collect all tasks across all projects
@@ -70,7 +74,7 @@ export function MyTasksDashboard({
     );
   }, [data.jobs]);
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => localDate(), []);
 
   // Compute date urgency relative to today
   const getUrgency = useCallback((task: Task) => {
@@ -108,11 +112,12 @@ export function MyTasksDashboard({
     const active = allTasks.filter((t) => !t.done);
     const overdue = active.filter((t) => t.due && t.due < todayStr).length;
     const dueToday = active.filter((t) => t.due === todayStr).length;
-    const urgentCount = active.filter((t) => t.priority === 'urgent' || t.priority === 'high').length;
+    const urgentCount = active.filter((t) => t.priority === 'urgent' || t.priority === 'high' || (t.due && t.due <= todayStr)).length;
+    const thisWeek=active.filter(t=>['today','tomorrow','week'].includes(getUrgency(t).type)).length;
     const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
-    return { total, completed, active: active.length, overdue, dueToday, urgentCount, rate };
-  }, [allTasks, todayStr]);
+    return { total, completed, active: active.length, overdue, dueToday, urgentCount, thisWeek, rate };
+  }, [allTasks, todayStr, getUrgency]);
 
   // Filtered tasks
   const filteredTasks = useMemo(() => {
@@ -140,7 +145,7 @@ export function MyTasksDashboard({
       // Tab filter
       const urgency = getUrgency(t);
       if (filterTab === 'urgent') {
-        return !t.done && (urgency.type === 'overdue' || urgency.type === 'today' || t.priority === 'urgent');
+        return !t.done && (urgency.type === 'overdue' || urgency.type === 'today' || t.priority === 'urgent' || t.priority === 'high');
       }
       if (filterTab === 'today') {
         return !t.done && urgency.type === 'today';
@@ -258,25 +263,12 @@ export function MyTasksDashboard({
           business: data.brand.business || 'My Business',
         }),
       });
-      const resJson = await res.json();
-      if (resJson.tasks && Array.isArray(resJson.tasks)) {
-        for (const item of resJson.tasks) {
-          const days = item.daysFromNow || 3;
-          const due = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-          await onAddTask(targetProject.id, {
-            title: item.title,
-            done: false,
-            stage: (item.suggestedStage as Task['stage']) || 'todo',
-            priority: (item.priority as Priority) || 'medium',
-            due,
-            start: todayStr,
-            assignee: '',
-          });
-        }
-        onNotify(`Generated ${resJson.tasks.length} recommended tasks for ${targetProject.title}!`);
-      }
-    } catch {
-      onNotify('Could not reach AI task assistant. Check network connection.');
+      const resJson = await res.json() as {error?:string;tasks?:{title:string;priority:Priority;daysFromNow:number;suggestedStage:Task['stage']}[]};
+      if(!res.ok)throw Error(resJson.error||'Task suggestions are unavailable.');
+      if(!Array.isArray(resJson.tasks)||!resJson.tasks.length)throw Error('No task suggestions were returned.');
+      setSuggestions({projectId:targetProject.id,tasks:resJson.tasks.map((item:{title:string;priority:Priority;daysFromNow:number;suggestedStage:Task['stage']})=>({title:item.title,done:false,stage:item.suggestedStage,priority:item.priority,due:dateAfterDays(item.daysFromNow),start:todayStr,assignee:''}))});
+    } catch(error) {
+      onNotify(error instanceof Error?error.message:'Could not reach the task assistant.');
     } finally {
       setAiSuggesting(false);
     }
@@ -354,7 +346,7 @@ export function MyTasksDashboard({
             )}
           </div>
           <div className="text-2xl font-bold text-[#27232d]">{stats.urgentCount}</div>
-          <div className="text-[11px] text-[#746c7f] mt-1">High & urgent priority items</div>
+          <div className="text-[11px] text-[#746c7f] mt-1">Overdue, due today or high priority</div>
         </div>
 
         <div
@@ -389,8 +381,8 @@ export function MyTasksDashboard({
               This Week
             </span>
           </div>
-          <div className="text-2xl font-bold text-[#27232d]">{stats.active}</div>
-          <div className="text-[11px] text-[#746c7f] mt-1">Active items to execute</div>
+          <div className="text-2xl font-bold text-[#27232d]">{stats.thisWeek}</div>
+          <div className="text-[11px] text-[#746c7f] mt-1">Due in the next seven days</div>
         </div>
 
         <div
@@ -462,7 +454,7 @@ export function MyTasksDashboard({
                   : 'text-[#70558e] hover:bg-purple-50'
               }`}
             >
-              Active ({stats.active})
+              This Week ({stats.thisWeek})
             </button>
             <button
               type="button"
@@ -590,7 +582,7 @@ export function MyTasksDashboard({
                     onClick={async () => {
                       const nextDone = !task.done;
                       const nextStage: Task['stage'] = nextDone ? 'done' : 'todo';
-                      await onUpdateTask(task.projectId, task.id, nextStage, nextDone);
+                      if(!await onUpdateTask(task.projectId, task.id, nextStage, nextDone))return;
                       onNotify(nextDone ? `Marked "${task.title}" as completed!` : `Reopened "${task.title}"`);
                     }}
                     className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-all flex-shrink-0 cursor-pointer ${
@@ -660,7 +652,7 @@ export function MyTasksDashboard({
                       onChange={async (e) => {
                         const newStage = e.target.value as Task['stage'];
                         const isDone = newStage === 'done';
-                        await onUpdateTask(task.projectId, task.id, newStage, isDone);
+                        if(!await onUpdateTask(task.projectId, task.id, newStage, isDone))return;
                         onNotify(`Updated status to ${newStage.replace('_', ' ')}`);
                       }}
                       className="text-xs bg-[#f6f5f8] hover:bg-white border border-[#e1d8eb] rounded-lg px-2.5 py-1.5 pr-7 text-slate-700 font-medium cursor-pointer focus:outline-none appearance-none"
@@ -679,7 +671,7 @@ export function MyTasksDashboard({
                       type="button"
                       disabled={saving}
                       onClick={async () => {
-                        await onUpdateTask(task.projectId, task.id, 'done', true);
+                        if(!await onUpdateTask(task.projectId, task.id, 'done', true))return;
                         onNotify(`Marked "${task.title}" as completed!`);
                       }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-600 hover:text-white transition-all shadow-2xs"
@@ -692,7 +684,7 @@ export function MyTasksDashboard({
                       type="button"
                       disabled={saving}
                       onClick={async () => {
-                        await onUpdateTask(task.projectId, task.id, 'todo', false);
+                        if(!await onUpdateTask(task.projectId, task.id, 'todo', false))return;
                         onNotify(`Reopened task "${task.title}"`);
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-dashed border-gray-300 rounded-lg hover:bg-gray-100 transition-colors"
@@ -709,10 +701,16 @@ export function MyTasksDashboard({
         )}
       </div>
 
+      {suggestions&&<section className="rounded-2xl border border-purple-200 bg-white p-5 space-y-4" aria-label="Review suggested tasks">
+        <h3 className="font-bold text-lg">Review suggested tasks</h3>
+        <p className="text-sm text-slate-600">Nothing is saved yet. Add these suggestions to your project, then edit them as needed.</p>
+        <ul className="space-y-3">{suggestions.tasks.map((task,index)=><li key={index} className="border-b border-purple-100 pb-3"><strong>{task.title}</strong><p className="text-xs text-slate-600">{task.priority} · Due {task.due}</p></li>)}</ul>
+        <div className="flex gap-3 flex-wrap"><button className="btn primary" disabled={saving} onClick={async()=>{if(await onAddTasks(suggestions.projectId,suggestions.tasks)){onNotify('Suggested tasks saved to your project.');setSuggestions(null)}}}>Add {suggestions.tasks.length} tasks to project</button><button className="btn" onClick={()=>setSuggestions(null)}>Discard suggestions</button></div>
+      </section>}
       {/* Add Task Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs grid place-items-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl border border-[#e1d8eb] animate-in fade-in zoom-in-95 duration-150">
+        <div role="dialog" aria-modal="true" aria-label="Add task" className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-xs grid place-items-center p-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-[#e1d8eb] animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-[#f0ebf5]">
               <div>
                 <span className="text-[10px] uppercase font-bold text-[#70558e] tracking-wider">
@@ -733,7 +731,7 @@ export function MyTasksDashboard({
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!newTaskTitle.trim()) return;
-                await onAddTask(newTaskProject, {
+                const saved=await onAddTask(newTaskProject, {
                   title: newTaskTitle.trim(),
                   done: false,
                   stage: 'todo',
@@ -742,6 +740,7 @@ export function MyTasksDashboard({
                   start: todayStr,
                   assignee: newTaskAssignee,
                 });
+                if(!saved)return;
                 onNotify(`Added task "${newTaskTitle}" to project.`);
                 setNewTaskTitle('');
                 setShowAddModal(false);
@@ -749,10 +748,10 @@ export function MyTasksDashboard({
               className="space-y-4 mt-4"
             >
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor="quick-task-title" className="block text-xs font-semibold text-slate-700 mb-1">
                   Task Title *
                 </label>
-                <input
+                <input id="quick-task-title"
                   type="text"
                   required
                   maxLength={240}
@@ -765,14 +764,15 @@ export function MyTasksDashboard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor="quick-task-project" className="block text-xs font-semibold text-slate-700 mb-1">
                     Project Workspace *
                   </label>
-                  <select
+                  <select id="quick-task-project"
                     value={newTaskProject}
                     onChange={(e) => setNewTaskProject(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-white border border-[#ded5e7] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#70558e]"
                   >
+                    {!data.jobs.length&&<option value="">New general business workspace</option>}
                     {data.jobs.map((j) => (
                       <option key={j.id} value={j.id}>
                         {j.title}
@@ -782,10 +782,10 @@ export function MyTasksDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor="quick-task-priority" className="block text-xs font-semibold text-slate-700 mb-1">
                     Priority Level
                   </label>
-                  <select
+                  <select id="quick-task-priority"
                     value={newTaskPriority}
                     onChange={(e) => setNewTaskPriority(e.target.value as Priority)}
                     className="w-full px-3 py-2 text-xs bg-white border border-[#ded5e7] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#70558e]"
@@ -800,10 +800,10 @@ export function MyTasksDashboard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor="quick-task-due" className="block text-xs font-semibold text-slate-700 mb-1">
                     Target Due Date
                   </label>
-                  <input
+                  <input id="quick-task-due"
                     type="date"
                     value={newTaskDue}
                     onChange={(e) => setNewTaskDue(e.target.value)}
@@ -812,10 +812,10 @@ export function MyTasksDashboard({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor="quick-task-owner" className="block text-xs font-semibold text-slate-700 mb-1">
                     Assignee (Optional)
                   </label>
-                  <select
+                  <select id="quick-task-owner"
                     value={newTaskAssignee}
                     onChange={(e) => setNewTaskAssignee(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-white border border-[#ded5e7] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#70558e]"

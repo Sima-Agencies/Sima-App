@@ -18,5 +18,5 @@ const write=await fetch(base+'/api/workspace',{method:'PUT',headers,body:JSON.st
 const reread=await(await fetch(base+'/api/workspace',{headers})).json();assert.equal(reread.data.brand.business,data.brand.business);assert.equal(reread.revision,saved.revision);
 const stale=await fetch(base+'/api/workspace',{method:'PUT',headers,body:JSON.stringify({revision:existing.revision,data})});assert.equal(stale.status,409);
 const bad=await fetch(base+'/api/workspace',{method:'PUT',headers,body:JSON.stringify({revision:saved.revision,data:invalid})});assert.equal(bad.status,400);
-const reset=await fetch(base+'/api/workspace',{method:'PUT',headers,body:JSON.stringify({revision:saved.revision,data:existing.data})});assert.equal(reset.status,200);
-console.log('PASS: authentication, origin protection, schema validation, persistent records, quote totals and concurrent-update protection. Previous local test workspace restored.');
+const reset=await fetch(base+'/api/workspace',{method:'PUT',headers,body:JSON.stringify({revision:saved.revision,data:emptyWorkspace()})});assert.equal(reset.status,200);
+console.log('PASS: authentication, origin protection, schema validation, persistent records, quote totals and concurrent-update protection. Local test workspace reset.');

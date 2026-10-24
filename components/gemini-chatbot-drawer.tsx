@@ -45,7 +45,7 @@ export function GeminiChatbotDrawer({
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<string>('gemini-3.8-flash');
+  const [service,setService]=useState<'checking'|'ready'|'unconfigured'|'unavailable'>('checking');
   const [activeRole, setActiveRole] = useState<'advisor' | 'quick' | 'strategy'>('advisor');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -56,23 +56,12 @@ export function GeminiChatbotDrawer({
     }
   }, [messages, isOpen]);
 
-  const getSystemInstruction = () => {
-    const businessContext = `Current business name: "${data.brand.business || 'Unnamed'}", Industry: "${
-      data.brand.industry || 'SMME'
-    }", Tone: "${data.brand.tone || 'Professional & friendly'}". Active projects count: ${data.jobs.length}.`;
-
-    if (activeRole === 'quick') {
-      return `You are a rapid response task and operations coordinator for this business. Keep answers under 3 punchy bullet points. ${businessContext}`;
-    }
-    if (activeRole === 'strategy') {
-      return `You are an executive brand strategist and commercial advisor. Provide high-level, rigorous business guidance on pricing, proposals, growth, and cash flow. ${businessContext}`;
-    }
-    return `You are Sima AI, a warm, professional everyday business partner for an SMME owner. Help them draft copy, prioritize tasks, refine customer communications, and plan project milestones. ${businessContext}`;
-  };
+  useEffect(()=>{if(!isOpen)return;let active=true;setService('checking');fetch('/api/ai/chat').then(async r=>{if(!r.ok)throw Error();const status=await r.json() as {configured:boolean};if(active)setService(status.configured?'ready':'unconfigured')}).catch(()=>{if(active)setService('unavailable')});return()=>{active=false}},[isOpen]);
 
   const handleSend = async (customPrompt?: string) => {
     const promptToSend = customPrompt || input.trim();
     if (!promptToSend || loading) return;
+    if(service!=='ready'){onNotify('Sima AI is not connected yet. Please contact Sima to configure it.');return;}
 
     const userMsg: Message = {
       id: crypto.randomUUID(),
@@ -91,13 +80,12 @@ export function GeminiChatbotDrawer({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
-          model: selectedModel,
-          systemInstruction: getSystemInstruction(),
+          messages: newMessages.slice(-20).map((m) => ({ role: m.role, content: m.content })),
+          mode: activeRole,
         }),
       });
 
-      const json = await response.json();
+      const json = await response.json() as {error?:string;text?:string};
       if (!response.ok) {
         throw new Error(json.error || 'Failed to generate response.');
       }
@@ -125,19 +113,13 @@ export function GeminiChatbotDrawer({
 
   const handleRoleChange = (role: 'advisor' | 'quick' | 'strategy') => {
     setActiveRole(role);
-    if (role === 'quick') {
-      setSelectedModel('gemini-3.1-flash-lite');
-    } else if (role === 'strategy') {
-      setSelectedModel('gemini-4-argon');
-    } else {
-      setSelectedModel('gemini-3.8-flash');
-    }
+
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[450px] bg-white shadow-2xl border-l border-[#e9e4ee] flex flex-col animate-in slide-in-from-right duration-200">
+    <div role="dialog" aria-modal="true" aria-label="Sima AI assistant" className="fixed inset-y-0 right-0 z-[90] w-full sm:w-[450px] bg-white shadow-2xl border-l border-[#e9e4ee] flex flex-col animate-in slide-in-from-right duration-200">
       {/* Drawer Header */}
       <div className="p-4 bg-[#70558e] text-white flex items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -171,6 +153,7 @@ export function GeminiChatbotDrawer({
           </button>
           <button
             type="button"
+            aria-label="Close AI assistant"
             onClick={onClose}
             className="p-1.5 rounded-full hover:bg-white/10 text-white"
           >
@@ -191,7 +174,7 @@ export function GeminiChatbotDrawer({
                 : 'text-slate-600 hover:bg-white'
             }`}
           >
-            Advisor (Flash)
+            Advisor
           </button>
           <button
             type="button"
@@ -202,7 +185,7 @@ export function GeminiChatbotDrawer({
                 : 'text-slate-600 hover:bg-white'
             }`}
           >
-            Fast (Lite)
+            Quick help
           </button>
           <button
             type="button"
@@ -213,13 +196,14 @@ export function GeminiChatbotDrawer({
                 : 'text-slate-600 hover:bg-white'
             }`}
           >
-            Strategy (Argon)
+            Strategy
           </button>
         </div>
 
-        <span className="text-[10px] text-[#746c7f] font-mono">{selectedModel}</span>
+        <span className="text-[10px] text-[#746c7f] font-mono">{service==='ready'?'Connected':'Setup required'}</span>
       </div>
 
+      {service!=='ready'&&<div role="status" className="p-4 text-xs bg-amber-50 text-amber-900 border-b border-amber-200">{service==='checking'?'Checking AI connection…':service==='unconfigured'?'AI is not connected yet. Sima needs to configure a Gemini API key. Your other business tools are available.':'AI connection is unavailable. Please try again later.'}</div>}
       {/* Message Thread */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#faf9fc]">
         {messages.map((m) => {
@@ -277,7 +261,7 @@ export function GeminiChatbotDrawer({
         {loading && (
           <div className="flex items-center gap-2 text-xs text-[#70558e] p-2 bg-white rounded-xl border border-purple-100 w-fit">
             <LoaderCircle size={15} className="animate-spin text-[#70558e]" />
-            <span>Thinking with {selectedModel}…</span>
+            <span>Preparing a response…</span>
           </div>
         )}
 
@@ -323,12 +307,12 @@ export function GeminiChatbotDrawer({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask Sima AI (${activeRole})…`}
-            disabled={loading}
+            aria-label="Message for Sima AI" maxLength={3000} disabled={loading || service!=='ready'}
             className="w-full pl-3.5 pr-10 py-2.5 text-xs bg-[#f6f5f8] border border-gray-200 rounded-xl focus:bg-white focus:border-[#70558e] focus:outline-none transition-colors"
           />
           <button
             type="submit"
-            disabled={loading || !input.trim()}
+            aria-label="Send AI message" disabled={loading || !input.trim() || service!=='ready'}
             className="absolute right-2 p-1.5 rounded-lg bg-[#70558e] text-white hover:bg-[#513b68] disabled:opacity-40 transition-colors"
           >
             <CornerDownLeft size={14} />
