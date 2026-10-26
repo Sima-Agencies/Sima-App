@@ -1,0 +1,3 @@
+import {published} from '../../../../lib/published';
+export const dynamic='force-dynamic';
+export async function GET(_request:Request,{params}:{params:Promise<{slug:string}>}){const p=await published((await params).slug);if(!p?.profile.logo)return new Response('Logo unavailable.',{status:404});const logo=p.profile.logo;if(logo==='/assets/luleka-farming.png')return Response.redirect(new URL(logo,_request.url).href);const match=logo.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);if(!match)return new Response('Logo unavailable.',{status:404});const bytes=Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0));return new Response(bytes,{headers:{'Content-Type':match[1],'Cache-Control':'public,max-age=300','X-Content-Type-Options':'nosniff'}});}

@@ -7,7 +7,7 @@ export const invoiceDetailsSchema=z.object({
  discount:z.number().min(0).max(100).default(0),taxRate:z.number().min(0).max(100).default(0),
  payments:z.array(z.object({id:short,amount:z.number().positive().max(1e12),date:short,reference:short})).max(100).default([]),
  events:z.array(z.object({at:short,message:short})).max(200).default([]),
- issuedAt:short.default(''),voided:z.boolean().default(false)
+ reviewUrl:z.union([z.literal(''),z.string().url().max(1000).refine(v=>/^https?:\/\//.test(v))]).default(''),issuedAt:short.default(''),voided:z.boolean().default(false)
 });
 export type InvoiceDetails=z.infer<typeof invoiceDetailsSchema>;
 export const deliverySchema=z.object({
