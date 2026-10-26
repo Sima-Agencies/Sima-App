@@ -1,40 +1,50 @@
 # Sima Business Hub
 
-A brand-led business workspace: set up your identity once and reuse it across documents, marketing and daily work. Navigation: Overview, Advisory, Connect, Create, Assets and My Projects.
+Set up your brand once. Automate the rest.
 
-## Working flows
+A business workspace for branded documents and daily work, with a separate client–Sima delivery space. Keep the Sima interface identity while applying each customer's own brand to their outputs.
 
-- Save a business identity and upload a logo. New designs and documents reuse that identity.
-- Create and edit customers and draft quotations.
-- Record a quote as accepted to create one linked job with a delivery checklist.
-- Add delivery steps and record task progress.
-- Create an invoice from the agreed quote, edit its due date/payment details and manually record payment status.
-- Print quotations/invoices to PDF and download creative templates as SVG.
-- Export workspace data as JSON.
-- Create standalone invoices, receipts from paid invoices, flyers, posters, social posts, business cards, company profiles and CVs under Create.
-- Save reusable photos in Assets and select them for marketing layouts. Save and reopen creations from the library.
-- Create project workspaces with task owners, dates, list/board/Gantt views and deliverable approval records.
-- See quote/invoice activity graphs and task progress based on saved records.
-- Use a rules-based business check-up and 90-day plan, and prepare a brief to share with Sima.
+## Included workflows
 
-## Storage and access
+- Overview: saved-record activity charts, open quotes, invoice balances, upcoming business tasks and Sima projects awaiting client action.
+- Create: invoice studio, quotations, receipts, flyers, social posts, posters, business cards, company profiles, CVs and business project workspaces.
+- Invoice studio: customer/item details, reusable previous items, item duplication/reordering, three templates, colour/font/logo-placement controls, reusable default template, terms and payment details, exact decimal line rounding, discounts/tax, partial-payment records, PDF printing, duplication and voiding. Issued invoice content is locked on the server.
+- Sharing: email/WhatsApp message preparation and customer-restricted invoice links. Links require sign-in, expire after seven days and can be revoked. Payment and delivery statuses are not inferred from opening another app.
+- My Projects: separate business tasks and Sima delivery projects. Sima projects have project lead/team records, milestones/Gantt, conversations, internal staff notes, versioned proofs, client reviews, approved deliverables, scope-change requests and a separate record of Sima charges.
+- Connect: creates a service-request project and conversation. Meeting dates need separate agreement.
+- Assets: brand details, reusable photos, creations, approved Sima deliverables and labelled external Google Drive/OneDrive folder links.
+- Shared business access: owner-managed grants to verified sign-in emails. Editor, viewer and Sima collaborator roles are checked on the server. Sima access covers all delivery projects in that business but excludes the client's sales records. Task owner names are independent from account access.
+- Luleka Farming demo: select from the workspace switcher or open `/?workspace=demo`. Includes the supplied logo, sample customers, produce invoice/deposit, quote, farm tasks and a sample Sima brand-launch project. Each signed-in user's demo is stored separately from their real business data. External sharing is disabled in the demo.
 
-The Sites platform supplies authenticated identity. The server uses the stable user ID to isolate each workspace in D1. Anonymous reads/writes are rejected. Writes require a matching Origin, validated bounded data and the current record revision. An outdated revision returns 409 instead of overwriting newer work.
+## Access and persistence
 
-The Site remains owner-only under its existing access policy. Selecting a role does not grant access; no self-selected staff permissions are implemented.
+Sites provides verified identity through its gateway. D1 stores per-business workspace records, access grants, invoice sharing records and AI rate limits. Legacy user-owned workspaces retain their existing keys; shared access resolves through an email grant rather than a self-selected role. Writes use a validated byte-limited payload and revision checks.
 
-People are assignment records inside the account's workspace. They are not user invitations or shared multi-user workspaces. Briefs and approvals are manually recorded; Connect does not send requests or book meetings. Payment states are manually recorded. The advisory plan is rules-based, not an AI service. Saved creations snapshot brand colours and typography and resolve the current logo and selected saved photo when reopened.
+The existing deployment remains owner-private. A workspace grant does not grant permission to open the hosted Site; the owner must deliberately grant the person Site access as well. This release does not expand that hosting audience.
 
-## Development
+Invoice links are not public bearer links. The recipient signs in using the invoice's customer email, or holds business editor/viewer access. The Site access policy also applies. A restricted Site can prevent a customer opening the link; PDF sharing is available through the user's own messaging tools.
 
-Node >=22.13. The Sites plugin manages install/build/package/publish. The portable development server supports loopback-only mock sign-in at /signin-with-chatgpt?return_to=/.
+Internal notes are filtered out of client responses and preserved when business data is saved. Client approval captures the version, reviewer and time. Existing approved versions are retained when a new proof version is submitted.
 
-After building, apply drizzle/0000_absent_korath.sql to the local D1 instance using the starter migration instructions. Hosted migrations are applied by Sites deployment.
+## Development and checks
 
-Run `npm run test:unit` for task-batch, date and request checks. With the development server on 127.0.0.1:5178, run `node scripts/verify-regressions.mjs` for authentication, Origin checks, saved task batches, validation and concurrent-save checks. This restores the previous local mock workspace after the test.
+Use Node.js 24 and `npm ci`. Build with `npm run build`. Apply all SQL files in `drizzle/` to the local D1 instance; hosted migrations are applied during Sites publication. Run the local preview using `npm run dev -- --port 5178` and its loopback-only development sign-in.
 
-## External services
+- `npm run typecheck`
+- `npm run test:unit`
+- With local preview running: `npm run test:workspace`
+- With local preview and migrations: `npm run test:collaboration`
 
-No Sage, WHMCS, payment gateway, Google Business Profile or social publishing account is connected. Gemini chat and task suggestions have authenticated server endpoints, bounded input and a persistent per-user limit of ten requests per minute. Set GEMINI_API_KEY as a Sites runtime secret to enable them; GEMINI_MODEL is an optional server setting. Without the key, the UI clearly shows that AI is not connected. Provider failures return errors, never fabricated AI results. Task suggestions require review and save as a single batch. Template generation works without an external AI provider. Sima help prepares a request brief and links to the contact page; it does not claim to submit a ticket.
+The collaboration test inserts uniquely named disposable local fixtures and removes them in `finally`. It verifies role isolation, hidden internal notes, revision conflicts, locked issued invoices, partial payments, approvals, restricted links and revocation. Never run local fixture tests against a production database.
 
-The Gemini transport follows the official REST generateContent API: https://ai.google.dev/api/generate-content. Keys and provider errors are never returned to clients. The client's selected help mode changes the server's fixed prompt style; it cannot select an arbitrary model or replace the server instruction.
+## External services and current boundaries
+
+Email and WhatsApp sharing open a prepared message for the user to review and send. A transactional email provider, WhatsApp Business delivery, automated reminders and bank/payment verification are not connected. PDFs use the browser's Print / Save PDF facility. Charges under My account with Sima are manually recorded commercial references, not a payment processor or full accounting ledger.
+
+Cloud folders are external shortcuts with the provider's permissions; files are not synced or copied. Sima proofs use file/review URLs. This release does not include arbitrary file uploads, cloud OAuth, accounting integrations or a multi-client staff workload report. Shared workspaces can be selected individually.
+
+Advisory uses rules and checklists. Optional Gemini endpoints require `GEMINI_API_KEY` in the server secret store. Without it the UI explicitly reports that AI is not connected. Keys, local data and runtime state are excluded from source. No emails, WhatsApp messages, payments or collaborator invitations are sent as part of the demonstration.
+
+## Deployment
+
+The supported existing Site is published through the Sites workflow. GitHub stores source and runs checks; a push alone does not publish the app. Independent hosting needs an authenticated gateway/session implementation and D1. Do not trust identity headers from the public internet. The sanitised GitHub handoff omits the live Site identifier and all local records.
