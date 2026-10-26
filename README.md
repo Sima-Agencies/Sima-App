@@ -48,3 +48,13 @@ Advisory uses rules and checklists. Optional Gemini endpoints require `GEMINI_AP
 ## Deployment
 
 The supported existing Site is published through the Sites workflow. GitHub stores source and runs checks; a push alone does not publish the app. Independent hosting needs an authenticated gateway/session implementation and D1. Do not trust identity headers from the public internet. The sanitised GitHub handoff omits the live Site identifier and all local records.
+
+## Business readiness upgrade (26 October 2026)
+
+Business Profile publishes an explicit whitelist of selected company information to the separate public-profiles service. Contacts and brand-kit downloads are optional. Publishing requires the workspace owner and explicit confirmation; private files, invoices and compliance records are excluded. Public feedback requires sign-in and consent, is limited to one review per account/business, and is labelled signed-in rather than verified purchase. Moderation retains records and audit reasons.
+
+Assets includes a private PDF/image vault, reusable photos and email-signature generation. Compliance stores document records, review dates, notes and selected-file ZIP packs, with educational links to official portals. It does not issue documents, retrieve government records, verify current compliance or submit tenders. Website & domain stores service/renewal records; it does not change DNS or verify SSL.
+
+The Sima Admin page uses a server-configured verified administrator email, not a selected workspace role. It provides actual seen-user counts, business summaries, requests, account suspension/restore, project-status overrides and review moderation with audit trails. It does not expose private compliance files.
+
+Hosting needs D1 DB and private R2 BUCKET. Configure PROFILE_SERVICE_URL, matching secret PROFILE_PUBLISH_KEY in both sites, and SIMA_ADMIN_EMAIL on the private Hub. Keep credentials in runtime settings, never source. The public-profiles app has its own D1 database and public audience; the Hub remains private. Run scripts/verify-holistic.mjs with both local previews and test-only matching keys to check the cross-site workflow.

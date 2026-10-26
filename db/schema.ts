@@ -12,3 +12,7 @@ export const workspaceAccess=sqliteTable('sima_workspace_access',{
 export const invoiceShares=sqliteTable('sima_invoice_shares',{
  id:text('id').primaryKey(),workspaceId:text('workspace_id').notNull(),invoiceId:text('invoice_id').notNull(),tokenHash:text('token_hash').notNull(),expiresAt:text('expires_at').notNull(),data:text('data').notNull(),revoked:integer('revoked').notNull().default(0)
 });
+export const hubUsers=sqliteTable('sima_hub_users',{id:text('id').primaryKey(),email:text('email').notNull(),name:text('name').notNull(),lastSeen:text('last_seen').notNull()});
+export const hubAccounts=sqliteTable('sima_hub_accounts',{workspaceId:text('workspace_id').primaryKey(),state:text('state').notNull().default('active'),reason:text('reason').notNull().default(''),updatedAt:text('updated_at').notNull()});
+export const hubAudit=sqliteTable('sima_hub_audit',{id:text('id').primaryKey(),actorId:text('actor_id').notNull(),action:text('action').notNull(),target:text('target').notNull(),reason:text('reason').notNull(),at:text('at').notNull()});
+export const privateFiles=sqliteTable('sima_private_files',{id:text('id').primaryKey(),workspaceId:text('workspace_id').notNull(),name:text('name').notNull(),mime:text('mime').notNull(),size:integer('size').notNull(),category:text('category').notNull(),createdAt:text('created_at').notNull()});

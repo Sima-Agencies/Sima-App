@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { and,eq } from 'drizzle-orm';
 import { getChatGPTUser } from '../../chatgpt-auth';
 import { getDb } from '../../../db';
-import { workspaces } from '../../../db/schema';
+import { workspaces,hubUsers } from '../../../db/schema';
 import { emptyWorkspace,workspaceSchema } from '../../../lib/workspace';
 import { isSameOrigin,readBoundedJson } from '../../../lib/request-security';
 import { resolveWorkspace } from '../../../lib/workspace-access';
@@ -12,12 +12,13 @@ export const dynamic='force-dynamic';
 const response=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function GET(request:Request){
  const user=await getChatGPTUser();if(!user)return response({error:'Sign in to open your workspace.'},401);
- try{const access=await resolveWorkspace(request,user);const rows=await getDb().select().from(workspaces).where(eq(workspaces.userId,access.key)).limit(1);
+ try{await getDb().insert(hubUsers).values({id:user.userId,email:user.email,name:user.displayName,lastSeen:new Date().toISOString()}).onConflictDoUpdate({target:hubUsers.id,set:{name:user.displayName,email:user.email,lastSeen:new Date().toISOString()}});const access=await resolveWorkspace(request,user);const rows=await getDb().select().from(workspaces).where(eq(workspaces.userId,access.key)).limit(1);
  let data=rows[0]?workspaceSchema.parse(JSON.parse(rows[0].data)):access.demo?lulekaDemo():emptyWorkspace();
+ if(access.demo&&rows[0]){const raw=JSON.parse(rows[0].data),sample=lulekaDemo();if(!data.publicProfile.name)data.publicProfile=sample.publicProfile;if(!data.compliance.length)data.compliance=sample.compliance;}
  if(access.role==='sima')data={...emptyWorkspace(),brand:data.brand,clientProjects:data.clientProjects};
  else if(!access.demo)data={...data,clientProjects:data.clientProjects.map(p=>({...p,messages:p.messages.filter(m=>!m.internal)}))};
  return response({data,revision:rows[0]?.revision||0,updatedAt:rows[0]?.updatedAt||null,role:access.role,workspaceId:access.key,demo:access.demo});
- }catch(error){if(error instanceof Error&&error.message==='forbidden')return response({error:'You do not have access to this workspace.'},403);console.error('Workspace read failed',error instanceof Error?error.message:'Unknown database error');return response({error:'Your workspace could not be loaded. Please try again.'},503);}
+ }catch(error){if(error instanceof Error&&error.message==='suspended')return response({error:'This workspace is temporarily suspended. Contact Sima for assistance.'},403);if(error instanceof Error&&error.message==='forbidden')return response({error:'You do not have access to this workspace.'},403);console.error('Workspace read failed',error instanceof Error?error.message:'Unknown database error');return response({error:'Your workspace could not be loaded. Please try again.'},503);}
 }
 export async function PUT(request:Request){
  const user=await getChatGPTUser();if(!user)return response({error:'Sign in before saving.'},401);
@@ -46,5 +47,5 @@ export async function PUT(request:Request){
  :await db.update(workspaces).set({data:JSON.stringify(data),revision:revision+1,updatedAt}).where(and(eq(workspaces.userId,access.key),eq(workspaces.revision,revision))).returning({revision:workspaces.revision});
  if(!changed.length)return response({error:'A newer workspace was saved in another tab. Export your current data before reloading to avoid losing unsaved edits.'},409);
  return response({revision:changed[0].revision,updatedAt});
- }catch(error){if(error instanceof Error&&error.message==='forbidden')return response({error:'You do not have access to this workspace.'},403);if(error instanceof SyntaxError||(error instanceof Error&&error.message==='invalid_json'))return response({error:'Invalid data format.'},400);if(error instanceof Error&&error.message==='payload_too_large')return response({error:'Workspace is too large.'},413);console.error('Workspace save failed',error instanceof Error?error.message:'Unknown database error');return response({error:'Your changes could not be saved. Please retry.'},503);}
+ }catch(error){if(error instanceof Error&&error.message==='suspended')return response({error:'This workspace is temporarily suspended. Contact Sima for assistance.'},403);if(error instanceof Error&&error.message==='forbidden')return response({error:'You do not have access to this workspace.'},403);if(error instanceof SyntaxError||(error instanceof Error&&error.message==='invalid_json'))return response({error:'Invalid data format.'},400);if(error instanceof Error&&error.message==='payload_too_large')return response({error:'Workspace is too large.'},413);console.error('Workspace save failed',error instanceof Error?error.message:'Unknown database error');return response({error:'Your changes could not be saved. Please retry.'},503);}
 }
