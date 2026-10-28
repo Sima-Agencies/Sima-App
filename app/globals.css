@@ -41,3 +41,4 @@
 .ops-shell .top-right .btn{display:inline-flex}.ops-pagination{display:flex;gap:10px;align-items:center;margin-bottom:17px}.ops-pagination>span{color:var(--muted);font-size:11px;margin-right:auto}
 .ops-shell .workspace-label>.avatar{background:#e7ddef;color:var(--purple)}
 @media(max-width:650px){.ops-shell .page-heading{flex-direction:column;gap:15px}.ops-shell .topbar .breadcrumb{max-width:48%}}
+.ops-demo-switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:22px}.ops-demo-switch>span{margin-right:auto;font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--purple)}.ops-shell .sidebar nav button{padding:10px 14px}

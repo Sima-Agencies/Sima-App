@@ -1,6 +1,6 @@
-import {demoPublicProfile} from './profile-schema';
-import { emptyWorkspace,workspaceSchema } from './workspace';
-import { invoiceDetailsSchema } from './business-suite';
+import {demoPublicProfile} from './profile-schema.ts';
+import { emptyWorkspace,workspaceSchema } from './workspace.ts';
+import { invoiceDetailsSchema } from './business-suite.ts';
 export function lulekaDemo(){
  const w=emptyWorkspace();w.publicProfile={...demoPublicProfile(),publishedUrl:"",publishedAt:""};w.compliance=[{id:"demo-cipc",title:"Company registration documents",category:"CIPC",fileId:"",reviewDate:"",notes:"Upload actual documents from CIPC for your real business. No official document is supplied in this demo."},{id:"demo-tcs",title:"Tax compliance supporting record",category:"Tax compliance",fileId:"",reviewDate:"",notes:"Use SARS eFiling to request a TCS PIN. An uploaded record does not verify current tax compliance."},{id:"demo-csd",title:"CSD supplier report",category:"CSD",fileId:"",reviewDate:"",notes:"Download your own supplier report from the official CSD portal."}];
  w.brand={...w.brand,business:'Luleka Farming',tagline:'Growing good things, together.',about:'Demonstration business supplying fresh produce, poultry and farm products to local households and retailers.',industry:'Agriculture',audience:'Local retailers, caterers and households',tone:'Warm, dependable and practical',email:'hello@luleka.example',phone:'',website:'',primary:'#064b2c',accent:'#e9b400',logo:'/assets/luleka-farming.png'};
@@ -15,3 +15,4 @@ export function lulekaDemo(){
  w.creations=[{id:'demo-flyer',kind:'flyer',title:'Fresh from Luleka',fields:{headline:'Fresh from our farm.',body:'Seasonal produce. Carefully packed. Ready for your table.',cta:'Contact us for this week’s availability.'},brand:{...w.brand},logo:'current',createdAt:'2026-10-24T10:00:00.000Z'}];
  return workspaceSchema.parse(w);
 }
+
