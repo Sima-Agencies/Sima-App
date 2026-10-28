@@ -43,6 +43,13 @@
       "when": 1793170526647,
       "tag": "0005_fine_zombie",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1793196351690,
+      "tag": "0006_goofy_rictor",
+      "breakpoints": true
     }
   ]
 }
