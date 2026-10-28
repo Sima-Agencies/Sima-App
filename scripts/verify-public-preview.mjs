@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';
+const root='http://127.0.0.1:5178';
+for(const path of ['/','/demo']){const r=await fetch(root+path),html=await r.text();assert.equal(r.status,200,path);assert.ok(html.includes('Explore Sima Business Hub. No sign-in needed.'));assert.ok(html.includes('Public demonstration'));assert.ok(html.includes('Luleka Farming'));assert.ok(!html.includes('Your business is waiting.'));}
+for(const path of ['/api/workspace','/api/vault','/api/records','/api/connections','/api/business-access','/api/profile','/api/admin','/api/admin/business','/api/admin/files','/api/admin/groups','/api/admin/connections']){const r=await fetch(root+path+'?workspace=not-your-business',{redirect:'manual'});assert.ok([401,403].includes(r.status),path+' rejects anonymous reads: '+r.status);}
+for(const path of ['/api/workspace','/api/vault','/api/connections','/api/collaboration','/api/profile','/api/tender-pack','/api/admin','/api/ai/chat']){const r=await fetch(root+path,{method:path==='/api/workspace'?'PUT':'POST',headers:{origin:root,'Content-Type':'application/json'},body:'{}'});assert.ok([401,403].includes(r.status),path+' rejects anonymous writes: '+r.status);}
+const admin=await fetch(root+'/admin',{redirect:'manual'});assert.ok([302,303,307,308].includes(admin.status));assert.ok(admin.headers.get('location').includes('signin-with-chatgpt'));
+console.log('Public preview checks passed: anonymous browsing on / and /demo; private read/write APIs and admin remain protected.');
