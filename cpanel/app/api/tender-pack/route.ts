@@ -1,0 +1,12 @@
+import {env} from '@sima/runtime';
+import {eq} from 'drizzle-orm';
+import {z} from 'zod';
+import {getSimaUser} from '../../auth';
+import {getDb} from '../../../db';
+import {privateFiles,workspaces} from '../../../db/schema';
+import {resolveWorkspace} from '../../../lib/workspace-access';
+import {readBoundedJson,isSameOrigin} from '../../../lib/request-security';
+import {makeZip} from '../../../lib/zip';
+import {workspaceSchema} from '../../../lib/workspace';
+export const dynamic='force-dynamic';
+export async function POST(request:Request){const u=await getSimaUser();if(!u)return new Response('Sign in required.',{status:401});if(!isSameOrigin(request))return new Response('Invalid origin.',{status:403});try{const a=await resolveWorkspace(request,u);if(a.role==='sima')return new Response('Private business documents.',{status:403});const input=z.object({files:z.array(z.string().max(100)).max(20),title:z.string().max(160)}).parse(await readBoundedJson(request,5000));const db=getDb(),available=await db.select().from(privateFiles).where(eq(privateFiles.workspaceId,a.key)),chosen=available.filter(f=>input.files.includes(f.id));if(chosen.length!==new Set(input.files).size)return new Response('Some files are unavailable in this workspace.',{status:403});if(chosen.reduce((n,f)=>n+f.size,0)>15000000)return new Response('Keep this pack below 15 MB.',{status:413});const [row]=await db.select().from(workspaces).where(eq(workspaces.userId,a.key)).limit(1);const business=row?workspaceSchema.parse(JSON.parse(row.data)).brand.business:'My business';const encode=new TextEncoder(),files=[{name:'READ-ME.txt',data:encode.encode(`${input.title}\n${business}\nPrepared ${new Date().toISOString()}\n\nThese are documents selected by the business owner. Sima has not verified their validity. Check the tender's own requirements and the current status at the issuing authority before submission.\n\nFiles:\n${chosen.map(f=>f.name).join('\n')}`)}];for(let i=0;i<chosen.length;i++){const f=chosen[i],object=await env.BUCKET?.get('vault/'+f.id);if(!object)return new Response('A selected file is unavailable.',{status:404});files.push({name:String(i+1).padStart(2,'0')+'-'+f.name.replace(/[^a-zA-Z0-9 ._-]/g,'_'),data:new Uint8Array(await object.arrayBuffer())});}return new Response(makeZip(files),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="business-tender-pack.zip"','Cache-Control':'private, no-store'}});}catch{return new Response('Unable to prepare this document pack.',{status:400});}}

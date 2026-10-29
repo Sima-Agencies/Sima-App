@@ -1,3 +1,4 @@
+> **Standalone release:** The complete independent application is in [`cpanel/`](cpanel/README.md). It uses native Sima email sign-in and private SQLite/file storage, with the business and administration interfaces preserved. This is the release intended for cPanel. The root and `public-profiles/` remain the legacy hosted source for migration reference. Deployment validation is still in progress; a GitHub push does not switch the live domain.
 # Sima Business Hub
 
 Set up your brand once. Automate the rest.
