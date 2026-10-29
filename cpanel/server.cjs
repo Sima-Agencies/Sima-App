@@ -4,7 +4,7 @@ process.chdir(__dirname);process.env.NODE_ENV=process.env.NODE_ENV||'production'
 if(!process.env.APP_ORIGIN)throw Error('APP_ORIGIN must be configured before starting Sima.');
 if(!process.env.SIMA_ADMIN_EMAIL)throw Error('SIMA_ADMIN_EMAIL must be configured before starting Sima.');
 require('./scripts/migrate.cjs');
-const pendingImport=path.join(require('./server/storage.cjs').root,'platform-import.json');if(fs.existsSync(pendingImport))require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'scripts/import-platform.cjs')],{cwd:__dirname,stdio:'inherit'});
+const pendingImport=path.join(require('./server/storage.cjs').root,'platform-import.json');if(fs.existsSync(pendingImport))require('node:child_process').execFileSync(require('./server/node-path.cjs'),[path.join(__dirname,'scripts/import-platform.cjs')],{cwd:__dirname,stdio:'inherit'});
 require('./scripts/rebase-links.cjs');
 const http=require('node:http'),next=require('next');
 const app=next({dev:process.env.NODE_ENV==='development',dir:__dirname,hostname:new URL(process.env.APP_ORIGIN).hostname,port:Number(process.env.PORT||3000)});

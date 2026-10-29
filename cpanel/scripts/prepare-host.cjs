@@ -1,7 +1,12 @@
 const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
 const packageRoot=path.dirname(fs.realpathSync(require.resolve('better-sqlite3/package.json')));
 if(!process.env.npm_execpath)throw Error('Run through npm run host:prepare.');
-const result=spawnSync(process.execPath,[process.env.npm_execpath,'--prefix',packageRoot,'run','build-release'],{cwd:packageRoot,env:process.env,stdio:'inherit'});
+const npmRoot=path.dirname(path.dirname(fs.realpathSync(process.env.npm_execpath)));
+const gyp=require.resolve('node-gyp/bin/node-gyp.js',{paths:[npmRoot,packageRoot]});
+const node=require('../server/node-path.cjs');
+console.log('Compiling the installed database driver with '+node+' and '+gyp+'.');
+const result=spawnSync(node,[gyp,'rebuild','--release'],{cwd:packageRoot,env:process.env,encoding:'utf8',maxBuffer:8*1024*1024});
+if(result.stdout)console.log(result.stdout);if(result.stderr)console.error(result.stderr);
 if(result.error)throw result.error;if(result.status!==0)process.exit(result.status||1);
 const Database=require('better-sqlite3'),db=new Database(':memory:');
 if(db.prepare('SELECT 1 AS ready').get().ready!==1)throw Error('Database verification failed.');db.close();
