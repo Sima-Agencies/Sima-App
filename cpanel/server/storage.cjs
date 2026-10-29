@@ -3,6 +3,7 @@ const path=require('node:path');
 const {createRequire}=require('node:module');
 const root=path.resolve(process.env.SIMA_DATA_DIR||path.join(process.cwd(),'private-data'));
 fs.mkdirSync(root,{recursive:true,mode:0o700});
+if(process.platform!=='win32')fs.chmodSync(root,0o700);
 let connection;
 function sqlite(){if(connection)return connection;const Database=require('better-sqlite3');connection=new Database(path.join(root,'sima.sqlite'));connection.pragma('journal_mode = WAL');connection.pragma('foreign_keys = ON');connection.pragma('busy_timeout = 10000');return connection;}
 function statement(sql,params=[]){return {sql,params,bind(...values){return statement(sql,values);},async all(){const s=sqlite().prepare(sql),results=s.reader?s.all(...params):[];if(!s.reader)s.run(...params);return {success:true,results,meta:{}};},async run(){const s=sqlite().prepare(sql);if(s.reader)return {success:true,results:s.all(...params),meta:{}};const r=s.run(...params);return {success:true,results:[],meta:{changes:r.changes,last_row_id:Number(r.lastInsertRowid)}};},async raw(){return sqlite().prepare(sql).raw().all(...params);},async first(column){const row=sqlite().prepare(sql).get(...params);return column?row?.[column]??null:row??null;}};}
