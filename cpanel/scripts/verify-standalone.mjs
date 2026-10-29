@@ -11,6 +11,21 @@ const post=(path,body,t=token,method='POST')=>fetch(base+path,{method,headers:he
 let file='',slug=id,profileId='';
 try{
  for(const [uid,email,t] of [[id,id+'@example.test',token],[admin,'sima-admin@example.test',adminToken],[other,other+'@example.test',otherToken]]){db.prepare('INSERT INTO sima_auth_users(id,email,name,created_at) VALUES(?,?,?,?)').run(uid,email,'Test owner',stamp);db.prepare('INSERT INTO sima_auth_sessions VALUES(?,?,?)').run(hash(t),uid,Date.now()+600000);}
+ const signInToken=randomBytes(32).toString('hex');
+ db.prepare('INSERT INTO sima_auth_challenges(token_hash,email,name,expires_at) VALUES(?,?,?,?)').run(hash(signInToken),id+'@example.test','Test owner',Date.now()+600000);
+ const confirmation=await fetch(base+'/api/auth/verify?token='+signInToken);
+ assert.equal(confirmation.status,200);
+ assert.ok(db.prepare('SELECT token_hash FROM sima_auth_challenges WHERE token_hash=?').get(hash(signInToken)),'Email scanner GET must not consume sign-in');
+ const form=new URLSearchParams({token:signInToken,return_to:'https://untrusted.example/'});
+ const blockedSignIn=await fetch(base+'/api/auth/verify',{method:'POST',headers:{origin:'https://untrusted.example'},body:form,redirect:'manual'});
+ assert.equal(blockedSignIn.status,403);
+ const signedIn=await fetch(base+'/api/auth/verify',{method:'POST',headers:{origin:base},body:form,redirect:'manual'});
+ assert.equal(signedIn.status,303);assert.equal(signedIn.headers.get('location'),base+'/');
+ const issuedCookie=signedIn.headers.get('set-cookie');
+ for(const flag of ['__Host-sima_session=','HttpOnly','Secure','SameSite=lax','Path=/'])assert.ok(issuedCookie.toLowerCase().includes(flag.toLowerCase()),flag);
+ assert.equal((await fetch(base+'/api/workspace',{headers:{cookie:issuedCookie.split(';')[0]}})).status,200);
+ const replay=await fetch(base+'/api/auth/verify',{method:'POST',headers:{origin:base},body:form,redirect:'manual'});
+ assert.equal(replay.headers.get('location'),base+'/login?error=expired','Sign-in link must work only once');
  assert.equal((await fetch(base+'/api/workspace')).status,401);
  assert.equal((await fetch(base+'/api/admin')).status,403);
  assert.equal((await fetch(base+'/api/admin',{headers:{'oai-authenticated-user-id':admin,'oai-authenticated-user-email':'sima-admin@example.test'}})).status,403,'Gateway headers cannot grant access');

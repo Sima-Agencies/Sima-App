@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.cjs",
     "test": "node scripts/verify-unit.mjs",
-    "test:standalone": "node --experimental-strip-types scripts/verify-standalone.mjs"
+    "test:standalone": "node --experimental-strip-types scripts/verify-standalone.mjs",
+    "host:prepare": "node scripts/prepare-host.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
