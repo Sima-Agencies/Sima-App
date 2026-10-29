@@ -20,10 +20,12 @@ assert.throws(()=>appendTasks(first,project.id,[{...task,due:'2026-10-01'}]),/da
 const full={...first,jobs:[{...project,tasks:Array.from({length:50},()=>project.tasks[0])}]};
 assert.throws(()=>appendTasks(full,project.id,[task]),/50 tasks/);
 assert.equal(localDate(new Date(2026,9,25,0,15)),'2026-10-25');
+process.env.APP_ORIGIN='http://127.0.0.1:5178';
 const request=(origin)=>new Request('http://127.0.0.1:5178/api/workspace',{method:'POST',headers:{origin},body:'{}'});
 assert.equal(isSameOrigin(request('http://127.0.0.1:5178')),true);
 assert.equal(isSameOrigin(request('https://127.0.0.1.evil.example')),false);
 assert.equal(isSameOrigin(request('https://localhost.evil.example')),false);
+assert.equal(isSameOrigin(new Request('https://forged-host.example/api/workspace',{method:'POST',headers:{origin:'https://forged-host.example'}})),false,'Trust configured origin instead of request host');
 assert.equal(isSameOrigin(new Request('http://127.0.0.1:5178/')),false);
 assert.deepEqual(await readBoundedJson(new Request('http://local/',{method:'POST',body:'{"name":"Sima"}'}),100),{name:'Sima'});
 await assert.rejects(()=>readBoundedJson(new Request('http://local/',{method:'POST',body:'"😀😀"'}),8),/payload_too_large/);
