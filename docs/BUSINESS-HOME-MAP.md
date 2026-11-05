@@ -77,3 +77,10 @@ Business functions follow-up — 5 November 2026
 
 - Business Profile cross-links to CRM enquiry recording, public profile link sharing, Assets and Connect. Sharing uses the existing explicitly published URL.
 
+
+Shared category boards and public parity — 5 November 2026
+- Every sidebar category renders CategoryBoard before its tools; existing actions and child tools retained.
+- PublicHubPreview now renders the same Hub component in explicit publicDemo mode. It creates only publicDemoWorkspace fictional data, sets viewer permissions and skips workspace/private vault/profile/connection reads. No private workspace is loaded for an anonymous visitor.
+- Public actions requiring private storage, publishing, AI or account changes remain behind sign-in. Existing legacy public renderer retained for reference.
+- Local browser checks visited all eleven primary pages and verified their matching top board, with no browser errors. TypeScript and existing unit checks passed.
+

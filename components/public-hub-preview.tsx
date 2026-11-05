@@ -1,4 +1,6 @@
 'use client';
+import Hub from '../app/hub';
+'use client';
 import {WorkspaceSearch,BusinessNotifications} from './business-home';
 import {Performance,ConnectDirectory,HostingAccess} from './business-functions';
 import {CrmWorkspace} from './crm-workspace';
@@ -13,7 +15,7 @@ const sections=[['Overview',LayoutDashboard],['My Projects',BriefcaseBusiness],[
 type Section=typeof sections[number][0]|'My Tasks'|'Analysis & Performance'|'Advisory'|'Search'|'Notifications';
 const displayName=(s:string)=>s==='Assets'?'Files & Assets':s==='My Projects'?'My Business':s;
 const signIn='/signin-with-chatgpt?return_to=%2F';
-export function PublicHubPreview(){
+export function LegacyPublicHubPreview(){
  const [section,setSection]=useState<Section>('Overview'),[mobile,setMobile]=useState(false),[output,setOutput]=useState('Invoice'),[projectTab,setProjectTab]=useState('Timeline');
  // Always construct the fictional fixture. Never load a workspace or private API for public visitors.
  const data=lulekaDemo(),invoice=data.invoices[0],project=data.clientProjects[0],amounts=invoiceAmounts(invoice.lines,invoice.details);
@@ -40,3 +42,5 @@ export function PublicHubPreview(){
  {section==='Compliance'&&<section className="panel form-panel"><h2>Be ready when opportunity calls.</h2><p>Keep supporting records together and prepare a tender document pack. No real certificates or tax details are exposed in this demo.</p>{data.compliance.map(c=><div className="activity-row" key={c.id}><FileText size={22}/><span><b>{c.title}</b><small>{c.notes}</small></span><span className="badge">Not supplied</span></div>)}<p className="muted">Document preparation is not an official compliance or funding decision. Government and banking connections require approved access.</p></section>}
  <footer className="public-preview-footer"><p>Exploring only? Keep browsing. Ready to save your own work?</p><a className="btn primary" href={signIn} target="_top">Open a private workspace <ArrowUpRight size={15}/></a><small>Public demo · fictional records · no private workspace data loaded</small></footer></main></div></div>;
 }
+
+export function PublicHubPreview(){return <Hub name="Demo visitor" publicDemo/>;}

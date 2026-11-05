@@ -29,6 +29,7 @@ export type TaskWithContext = Task & {
 };
 
 interface MyTasksDashboardProps {
+ preview?:boolean;
   data: Workspace;
   onUpdateTask: (projectId: string, taskId: string, stage: Task['stage'], done: boolean, priority?: Priority) => Promise<boolean>;
   onAddTask: (projectId: string, task: Omit<Task, 'id'>) => Promise<boolean>;
@@ -46,6 +47,7 @@ export function MyTasksDashboard({
   onAddTasks,
   onOpenProject,
   onOpenSource,
+  preview=false,
   onNotify,
   saving = false,
 }: MyTasksDashboardProps) {
@@ -259,7 +261,7 @@ export function MyTasksDashboard({
     const targetProject = data.jobs.find((j) => j.id === (newTaskProject || data.jobs[0].id)) || data.jobs[0];
     setAiSuggesting(true);
     try {
-      const res = await fetch('/api/ai/task-assistant', {
+      if(preview){onNotify('Open your private workspace to use live AI suggestions.');return;}const res = await fetch('/api/ai/task-assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
