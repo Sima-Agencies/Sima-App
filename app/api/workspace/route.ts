@@ -1,3 +1,4 @@
+import {applyInternalAutomations} from '../../../lib/business-signals';
 import { z } from 'zod';
 import { and,eq } from 'drizzle-orm';
 import { getChatGPTUser } from '../../chatgpt-auth';
@@ -27,11 +28,18 @@ export async function PUT(request:Request){
  const access=await resolveWorkspace(request,user);if(!['owner','editor'].includes(access.role))return response({error:'Your role cannot edit business records.'},403);
  const parsed=z.object({revision:z.number().int().min(0),data:workspaceSchema}).safeParse(raw);
  if(!parsed.success)return response({error:'Some information is invalid or too large. Please review your changes.'},400);
- const {data,revision}=parsed.data;const updatedAt=new Date().toISOString();const db=getDb();
+ let {data}=parsed.data;const {revision}=parsed.data;const updatedAt=new Date().toISOString();const db=getDb();
  const [old]=await db.select().from(workspaces).where(eq(workspaces.userId,access.key)).limit(1);
  const previous=old?workspaceSchema.parse(JSON.parse(old.data)):access.demo?lulekaDemo():emptyWorkspace();
  // Collaboration changes use the role-checked action endpoint; preserve private notes.
  data.clientProjects=previous.clientProjects;
+ // Older clients may omit additive private fields; do not erase them.
+ if(data.crmDeals===undefined)data.crmDeals=previous.crmDeals;
+ if(data.operatingRecords===undefined)data.operatingRecords=previous.operatingRecords;
+ if(data.businessDetails===undefined)data.businessDetails=previous.businessDetails;
+ if(data.automationSettings===undefined)data.automationSettings=previous.automationSettings;
+ for(const j of data.jobs)for(const t of j.tasks){const oldTask=previous.jobs.find(p=>p.id===j.id)?.tasks.find(p=>p.id===t.id);if(t.source===undefined&&oldTask?.source)t.source=oldTask.source;}
+ data=applyInternalAutomations(data,new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}),updatedAt,()=>crypto.randomUUID());
  for(const issued of previous.invoices.filter(i=>i.status!=='draft')){
   const next=data.invoices.find(i=>i.id===issued.id);
   if(!next)return response({error:'Issued invoices cannot be deleted. Void the document instead.'},400);
@@ -46,6 +54,6 @@ export async function PUT(request:Request){
  const changed=revision===0?await db.insert(workspaces).values({userId:access.key,data:JSON.stringify(data),revision:1,updatedAt}).onConflictDoNothing().returning({revision:workspaces.revision})
  :await db.update(workspaces).set({data:JSON.stringify(data),revision:revision+1,updatedAt}).where(and(eq(workspaces.userId,access.key),eq(workspaces.revision,revision))).returning({revision:workspaces.revision});
  if(!changed.length)return response({error:'A newer workspace was saved in another tab. Export your current data before reloading to avoid losing unsaved edits.'},409);
- return response({revision:changed[0].revision,updatedAt});
+ return response({revision:changed[0].revision,updatedAt,data:access.demo?data:{...data,clientProjects:data.clientProjects.map(p=>({...p,messages:p.messages.filter(m=>!m.internal)}))}});
  }catch(error){if(error instanceof Error&&error.message==='suspended')return response({error:'This workspace is temporarily suspended. Contact Sima for assistance.'},403);if(error instanceof Error&&error.message==='forbidden')return response({error:'You do not have access to this workspace.'},403);if(error instanceof SyntaxError||(error instanceof Error&&error.message==='invalid_json'))return response({error:'Invalid data format.'},400);if(error instanceof Error&&error.message==='payload_too_large')return response({error:'Workspace is too large.'},413);console.error('Workspace save failed',error instanceof Error?error.message:'Unknown database error');return response({error:'Your changes could not be saved. Please retry.'},503);}
 }

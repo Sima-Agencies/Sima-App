@@ -33,6 +33,7 @@ interface MyTasksDashboardProps {
   onUpdateTask: (projectId: string, taskId: string, stage: Task['stage'], done: boolean, priority?: Priority) => Promise<boolean>;
   onAddTask: (projectId: string, task: Omit<Task, 'id'>) => Promise<boolean>;
   onAddTasks: (projectId:string,tasks:Omit<Task,'id'>[])=>Promise<boolean>;
+  onOpenSource?: (source: NonNullable<Task['source']>) => void;
   onOpenProject: (projectId: string) => void;
   onNotify: (msg: string) => void;
   saving?: boolean;
@@ -44,10 +45,11 @@ export function MyTasksDashboard({
   onAddTask,
   onAddTasks,
   onOpenProject,
+  onOpenSource,
   onNotify,
   saving = false,
 }: MyTasksDashboardProps) {
-  const [filterTab, setFilterTab] = useState<'all' | 'urgent' | 'today' | 'week' | 'done'>('all');
+  const [filterTab, setFilterTab] = useState<'all' | 'urgent' | 'today' | 'week' | 'done' | 'overdue' | 'upcoming'>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -144,6 +146,8 @@ export function MyTasksDashboard({
 
       // Tab filter
       const urgency = getUrgency(t);
+      if(filterTab==='overdue')return !t.done&&!!t.due&&t.due<todayStr;
+      if(filterTab==='upcoming')return !t.done&&!!t.due&&t.due>todayStr;
       if (filterTab === 'urgent') {
         return !t.done && (urgency.type === 'overdue' || urgency.type === 'today' || t.priority === 'urgent' || t.priority === 'high');
       }
@@ -469,7 +473,7 @@ export function MyTasksDashboard({
             </button>
           </div>
 
-          {/* Quick Search */}
+          <div className="flex gap-2"><button type="button" className="btn small" onClick={()=>setFilterTab('overdue')}>Overdue</button><button type="button" className="btn small" onClick={()=>setFilterTab('upcoming')}>Upcoming</button></div>{/* Quick Search */}
           <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
@@ -609,6 +613,7 @@ export function MyTasksDashboard({
 
                     <div className="flex items-center gap-3 text-xs text-[#746c7f] mt-1.5 flex-wrap">
                       {/* Project Link */}
+                      {task.source&&onOpenSource&&<button className="text-btn" onClick={()=>onOpenSource(task.source!)}>Open {task.source.category} source ↗</button>}
                       <button
                         type="button"
                         onClick={() => onOpenProject(task.projectId)}

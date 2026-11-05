@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {emptyWorkspace,workspaceSchema} from '../lib/workspace.ts';
+import {applyInternalAutomations,businessSignals} from '../lib/business-signals.ts';
+import {publicProfileSchema} from '../lib/profile-schema.ts';
+const data=emptyWorkspace();assert.equal(data.businessDetails,undefined);
+data.services.push({id:'domain',name:'Domain',url:'https://example.com',provider:'Test',renewal:'2026-11-01',notes:''});
+assert.equal(businessSignals(data,'2026-10-29').length,1);
+assert.equal(applyInternalAutomations(data,'2026-10-29','2026-10-29',()=>crypto.randomUUID()),data);
+data.automationSettings={enabled:['domain-renewal'],history:[]};
+const next=applyInternalAutomations(data,'2026-10-29','2026-10-29',()=>crypto.randomUUID());
+assert.equal(data.jobs.length,0);assert.equal(next.jobs[0].tasks.length,1);
+assert.equal(next.jobs[0].tasks[0].source.id,'domain');
+assert.deepEqual(applyInternalAutomations(next,'2026-10-29','2026-10-29',()=>crypto.randomUUID()),next);
+assert.equal(workspaceSchema.parse(next).automationSettings.history.length,1);
+assert.ok(!('businessDetails' in publicProfileSchema.shape));
+console.log('PASS: legacy workspace compatibility, opt-in automation, source links, duplicate prevention, non-mutating updates and public-profile separation.');
+
+const {operatingRecordSchema}=await import('../lib/business-records.ts');
+assert.equal(operatingRecordSchema.safeParse({id:'1',kind:'expense',title:'Seeds',amount:-1,createdAt:'2026-10-30'}).success,false);
+assert.equal(operatingRecordSchema.safeParse({id:'1',kind:'opportunity',title:'Support',url:'javascript:alert(1)',createdAt:'2026-10-30'}).success,false);
+const record=operatingRecordSchema.parse({id:'1',kind:'meeting',title:'Planning',projectId:'project-1',createdAt:'2026-10-30'});
+assert.equal(workspaceSchema.parse({...emptyWorkspace(),operatingRecords:[record]}).operatingRecords[0].projectId,'project-1');
+console.log('PASS: operating records reject negative amounts and unsafe links; project relationships survive workspace parsing.');
+
+import {intakeSchema,intakeWorkspace} from '../lib/client-intake.ts';
+import {parseIncomeCsv,identityImportSchema} from '../lib/data-import.ts';
+import {financialSummary,priceFromMargin,taskFromRecord} from '../lib/connected-work.ts';
+const input=intakeSchema.parse({id:crypto.randomUUID(),business:'Example',contact:'Owner',email:'OWNER@example.com',service:'Logo & identity'});
+const created=intakeWorkspace(input,'2026-11-05');assert.equal(created.clientProjects.length,1);assert.equal(created.brand.email,'owner@example.com');assert.equal(created.clientProjects[0].proofs.length,0);
+assert.deepEqual(parseIncomeCsv('date,description,amount\n2026-11-05,"Farm, sales",120.50'),[{date:'2026-11-05',title:'Farm, sales',amount:120.5}]);
+assert.throws(()=>parseIncomeCsv('date,description,amount\n2026-11-05,Sale,-2'));
+assert.equal(identityImportSchema.safeParse({registeredName:'Example',registrationNumber:'wrong'}).success,false);
+assert.equal(priceFromMargin(70,30).price,100);assert.throws(()=>priceFromMargin(70,100));
+console.log('PASS: client service intake, structured identity imports, quoted CSV and financial input bounds.');
+
+import {crmSummary,crmDealSchema,crmFollowUp} from '../lib/crm.ts';
+const deal=crmDealSchema.parse({id:'lead-1',title:'Website enquiry',value:5000,nextFollowUp:'2026-11-10',createdAt:'2026-11-05'});
+const crmData={...emptyWorkspace(),crmDeals:[deal]};
+assert.equal(workspaceSchema.parse(crmData).crmDeals[0].value,5000);
+assert.equal(crmSummary([deal]).pipeline,5000);assert.equal(crmSummary([deal]).winRate,null);
+assert.equal(crmSummary([{...deal,stage:'Won'}]).winRate,100);
+assert.equal(crmDealSchema.safeParse({...deal,value:-1}).success,false);
+const follow=crmFollowUp(crmData,deal);assert.equal(crmData.jobs.length,0);assert.equal(follow.jobs[0].tasks[0].source.id,deal.id);assert.equal(crmFollowUp(follow,deal),follow);
+assert.equal(workspaceSchema.parse(follow).jobs[0].tasks[0].source.category,'crm');
+assert.equal(workspaceSchema.parse(emptyWorkspace()).crmDeals,undefined);
+console.log('PASS: CRM backward compatibility, pipeline metrics, invalid-value rejection and linked follow-up duplicate prevention.');
