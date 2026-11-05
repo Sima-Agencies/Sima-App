@@ -44,3 +44,12 @@ const follow=crmFollowUp(crmData,deal);assert.equal(crmData.jobs.length,0);asser
 assert.equal(workspaceSchema.parse(follow).jobs[0].tasks[0].source.category,'crm');
 assert.equal(workspaceSchema.parse(emptyWorkspace()).crmDeals,undefined);
 console.log('PASS: CRM backward compatibility, pipeline metrics, invalid-value rejection and linked follow-up duplicate prevention.');
+
+import {enquirySchema} from '../lib/enquiry.ts';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+assert.equal(enquirySchema.safeParse({name:'Client',email:'bad',phone:'',body:'Help me',consent:true,website:''}).success,false);
+assert.equal(enquirySchema.safeParse({name:'Client',email:'test@example.com',phone:'',body:'Help me',consent:false,website:''}).success,false);
+const leadDb=new DatabaseSync(':memory:');leadDb.exec(readFileSync('drizzle/0009_lead_capture.sql','utf8'));leadDb.exec(readFileSync('drizzle/0009_lead_capture.sql','utf8'));leadDb.prepare('INSERT INTO sima_lead_forms VALUES(?,?,?,?)').run('token-a','workspace-a',1,'2026-11-05');
+assert.throws(()=>leadDb.prepare('INSERT INTO sima_lead_forms VALUES(?,?,?,?)').run('token-b','workspace-a',1,'2026-11-05'));leadDb.close();
+console.log('PASS: lead form consent validation, repeatable non-destructive migration and unique workspace forms.');

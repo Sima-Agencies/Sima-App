@@ -35,6 +35,7 @@ export async function PUT(request:Request){
  data.clientProjects=previous.clientProjects;
  // Older clients may omit additive private fields; do not erase them.
  if(data.crmDeals===undefined)data.crmDeals=previous.crmDeals;
+ if(data.peopleRecords===undefined)data.peopleRecords=previous.peopleRecords;
  if(data.operatingRecords===undefined)data.operatingRecords=previous.operatingRecords;
  if(data.businessDetails===undefined)data.businessDetails=previous.businessDetails;
  if(data.automationSettings===undefined)data.automationSettings=previous.automationSettings;

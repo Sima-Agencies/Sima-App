@@ -16,20 +16,5 @@ export const automationSettingsSchema=z.object({
  history:z.array(z.object({id:z.string().max(150),at:z.string().max(40),message:z.string().max(300),sourceId:z.string().max(100)})).max(500).default([])
 });
 export const taskSourceSchema=z.object({category:z.enum(['quote','invoice','compliance','domain','record','crm']),id:z.string().max(100),view:z.enum(['finance','compliance','website','operations','growth','crm']),rule:z.string().max(100)});
-export const primaryNavigation=[
- ['home','Overview','Your business command centre.'],
- ['tasks','My Tasks','Your connected next actions.'],
- ['growth','Connect','Funders, incubators, partnerships and marketplaces.'],
- ['create','Create','Your daily business and design tools.'],
- ['assets','Files & Assets','Business documents, uploads and deliverables.'],
- ['compliance','Compliance','Documents, readiness and renewal planning.'],
- ['crm','CRM','Contacts, leads, deals and follow-ups.'],
- ['profile','Business Profile','Your business information and public introduction.'],
- ['finance','Finance','Quotations, invoices, receipts and records.'],
- ['brand','Brand & Design','Your brand kit and creative outputs.'],
- ['website','Web & Domain','Websites, hosting, domains and business email.'],
- ['operations','Operations','Projects, people and daily work.'],
- ['performance','Analysis & Performance','Recorded activity and business results.'],
- ['desk','SIMA Desk','Your projects, requests and conversations with SIMA.']
-] as const;
+export const primaryNavigation=[['home','Overview','Your business command centre.'],['operations','My Business','Tasks, projects, team and HR.'],['growth','Connect','Funding, incubators and market access.'],['create','Create','Business and design tools.'],['assets','Files & Assets','Organised documents and handovers.'],['compliance','Compliance & Connections','Readiness, company records and connections.'],['crm','CRM','Clients, leads, sales and follow-ups.'],['profile','Business Profile','Your business identity and public profile.'],['finance','Finance','Documents, payments and performance.'],['website','Web & Domain','Domains, hosting and digital services.'],['desk','SIMA Desk','SIMA projects, requests and support.']] as const;
 export type PrimaryView=typeof primaryNavigation[number][0];
