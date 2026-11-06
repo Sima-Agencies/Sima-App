@@ -1,6 +1,7 @@
 import {getChatGPTUser} from './chatgpt-auth';
-import Hub from './hub';
 import {isSimaAdmin} from '../lib/admin';
-import {PublicHubPreview} from '../components/public-hub-preview';
+import {redirect} from 'next/navigation';
+import {SignIn} from '../components/sign-in';
+import {env} from 'cloudflare:workers';
 export const dynamic='force-dynamic';
-export default async function Page(){const user=await getChatGPTUser();if(!user)return <PublicHubPreview/>;return <Hub name={user.fullName||user.email||'Your workspace'} isAdmin={isSimaAdmin(user)}/>;}
+export default async function Page(){const user=await getChatGPTUser();if(user)redirect(isSimaAdmin(user)?'/admin':'/business');return <SignIn googleReady={!!(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET)}/>;}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sima Business Hub — Your business. Ready to create.",
+  title: "Sima Business Hub — Your business needs a home.",
   description: "Create branded invoices, flyers, business cards and CVs. Organise your assets, plan your work and connect with Sima.",
   icons: {
     icon: "/assets/bird.svg",

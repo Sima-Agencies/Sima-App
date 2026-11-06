@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import {sessionUser} from "../lib/native-login";
 import { redirect } from "next/navigation";
 
 export type ChatGPTUser = {
@@ -20,6 +21,8 @@ const CALLBACK_PATH = "/callback";
 
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
   const requestHeaders = await headers();
+  const native=await sessionUser(requestHeaders.get("cookie")||"");
+  if(native)return native;
   const userId = requestHeaders.get(USER_ID_HEADER);
   const email = requestHeaders.get(USER_EMAIL_HEADER);
   if (!userId || !email) return null;
@@ -45,7 +48,7 @@ export async function requireChatGPTUser(
   const user = await getChatGPTUser();
   if (user) return user;
 
-  redirect(chatGPTSignInPath(returnTo));
+  redirect("/login?returnTo="+encodeURIComponent(safeRelativeReturnPath(returnTo)));
 }
 
 export function chatGPTSignInPath(returnTo: string): string {
@@ -55,7 +58,7 @@ export function chatGPTSignInPath(returnTo: string): string {
 
 export function chatGPTSignOutPath(returnTo = "/"): string {
   const safeReturnTo = safeRelativeReturnPath(returnTo);
-  return `${SIGN_OUT_PATH}?return_to=${encodeURIComponent(safeReturnTo)}`;
+  return `/api/login/logout?return_to=${encodeURIComponent(safeReturnTo)}`;
 }
 
 function safeRelativeReturnPath(value: string): string {

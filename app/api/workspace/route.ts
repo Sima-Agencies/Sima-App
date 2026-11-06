@@ -1,3 +1,4 @@
+import {isSimaAdmin} from '../../../lib/admin';
 import {applyInternalAutomations} from '../../../lib/business-signals';
 import { z } from 'zod';
 import { and,eq } from 'drizzle-orm';
@@ -15,6 +16,7 @@ export async function GET(request:Request){
  const user=await getChatGPTUser();if(!user)return response({error:'Sign in to open your workspace.'},401);
  try{await getDb().insert(hubUsers).values({id:user.userId,email:user.email,name:user.displayName,lastSeen:new Date().toISOString()}).onConflictDoUpdate({target:hubUsers.id,set:{name:user.displayName,email:user.email,lastSeen:new Date().toISOString()}});const access=await resolveWorkspace(request,user);const rows=await getDb().select().from(workspaces).where(eq(workspaces.userId,access.key)).limit(1);
  let data=rows[0]?workspaceSchema.parse(JSON.parse(rows[0].data)):access.demo?lulekaDemo():emptyWorkspace();
+ if(!rows[0]&&!access.demo&&isSimaAdmin(user))data.brand={...data.brand,business:'SIMA Digital Agencies',tagline:'Specificity in Simplicity.',email:user.email,website:'https://simaagencies.co.za',primary:'#644c82',accent:'#d2fa20',logo:'/assets/sima-logo.png'};
  if(access.demo&&rows[0]){const raw=JSON.parse(rows[0].data),sample=lulekaDemo();if(!data.publicProfile.name)data.publicProfile=sample.publicProfile;if(!data.compliance.length)data.compliance=sample.compliance;}
  if(access.role==='sima')data={...emptyWorkspace(),brand:data.brand,clientProjects:data.clientProjects};
  else if(!access.demo)data={...data,clientProjects:data.clientProjects.map(p=>({...p,messages:p.messages.filter(m=>!m.internal)}))};
