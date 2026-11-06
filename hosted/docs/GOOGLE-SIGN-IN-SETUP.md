@@ -13,3 +13,7 @@ Google sign-in requests only identity, email and profile; it does not request ma
 Master administrator password sign-in is separate. Existing account access remains available during the transition. Native sessions expire after eight hours.
 
 Official instructions: https://developers.google.com/identity/protocols/oauth2/web-server
+
+## Native business registration
+
+Email/password sign-up creates a new, private business workspace. Passwords use a per-account salt and a separate protected pepper. New email identities are unverified and cannot claim existing client workspaces, receive administrator rights, or view invoices addressed to an existing email identity. SMTP email verification and self-service password recovery are not configured. Google identity linking must not automatically merge an unverified password account with a verified Google identity. Existing gateway authentication routes remain available for account continuity, although the requested legacy sign-in link is no longer shown on the entrance screen.

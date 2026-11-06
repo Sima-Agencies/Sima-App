@@ -3,6 +3,7 @@ import {sessionUser} from "../lib/native-login";
 import { redirect } from "next/navigation";
 
 export type ChatGPTUser = {
+  emailVerified?: boolean;
   userId: string;
   displayName: string;
   email: string;
