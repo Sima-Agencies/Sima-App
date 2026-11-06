@@ -1,0 +1,31 @@
+import {crmDealSchema} from './crm.ts';
+import {operatingRecordSchema} from './business-records.ts';
+import {businessDetailsSchema,automationSettingsSchema,taskSourceSchema} from './business-home.ts';
+import {profileDraftSchema} from './profile-schema.ts';
+import {complianceItemSchema,tenderSchema,signatureSchema} from './upgrade-schema.ts';
+import { invoiceDetailsSchema,deliverySchema } from './business-suite.ts';
+import { z } from 'zod';
+import {assetCategories} from './asset-categories.ts';
+const text=(n=500)=>z.string().max(n);
+const id=z.string().min(1).max(100);
+const logo=z.union([z.literal('/assets/luleka-farming.png'),z.literal('/assets/sima-logo.png'),z.string().max(350000).regex(/^(|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/)]);
+export const brandSchema=z.object({business:text(120),tagline:text(160),about:text(2000),industry:text(100),audience:text(300),tone:text(100),email:text(160),phone:text(50),website:text(300),primary:z.string().regex(/^#[0-9a-fA-F]{6}$/),accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),font:z.enum(['sans','serif']),logo});
+export const lineSchema=z.object({description:text(300),quantity:z.number().min(0.01).max(100000),rate:z.number().min(0).max(100000000)});
+const contact=z.object({id,name:text(120),company:text(160),email:text(160),phone:text(60)});
+const quote=z.object({documentType:z.enum(['quotation','proforma']).optional(),id,customerId:id,number:text(40),title:text(200),lines:z.array(lineSchema).min(1).max(50),notes:text(2000),status:z.enum(['draft','sent','accepted','declined']),createdAt:text(40),customerSnapshot:contact.optional(),brand:brandSchema});
+const task=z.object({source:taskSourceSchema.optional(),id,title:text(240),done:z.boolean(),assignee:text(100).default(''),start:text(40).default(''),due:text(40).default(''),stage:z.enum(['todo','doing','review','done']).default('todo'),priority:z.enum(['low','medium','high','urgent']).default('medium')});
+const job=z.object({id,quoteId:text(100),customerId:text(100),title:text(200),status:z.enum(['planned','in_progress','completed']),tasks:z.array(task).max(50),createdAt:text(40),brief:text(2000).default(''),due:text(40).default(''),deliverables:z.array(z.object({id,title:text(160),url:text(500),approved:z.boolean()})).max(30).default([])});
+const invoice=z.object({details:invoiceDetailsSchema.optional(),id,jobId:text(100),customerId:id,quoteId:text(100),number:text(40),title:text(200),lines:z.array(lineSchema).min(1).max(50),notes:text(2000),status:z.enum(['draft','sent','paid']),dueDate:text(40),paidAt:text(40).default(''),createdAt:text(40),customerSnapshot:contact.optional(),brand:brandSchema});
+const design=z.object({id,headline:text(120),body:text(400),cta:text(100),format:z.enum(['social','flyer','card']),createdAt:text(40)});
+const service=z.object({id,name:text(100),url:text(500),provider:text(100),renewal:text(40),notes:text(500)});
+const creation=z.object({id,kind:z.enum(['social','flyer','poster','card','profile','cv']),title:text(120),fields:z.record(text(6000)),brand:brandSchema.omit({logo:true}),logo:text(100).default('current'),createdAt:text(40)});
+export const workspaceSchema=z.object({peopleRecords:z.array(z.object({id:text(100),memberId:text(100),kind:text(100),note:text(2000),date:text(40),status:text(100),createdAt:text(40)})).max(500).optional(),crmDeals:z.array(crmDealSchema).max(500).optional(),operatingRecords:z.array(operatingRecordSchema).max(1000).optional(),businessDetails:businessDetailsSchema.optional(),automationSettings:automationSettingsSchema.optional(),publicProfile:profileDraftSchema.default({}),compliance:z.array(complianceItemSchema).max(100).default([]),tenders:z.array(tenderSchema).max(100).default([]),signatures:z.array(signatureSchema).max(20).default([]),clientProjects:z.array(deliverySchema).max(100).default([]),invoiceTemplate:invoiceDetailsSchema.optional(),cloudLinks:z.array(z.object({id,name:text(150),url:z.string().url().max(1000).refine(v=>/^https?:\/\//.test(v)),provider:z.enum(['Google Drive','OneDrive','Other'])})).max(50).default([]),brand:brandSchema,contacts:z.array(contact).max(500),quotes:z.array(quote).max(500),jobs:z.array(job).max(500),invoices:z.array(invoice).max(500),designs:z.array(design).max(100),services:z.array(service).max(100),creations:z.array(creation).max(100).default([]),assets:z.array(z.object({id,name:text(120),category:z.enum(assetCategories).optional(),image:z.string().max(120000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)})).max(8).default([]),members:z.array(z.object({id,name:text(120),email:text(160),role:text(120)})).max(50).default([]),requests:z.array(z.object({id,topic:text(160),details:text(2000),createdAt:text(40)})).max(50).default([]),advisory:z.object({goal:text(120),done:z.array(text(100)).max(30)}).default({goal:'Win more customers',done:[]})});
+export type Brand=z.infer<typeof brandSchema>;
+export type Line=z.infer<typeof lineSchema>;
+export type Task=z.infer<typeof task>;
+export type Workspace=z.infer<typeof workspaceSchema>;
+export function emptyWorkspace():Workspace{return workspaceSchema.parse({brand:{business:'',tagline:'',about:'',industry:'',audience:'',tone:'Friendly and professional',email:'',phone:'',website:'',primary:'#644c82',accent:'#d2fa20',font:'sans',logo:''},contacts:[],quotes:[],jobs:[],invoices:[],designs:[],services:[]});}
+export const total=(lines:Line[])=>lines.reduce((sum,l)=>sum+l.quantity*l.rate,0);
+export const money=(amount:number)=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(amount);
+
+

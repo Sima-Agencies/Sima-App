@@ -1,0 +1,3 @@
+import {z} from 'zod';
+export const operatingRecordSchema=z.object({id:z.string().max(100),kind:z.enum(['income','expense','supplier','meeting','note','opportunity','purchase-order','credit-note']),title:z.string().trim().min(1).max(200),body:z.string().max(4000).default(''),amount:z.number().min(0).max(1e12).default(0),date:z.string().regex(/^(|\d{4}-\d{2}-\d{2})$/).default(''),status:z.enum(['draft','active','completed','archived']).default('draft'),contactId:z.string().max(100).default(''),projectId:z.string().max(100).default(''),url:z.union([z.literal(''),z.string().url().max(1000).refine(v=>v.startsWith('https://'))]).default(''),createdAt:z.string().max(40)});
+export type OperatingRecord=z.infer<typeof operatingRecordSchema>;

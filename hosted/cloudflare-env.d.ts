@@ -1,0 +1,17 @@
+declare namespace Cloudflare {
+  interface Env {
+    DB?: D1Database;
+    SIMA_MASTER_EMAIL?: string;
+    SIMA_MASTER_PASSWORD_HASH?: string;
+    SIMA_PASSWORD_PEPPER?: string;
+    GOOGLE_CLIENT_ID?: string;
+    GOOGLE_CLIENT_SECRET?: string;
+    GOOGLE_REDIRECT_URI?: string;
+    BUCKET?: R2Bucket;
+    SIMA_ADMIN_EMAIL?: string;
+    PROFILE_SERVICE_URL?: string;
+    PROFILE_PUBLISH_KEY?: string;
+    GEMINI_API_KEY?: string;
+    GEMINI_MODEL?: string;
+  }
+}
