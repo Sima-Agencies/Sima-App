@@ -1,0 +1,47 @@
+{
+  "yowza": {
+    "image": "/assets/providers/yowza.png",
+    "source": "https://www.yowza.co.za/images/yowzie_icon.png",
+    "website": "https://www.yowza.co.za/"
+  },
+  "sedfa": {
+    "image": "/assets/providers/sedfa.png",
+    "source": "https://www.sedfa.org.za/assets/img/logo-sedfa-transparent.png",
+    "website": "https://www.sedfa.org.za/"
+  },
+  "nyda": {
+    "image": "/assets/providers/nyda.png",
+    "source": "https://www.nyda.gov.za/Portals/0/logonew.fw6859.png?ver=2019-04-24-093037-467",
+    "website": "https://www.nyda.gov.za/"
+  },
+  "innovator": {
+    "image": "/assets/providers/innovator.png",
+    "source": "https://www.innovatortrust.co.za/img/favicon/favicon-96x96.png?v=20260724",
+    "website": "https://www.innovatortrust.co.za/"
+  },
+  "siyakha": {
+    "image": "/assets/providers/siyakha.svg",
+    "source": "https://siyakha.co.za/images/Siyakha-Assets/siyakha-logo_svg-01_white-june-2024-01.svg",
+    "website": "https://www.siyakha.co.za/"
+  },
+  "ab4ir": {
+    "image": "/assets/providers/ab4ir.png",
+    "source": "https://ab4ir.org/wp-content/uploads/2022/12/cropped-AB4IRIconA-32x32.png",
+    "website": "https://ab4ir.org/"
+  },
+  "tia": {
+    "image": "/assets/providers/tia.png",
+    "source": "https://www.tia.org.za/storage/2023/12/favicon.png",
+    "website": "https://www.tia.org.za/"
+  },
+  "idc": {
+    "image": "/assets/providers/idc.png",
+    "source": "https://www.idc.co.za/wp-content/uploads/2018/06/fav.png",
+    "website": "https://www.idc.co.za/"
+  },
+  "nef": {
+    "image": "/assets/providers/nef.png",
+    "source": "https://www.nefcorp.co.za/wp-content/uploads/2018/07/nefcorp.png",
+    "website": "https://www.nefcorp.co.za/"
+  }
+}

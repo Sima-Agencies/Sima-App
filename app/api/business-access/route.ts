@@ -8,9 +8,9 @@ import { isSameOrigin,readBoundedJson } from '../../../lib/request-security';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){
  const u=await getChatGPTUser();if(!u)return Response.json({error:'Sign in required.'},{status:401});
- try{const a=await resolveWorkspace(request,u);const db=getDb();const shared=await db.select().from(workspaceAccess).where(eq(workspaceAccess.email,u.email.toLowerCase()));
+ try{const a=await resolveWorkspace(request,u);const db=getDb();const shared=u.emailVerified===false?[]:await db.select().from(workspaceAccess).where(eq(workspaceAccess.email,u.email.toLowerCase()));
  const members=a.role==='owner'?await db.select().from(workspaceAccess).where(eq(workspaceAccess.workspaceId,a.key)):[];
- return Response.json({shared,members,role:a.role},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({error:'Workspace access unavailable.'},{status:403});}
+ return Response.json({shared,members,role:a.role,emailVerified:u.emailVerified!==false},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({error:'Workspace access unavailable.'},{status:403});}
 }
 export async function POST(request:Request){
  const u=await getChatGPTUser();if(!u)return Response.json({error:'Sign in required.'},{status:401});

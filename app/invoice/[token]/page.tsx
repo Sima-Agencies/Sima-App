@@ -13,6 +13,7 @@ export default async function SharedInvoice({params}:{params:Promise<{token:stri
  const db=getDb(),[row]=await db.select().from(invoiceShares).where(eq(invoiceShares.tokenHash,await tokenHash(token))).limit(1);
  if(!row||row.revoked||row.expiresAt<new Date().toISOString())return unavailable;
  const snapshot=JSON.parse(row.data);
+ if(user.emailVerified===false&&user.userId!==row.workspaceId)return unavailable;
  const [grant]=await db.select().from(workspaceAccess).where(and(eq(workspaceAccess.workspaceId,row.workspaceId),eq(workspaceAccess.email,user.email.toLowerCase()))).limit(1);
  if(user.userId!==row.workspaceId&&user.email.toLowerCase()!==snapshot.customerSnapshot?.email?.toLowerCase()&&(!grant||!['editor','viewer'].includes(grant.role)))return unavailable;
  const [workspace]=await db.select().from(workspaces).where(eq(workspaces.userId,row.workspaceId)).limit(1);
