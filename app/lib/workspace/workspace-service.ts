@@ -1,0 +1,91 @@
+import { isSimaAdmin } from '../admin';
+import { applyInternalAutomations } from '../business-signals';
+import { invoiceAmounts, invoiceDetailsSchema } from '../business-suite';
+import { emptyWorkspace, workspaceSchema, type Workspace } from '../workspace';
+import { lulekaDemo } from '../luleka-demo';
+import type { ChatGPTUser } from '../../app/chatgpt-auth';
+import { resolveWorkspace } from '../workspace-access';
+import { workspaceRepository } from './workspace-repository';
+
+export class WorkspaceServiceError extends Error {
+  constructor(readonly code: 'forbidden' | 'suspended' | 'invalid' | 'conflict', message = code) {
+    super(message);
+  }
+}
+
+const todayInSouthAfrica = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' });
+const clientSafe = (data: Workspace): Workspace => ({
+  ...data,
+  clientProjects: data.clientProjects.map(project => ({
+    ...project,
+    messages: project.messages.filter(message => !message.internal),
+  })),
+});
+
+export const workspaceService = {
+  async load(request: Request, user: ChatGPTUser) {
+    const at = new Date().toISOString();
+    await workspaceRepository.touchUser(user, at);
+    const access = await resolveWorkspace(request, user);
+    const [row] = await workspaceRepository.findById(access.key);
+    let data = row ? workspaceSchema.parse(JSON.parse(row.data)) : access.demo ? lulekaDemo() : emptyWorkspace();
+    if (!row && !access.demo && isSimaAdmin(user)) {
+      data.brand = { ...data.brand, business: 'SIMA Digital Agencies', tagline: 'Specificity in Simplicity.', email: user.email, website: 'https://simaagencies.co.za', primary: '#644c82', accent: '#d2fa20', logo: '/assets/sima-logo.png' };
+    }
+    if (access.demo && row) {
+      const sample = lulekaDemo();
+      if (!data.publicProfile.name) data.publicProfile = sample.publicProfile;
+      if (!data.compliance.length) data.compliance = sample.compliance;
+    }
+    if (access.role === 'sima') data = { ...emptyWorkspace(), brand: data.brand, clientProjects: data.clientProjects };
+    else if (!access.demo) data = clientSafe(data);
+    return { data, revision: row?.revision || 0, updatedAt: row?.updatedAt || null, role: access.role, workspaceId: access.key, demo: access.demo };
+  },
+
+  async save(request: Request, user: ChatGPTUser, revision: number, input: Workspace) {
+    const access = await resolveWorkspace(request, user);
+    if (!['owner', 'editor'].includes(access.role)) throw new WorkspaceServiceError('forbidden');
+    const [row] = await workspaceRepository.findById(access.key);
+    const previous = row ? workspaceSchema.parse(JSON.parse(row.data)) : access.demo ? lulekaDemo() : emptyWorkspace();
+    const data = mergeProtectedFields(input, previous);
+    assertInvoiceRules(data, previous);
+    const updatedAt = new Date().toISOString();
+    const automated = applyInternalAutomations(data, todayInSouthAfrica(), updatedAt, () => crypto.randomUUID());
+    const [saved] = await workspaceRepository.save(access.key, revision, JSON.stringify(automated), updatedAt);
+    if (!saved) throw new WorkspaceServiceError('conflict');
+    return { revision: saved.revision, updatedAt, data: access.demo ? automated : clientSafe(automated) };
+  },
+};
+
+function mergeProtectedFields(input: Workspace, previous: Workspace): Workspace {
+  const data = { ...input, clientProjects: previous.clientProjects };
+  // Keep private and additive fields that older clients may not send.
+  if (data.crmDeals === undefined) data.crmDeals = previous.crmDeals;
+  if (data.peopleRecords === undefined) data.peopleRecords = previous.peopleRecords;
+  if (data.operatingRecords === undefined) data.operatingRecords = previous.operatingRecords;
+  if (data.businessDetails === undefined) data.businessDetails = previous.businessDetails;
+  if (data.automationSettings === undefined) data.automationSettings = previous.automationSettings;
+  for (const job of data.jobs) for (const task of job.tasks) {
+    const oldTask = previous.jobs.find(item => item.id === job.id)?.tasks.find(item => item.id === task.id);
+    if (task.source === undefined && oldTask?.source) task.source = oldTask.source;
+  }
+  return data;
+}
+
+function assertInvoiceRules(data: Workspace, previous: Workspace) {
+  for (const issued of previous.invoices.filter(invoice => invoice.status !== 'draft')) {
+    const next = data.invoices.find(invoice => invoice.id === issued.id);
+    if (!next) throw new WorkspaceServiceError('invalid', 'issued_invoice_deleted');
+    if (next.status === 'draft') throw new WorkspaceServiceError('invalid', 'issued_invoice_draft');
+    const core = (invoice: typeof issued) => JSON.stringify({ number: invoice.number, lines: invoice.lines, brand: invoice.brand, customer: invoice.customerSnapshot, title: invoice.title, due: invoice.dueDate, notes: invoice.notes, design: { ...invoiceDetailsSchema.parse(invoice.details || { colour: invoice.brand.primary }), payments: [], events: [], voided: false } });
+    if (core(next) !== core(issued)) throw new WorkspaceServiceError('invalid', 'issued_invoice_locked');
+    if (issued.details?.voided && !next.details?.voided) throw new WorkspaceServiceError('invalid', 'voided_invoice_reactivated');
+    if (issued.details?.payments.some(payment => !next.details?.payments.some(item => JSON.stringify(item) === JSON.stringify(payment)))) throw new WorkspaceServiceError('invalid', 'payment_removed');
+  }
+  for (const invoice of data.invoices) {
+    const amounts = invoiceAmounts(invoice.lines, invoice.details);
+    if (amounts.paid > amounts.total) throw new WorkspaceServiceError('invalid', 'payments_exceed_total');
+    if (invoice.status === 'paid' && invoice.details && amounts.balance > 0) throw new WorkspaceServiceError('invalid', 'invoice_balance_remaining');
+  }
+  if (new Set(data.invoices.map(invoice => invoice.number)).size !== data.invoices.length) throw new WorkspaceServiceError('invalid', 'duplicate_invoice_number');
+}
