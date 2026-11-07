@@ -454,7 +454,7 @@ export function ComplianceCommandCentre({data,workspace,role,save,onOpen}:{data:
     <span className="eyebrow" style={{color:'#746791'}}>OPPORTUNITY PACK EXPORT</span>
     <h3 style={{fontSize:'20px',color:'#30283b',margin:'4px 0'}}>Build once. Take with you.</h3>
     <p style={{fontSize:'13px',color:'#525251',margin:'0 0 16px 0'}}>
-     Select certified vault files to compile an offline ZIP bundle ready for tender responses or partner applications.
+     Select saved vault files to compile an offline ZIP bundle for your review before a tender response or partner application.
     </p>
 
     <label className="field" style={{marginBottom:'14px'}}>
