@@ -1,4 +1,0 @@
-import assert from 'node:assert/strict';
-import {cohortDemo} from '../lib/cohort-demo.ts';
-import {wouldCycle} from '../lib/support-groups.ts';
-const d=cohortDemo();assert.equal(d.businesses.length,8);assert.equal(new Set(d.businesses.map(b=>b.id)).size,8);assert.ok(new Set(d.businesses.map(b=>b.insights.brandScore)).size>1);assert.equal(d.memberships.filter(m=>m.groupId==='demo-client').length,3);assert.ok(d.memberships.filter(m=>m.workspaceId===d.businesses[0].id).length>=3);assert.ok(d.details.every(d=>d.files.length===0));assert.equal(wouldCycle([{id:'a',parentId:''},{id:'b',parentId:'a'}],'a','b'),true);assert.equal(wouldCycle([{id:'a',parentId:''}],'b','a'),false);console.log('PASS: eight distinct demonstration businesses, varied records, multi-group relationships and hierarchy cycle protection.');

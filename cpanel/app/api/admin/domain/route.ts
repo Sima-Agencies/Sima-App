@@ -1,8 +1,0 @@
-import {getSimaUser} from '../../../auth';
-import {isSimaAdmin,audit} from '../../../../lib/admin';
-import {readBoundedJson,isSameOrigin} from '../../../../lib/request-security';
-import {z} from 'zod';
-export const dynamic='force-dynamic';
-export async function POST(request:Request){const u=await getSimaUser();if(!u||!isSimaAdmin(u)||!isSameOrigin(request))return Response.json({error:'Admin access required.'},{status:403});try{const {domain}=z.object({domain:z.string().trim().toLowerCase().max(253).regex(/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)}).parse(await readBoundedJson(request,1000));const records=await Promise.all(['A','NS','MX'].map(async type=>{try{const r=await fetch('https://dns.google/resolve?name='+encodeURIComponent(domain)+'&type='+type,{redirect:'manual',signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error();const d=await r.json() as {Status:number,Answer?:{type:number,data:string}[]};return {type,status:d.Status,answers:(d.Answer||[]).slice(0,20).map(a=>a.data.slice(0,500))};}catch(e){console.warn('DNS lookup unavailable',type,e instanceof Error?e.message:'Unknown error');return {type,status:-1,answers:[]};}}));await audit(u,'domain:dns',domain,'Requested public DNS records from Google Public DNS.');return Response.json({domain,records,checkedAt:new Date().toISOString(),source:'Google Public DNS',whoisUrl:/\.(co|org|net|web)\.za$/.test(domain)?'https://zarc.web.za/whois/':'https://lookup.icann.org/en/lookup?name='+encodeURIComponent(domain),note:'DNS answers do not establish ownership, website uptime, SSL health or registration status.'},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({error:'Enter a domain only, such as example.co.za.'},{status:400});}}
-
-

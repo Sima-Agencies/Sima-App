@@ -1,8 +1,0 @@
-{
-  "name": "Sima Business Hub",
-  "description": "Brand-led creation and business workspaces for SMMEs. Create branded invoices, flyers, business cards and CVs.",
-  "permissions": [],
-  "capabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}
