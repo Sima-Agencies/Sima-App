@@ -1,7 +1,7 @@
 // Presentation only: existing view identifiers and stored business records remain unchanged.
 export const workspaceViews=['home','manage','build','finance','crm','operations','tasks','projects','brand','create','assets','website','compliance','growth','advisory','profile','connections','desk','connect','performance','notifications','automations','search'] as const;
 export type WorkspaceView=typeof workspaceViews[number];
-export type Area='home'|'manage'|'build'|'protect'|'grow'|'business';
+export type Area='home'|'manage'|'build'|'compliance'|'grow'|'business'|'protect';
 export type Destination={view:WorkspaceView,label:string,description:string,tab?:string};
 export const workspaceAreas:{id:Area,label:string,description:string,view:WorkspaceView,items:Destination[]}[]=[
  {id:'home',label:'Home',description:'What needs your attention today.',view:'home',items:[]},
@@ -16,7 +16,7 @@ export const workspaceAreas:{id:Area,label:string,description:string,view:Worksp
   {view:'assets',tab:'All uploads',label:'Files & assets',description:'Find, upload, organise and reuse saved files.'},
   {view:'brand',label:'Brand kit & design',description:'Your identity, templates and approved creative work.'},
   {view:'website',label:'Web & domain',description:'Hosting, domains, renewals and technical support.'}]},
- {id:'protect',label:'Protect',description:'Keep your documents and business ready.',view:'compliance',items:[]},
+ {id:'compliance',label:'Compliance',description:'Keep your documents and business ready.',view:'compliance',items:[]},
  {id:'grow',label:'Grow',description:'Funding, tenders and business support.',view:'growth',items:[
   {view:'growth',label:'Opportunities & support',description:'Find funders, incubators, markets and networks.'},
   {view:'advisory',label:'Business advisory',description:'Review your foundations and plan your next steps.'}]},
@@ -31,7 +31,7 @@ export function areaFor(view:WorkspaceView,tab=''):Area{
  if(view==='home'||view==='performance'||view==='notifications'||view==='search')return 'home';
  if(['manage','finance','crm','operations','tasks','projects'].includes(view))return 'manage';
  if(['build','brand','create','assets','website'].includes(view))return 'build';
- if(view==='compliance')return 'protect';
+ if(view==='compliance')return 'compliance';
  if(['growth','advisory'].includes(view))return 'grow';
  return 'business';
 }

@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react';
 import {Home,BriefcaseBusiness,Palette,ShieldCheck,Compass,Building2,ChevronDown,Plus,Handshake,Menu} from 'lucide-react';
 import {workspaceAreas,areaFor,type WorkspaceView,type Area} from '../lib/workspace-navigation';
-const icons={home:Home,manage:BriefcaseBusiness,build:Palette,protect:ShieldCheck,grow:Compass,business:Building2};
+const icons:Record<string,typeof Home>={home:Home,manage:BriefcaseBusiness,build:Palette,compliance:ShieldCheck,protect:ShieldCheck,grow:Compass,business:Building2};
 export function WorkspaceNavigation({view,tab='',restricted,onOpen,onCreate}:{view:WorkspaceView,tab?:string,restricted:boolean,onOpen:(v:string,tab?:string)=>void,onCreate:()=>void}){
  const deskActive=['desk','connect'].includes(view)||(view==='projects'&&tab==='Sima projects');const area=areaFor(view,tab),[expanded,setExpanded]=useState<Area|null>(area);
  useEffect(()=>{setExpanded(deskActive?null:area)},[area,deskActive]);

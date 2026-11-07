@@ -3,9 +3,529 @@ import {useState} from 'react';
 import {crmStages,crmDealSchema,crmSummary,crmFollowUp,type CrmDeal} from '../lib/crm';
 import type {Workspace} from '../lib/workspace';
 import {money} from '../lib/workspace';
-export function CrmWorkspace({data,save,readOnly,onOpen}:{data:Workspace,save:(w:Workspace)=>Promise<boolean>,readOnly:boolean,onOpen:(view:string,tab?:string)=>void}){
- const [edit,setEdit]=useState<CrmDeal|null>(null),[query,setQuery]=useState(''),[layout,setLayout]=useState('Pipeline'),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[activity,setActivity]=useState(''),[activityKind,setActivityKind]=useState<CrmDeal['activities'][number]['kind']>('Note');
- const deals=data.crmDeals||[],summary=crmSummary(deals),visible=deals.filter(d=>(d.title+' '+d.source+' '+(data.contacts.find(c=>c.id===d.contactId)?.name||'')).toLowerCase().includes(query.toLowerCase()));
- async function persist(deal:CrmDeal){setBusy(true);try{const parsed=crmDealSchema.safeParse(deal);if(!parsed.success){setMessage('Check the lead details.');return;}const next=deals.some(d=>d.id===deal.id)?deals.map(d=>d.id===deal.id?parsed.data:d):[...deals,parsed.data];if(await save({...data,crmDeals:next})){setEdit(null);setMessage('CRM record saved.');}else setMessage('Unable to save. Your edits are retained.');}finally{setBusy(false)}}
- return <><div className="stats">{[['Open leads',summary.open],['Pipeline value',money(summary.pipeline)],['Won value',money(summary.won)],['Win rate',summary.winRate===null?'No closed deals':summary.winRate+'%']].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong><small>Based on recorded CRM deals</small></div>)}</div><section className="panel form-panel"><div className="section-heading"><div><span className="eyebrow">RELATIONSHIPS THAT MOVE BUSINESS</span><h2>Customers, conversations and next steps.</h2></div><button className="btn primary" disabled={readOnly} onClick={()=>{setActivity('');setEdit(crmDealSchema.parse({id:crypto.randomUUID(),title:'',createdAt:new Date().toISOString()}))}}>Add lead / deal</button></div><div className="view-tabs">{['Pipeline','List','Contacts','Follow-ups'].map(v=><button className={layout===v?'active':''} key={v} onClick={()=>setLayout(v)}>{v}</button>)}</div><label className="field"><span>Search CRM</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Customer, lead, source…"/></label>{message&&<p role="status">{message}</p>}{layout==='Contacts'?<><p>Customer details are shared with quotations and invoices.</p><button className="btn" onClick={()=>onOpen('create','Customers')}>Manage contacts</button>{data.contacts.filter(c=>(c.name+c.company+c.email).toLowerCase().includes(query.toLowerCase())).map(c=><div className="activity-row" key={c.id}><span><b>{c.name} · {c.company}</b><small>{c.email} · {c.phone}</small></span><button className="btn" disabled={readOnly} onClick={()=>setEdit(crmDealSchema.parse({id:crypto.randomUUID(),title:'',contactId:c.id,createdAt:new Date().toISOString()}))}>Create lead</button></div>)}</>:layout==='Pipeline'?<div className="crm-pipeline">{crmStages.map(stage=><section key={stage}><h3>{stage} <small>{visible.filter(d=>d.stage===stage).length}</small></h3>{visible.filter(d=>d.stage===stage).map(d=><button className="panel crm-card" key={d.id} onClick={()=>setEdit(structuredClone(d))}><b>{d.title}</b><span>{data.contacts.find(c=>c.id===d.contactId)?.name||'Contact not linked'}</span><strong>{money(d.value)}</strong><small>{d.nextFollowUp?'Follow up '+d.nextFollowUp:'No follow-up date'}</small></button>)}</section>)}</div>:<>{visible.filter(d=>layout!=='Follow-ups'||(d.nextFollowUp&&!['Won','Lost'].includes(d.stage))).sort((a,b)=>(a.nextFollowUp||'9999').localeCompare(b.nextFollowUp||'9999')).map(d=><div className="activity-row" key={d.id}><span><b>{d.title}</b><small>{d.stage} · {money(d.value)} · {d.nextFollowUp||'No follow-up date'}</small></span><button className="btn" onClick={()=>setEdit(structuredClone(d))}>Open record</button></div>)}</>}{!deals.length&&<p>No leads yet. Add a lead or start from an existing customer contact.</p>}</section>{edit&&<section className="panel form-panel"><h2>{edit.title||'New lead'}</h2><form onSubmit={e=>{e.preventDefault();persist(edit)}}><fieldset disabled={readOnly||busy}><div className="form-grid"><label className="field"><span>Lead / deal title</span><input required maxLength={200} value={edit.title} onChange={e=>setEdit({...edit,title:e.target.value})}/></label><label className="field"><span>Contact</span><select value={edit.contactId} onChange={e=>setEdit({...edit,contactId:e.target.value})}><option value="">Not linked</option>{data.contacts.map(c=><option key={c.id} value={c.id}>{c.name} · {c.company}</option>)}</select></label><label className="field"><span>Stage</span><select value={edit.stage} onChange={e=>{const stage=e.target.value as CrmDeal['stage'];setEdit({...edit,stage,activities:[...edit.activities,{id:crypto.randomUUID(),kind:'Stage change',body:edit.stage+' → '+stage,at:new Date().toISOString()}]})}}>{crmStages.map(s=><option key={s}>{s}</option>)}</select></label><label className="field"><span>Potential value (ZAR)</span><input type="number" min="0" max="1000000000000" step="0.01" value={edit.value} onChange={e=>setEdit({...edit,value:Number(e.target.value)})}/></label><label className="field"><span>Lead source / referral</span><input maxLength={200} value={edit.source} onChange={e=>setEdit({...edit,source:e.target.value})}/></label><label className="field"><span>Next follow-up</span><input type="date" value={edit.nextFollowUp} onChange={e=>setEdit({...edit,nextFollowUp:e.target.value})}/></label><label className="field"><span>Linked project</span><select value={edit.projectId} onChange={e=>setEdit({...edit,projectId:e.target.value})}><option value="">Not linked</option>{data.jobs.map(j=><option key={j.id} value={j.id}>{j.title}</option>)}</select></label><label className="field"><span>Linked quotation</span><select value={edit.quoteId} onChange={e=>setEdit({...edit,quoteId:e.target.value})}><option value="">Not linked</option>{data.quotes.map(q=><option key={q.id} value={q.id}>{q.number} · {q.title}</option>)}</select></label><label className="field wide"><span>Relationship notes</span><textarea maxLength={4000} value={edit.notes} onChange={e=>setEdit({...edit,notes:e.target.value})}/></label></div><button className="btn primary" type="submit">Save CRM record</button><label className="field"><span>Log an activity (record only)</span><select value={activityKind} onChange={e=>setActivityKind(e.target.value as typeof activityKind)}>{['Note','Call','Email','Meeting'].map(k=><option key={k}>{k}</option>)}</select><textarea value={activity} maxLength={2000} onChange={e=>setActivity(e.target.value)}/></label><button className="btn" type="button" disabled={!activity.trim()||edit.activities.length>=200} onClick={()=>{setEdit({...edit,activities:[...edit.activities,{id:crypto.randomUUID(),kind:activityKind,body:activity.trim(),at:new Date().toISOString()}]});setActivity('')}}>Add to activity history</button></fieldset></form><p>Logging a call, email or meeting records activity; it does not contact anyone.</p>{deals.some(d=>d.id===edit.id)&&<button className="btn" disabled={readOnly||busy} onClick={async()=>{try{setMessage(await save(crmFollowUp(data,deals.find(d=>d.id===edit.id)!))?'Follow-up is available in Tasks.':'Unable to save task.');}catch(e){setMessage(e instanceof Error?e.message:'Unable to create task.')}}}>Create linked follow-up task</button>}<button className="btn" onClick={()=>setEdit(null)}>Close record</button>{edit.activities.slice().reverse().map(a=><div className="activity-row" key={a.id}><span><b>{a.kind}</b><small>{a.at}</small><p>{a.body}</p></span></div>)}</section>}<section className="panel form-panel"><h3>Your business profile opens the next conversation.</h3><p>Publish and share your business profile, then capture enquiries as leads and link them to quotations, projects and tasks.</p><button className="btn" onClick={()=>onOpen('profile')}>Business profile & sharing</button><button className="btn" onClick={()=>onOpen('assets')}>Customer files & assets</button><button className="btn" onClick={()=>onOpen('tasks')}>Follow-up tasks</button></section></>;
+import {
+ Users,
+ Plus,
+ Search,
+ Phone,
+ Mail,
+ Calendar,
+ FileText,
+ BriefcaseBusiness,
+ ReceiptText,
+ ArrowUpRight,
+ CheckCircle2,
+ FolderOpen,
+ Clock,
+ MessageSquare
+} from 'lucide-react';
+
+export function CrmWorkspace({
+ data,
+ save,
+ readOnly,
+ onOpen,
+ onCreateDocument
+}:{
+ data:Workspace,
+ save:(w:Workspace)=>Promise<boolean>,
+ readOnly:boolean,
+ onOpen:(view:string,tab?:string)=>void,
+ onCreateDocument?:(kind:'quote'|'invoice',customerId:string)=>void
+}){
+ const [edit,setEdit]=useState<CrmDeal|null>(null);
+ const [query,setQuery]=useState('');
+ const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'>('Pipeline');
+ const [selectedContactId,setSelectedContactId]=useState<string>('');
+ const [message,setMessage]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [activity,setActivity]=useState('');
+ const [activityKind,setActivityKind]=useState<CrmDeal['activities'][number]['kind']>('Note');
+
+ const deals=data.crmDeals||[];
+ const summary=crmSummary(deals);
+ const visible=deals.filter(d=>(d.title+' '+d.source+' '+(data.contacts.find(c=>c.id===d.contactId)?.name||'')).toLowerCase().includes(query.toLowerCase()));
+
+ async function persist(deal:CrmDeal){
+  setBusy(true);
+  try{
+   const parsed=crmDealSchema.safeParse(deal);
+   if(!parsed.success){setMessage('Please check lead details.');return;}
+   const next=deals.some(d=>d.id===deal.id)?deals.map(d=>d.id===deal.id?parsed.data:d):[...deals,parsed.data];
+   if(await save({...data,crmDeals:next})){
+    setEdit(null);
+    setMessage('CRM deal record saved successfully.');
+   }else{
+    setMessage('Unable to save changes. Please retry.');
+   }
+  }finally{
+   setBusy(false);
+  }
+ }
+
+ // Selected contact details for complete customer journey view
+ const selectedContact=data.contacts.find(c=>c.id===selectedContactId)||data.contacts[0];
+ const contactDeals=selectedContact?deals.filter(d=>d.contactId===selectedContact.id):[];
+ const contactQuotes=selectedContact?data.quotes.filter(q=>q.customerId===selectedContact.id):[];
+ const contactProjects=selectedContact?data.jobs.filter(j=>j.customerId===selectedContact.id):[];
+ const contactInvoices=selectedContact?data.invoices.filter(i=>i.customerId===selectedContact.id):[];
+
+ return (
+  <div className="crm-workspace" style={{display:'flex',flexDirection:'column',gap:'20px'}}>
+   {/* Header Action Strip */}
+   <div className="section-heading" style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
+    <div>
+     <span className="eyebrow" style={{color:'#746791'}}>RELATIONSHIPS & SALES PIPELINE</span>
+     <h2 style={{margin:'2px 0',fontSize:'24px',color:'#30283b'}}>Customers, Deals and Complete History</h2>
+    </div>
+    <div style={{display:'flex',gap:'10px',flexWrap:'wrap'}}>
+     <button
+      className="btn primary"
+      disabled={readOnly}
+      onClick={()=>{
+       setActivity('');
+       setEdit(crmDealSchema.parse({id:crypto.randomUUID(),title:'',createdAt:new Date().toISOString()}));
+      }}
+      style={{display:'inline-flex',alignItems:'center',gap:'6px'}}
+     >
+      <Plus size={16}/> Add lead / deal
+     </button>
+     <button className="btn" onClick={()=>onOpen('create','Quotations')} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}>
+      <FileText size={15}/> Create quotation
+     </button>
+    </div>
+   </div>
+
+   {/* Top CRM Stats */}
+   <div className="stats" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))',gap:'12px'}}>
+    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #746791'}}>
+     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Active Leads</span>
+     <strong style={{fontSize:'22px',color:'#30283b',display:'block',margin:'4px 0'}}>{summary.open}</strong>
+     <small style={{color:'#746791'}}>In active pipeline</small>
+    </div>
+    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #1d4ed8'}}>
+     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Pipeline Value</span>
+     <strong style={{fontSize:'22px',color:'#1d4ed8',display:'block',margin:'4px 0'}}>{money(summary.pipeline)}</strong>
+     <small style={{color:'#1d4ed8'}}>Weighted potential</small>
+    </div>
+    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #15803d'}}>
+     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Won Value</span>
+     <strong style={{fontSize:'22px',color:'#15803d',display:'block',margin:'4px 0'}}>{money(summary.won)}</strong>
+     <small style={{color:'#15803d'}}>Closed business</small>
+    </div>
+    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #7e22ce'}}>
+     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Win Rate</span>
+     <strong style={{fontSize:'22px',color:'#7e22ce',display:'block',margin:'4px 0'}}>{summary.winRate===null?'0%':summary.winRate+'%'}</strong>
+     <small style={{color:'#7e22ce'}}>Conversion performance</small>
+    </div>
+   </div>
+
+   {/* Layout Selector and Search */}
+   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
+    <div className="view-tabs" style={{margin:0}}>
+     {(['Pipeline','List','Contacts','CustomerJourney','Follow-ups'] as const).map(v=>(
+      <button
+       key={v}
+       className={layout===v?'active':''}
+       onClick={()=>{
+        setLayout(v);
+        if(v==='CustomerJourney'&&!selectedContactId&&data.contacts.length){
+         setSelectedContactId(data.contacts[0].id);
+        }
+       }}
+      >
+       {v==='CustomerJourney'?'Customer Journey (History)':v}
+      </button>
+     ))}
+    </div>
+
+    <label className="search" style={{margin:0,minWidth:'240px'}}>
+     <Search size={16}/>
+     <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search leads, contacts, deals…"/>
+    </label>
+   </div>
+
+   {message&&<div className="toast" role="status"><CheckCircle2 size={16}/>{message}</div>}
+
+   {/* 10. CONNECTED WORKFLOW VIEW: Customer Journey & Activity History */}
+   {layout==='CustomerJourney'&&(
+    <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'1px solid #e0d8ee'}}>
+     <div className="section-heading" style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:'12px',marginBottom:'18px'}}>
+      <div>
+       <span className="eyebrow" style={{color:'#746791'}}>CONNECTED WORKFLOW</span>
+       <h3 style={{fontSize:'20px',color:'#30283b',margin:'2px 0'}}>
+        Enquiry → Customer → Quotation → Project → Invoice → Payment
+       </h3>
+       <p style={{fontSize:'13px',color:'#6b7280',margin:0}}>
+        Track every customer relationship across all business stages from one place.
+       </p>
+      </div>
+
+      {data.contacts.length>0&&(
+       <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
+        <span style={{fontSize:'13px',fontWeight:600,color:'#30283b'}}>Select Customer:</span>
+        <select
+         value={selectedContact?.id||''}
+         onChange={e=>setSelectedContactId(e.target.value)}
+         style={{fontSize:'13px',padding:'6px 12px',borderRadius:'8px',border:'1px solid #dcd3eb'}}
+        >
+         {data.contacts.map(c=><option key={c.id} value={c.id}>{c.name} ({c.company||'Individual'})</option>)}
+        </select>
+       </div>
+      )}
+     </div>
+
+     {selectedContact?(
+      <div style={{display:'flex',flexDirection:'column',gap:'20px'}}>
+       {/* Customer Snapshot Card */}
+       <div style={{padding:'16px 20px',borderRadius:'12px',background:'#faf9fc',border:'1px solid #ede7f5',display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'14px'}}>
+        <div>
+         <h4 style={{fontSize:'17px',color:'#30283b',margin:'0 0 4px 0'}}>{selectedContact.name}</h4>
+         <p style={{fontSize:'13px',color:'#525251',margin:0}}>
+          <b>{selectedContact.company}</b> · {selectedContact.email||'No email'} · {selectedContact.phone||'No phone'}
+         </p>
+        </div>
+        <div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
+         <button className="btn small" onClick={()=>onCreateDocument?onCreateDocument('quote',selectedContact.id):onOpen('create','Quotations')}>+ New Quote for Client</button>
+         <button className="btn small" onClick={()=>onCreateDocument?onCreateDocument('invoice',selectedContact.id):onOpen('create','Invoices')}>+ New Invoice for Client</button>
+        </div>
+       </div>
+
+       {/* Step-by-step connected journey cards */}
+       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(280px, 1fr))',gap:'16px'}}>
+        {/* 1. Deals / Enquiries */}
+        <div className="panel" style={{padding:'16px',borderRadius:'12px',border:'1px solid #e5e7eb'}}>
+         <span style={{fontSize:'11px',textTransform:'uppercase',fontWeight:700,color:'#746791'}}>1. CRM Deals & Enquiries</span>
+         <div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'8px'}}>
+          {contactDeals.map(d=>(
+           <div key={d.id} style={{padding:'8px 10px',background:'#f9fafb',borderRadius:'6px',fontSize:'12px'}}>
+            <b style={{color:'#30283b'}}>{d.title}</b>
+            <div style={{display:'flex',justifyContent:'space-between',marginTop:'4px',color:'#6b7280'}}>
+             <span>Stage: {d.stage}</span>
+             <strong>{money(d.value)}</strong>
+            </div>
+           </div>
+          ))}
+          {!contactDeals.length&&<span style={{fontSize:'12px',color:'#888'}}>No CRM deals linked.</span>}
+         </div>
+        </div>
+
+        {/* 2. Quotations */}
+        <div className="panel" style={{padding:'16px',borderRadius:'12px',border:'1px solid #e5e7eb'}}>
+         <span style={{fontSize:'11px',textTransform:'uppercase',fontWeight:700,color:'#7e22ce'}}>2. Quotations</span>
+         <div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'8px'}}>
+          {contactQuotes.map(q=>(
+           <div key={q.id} style={{padding:'8px 10px',background:'#f9fafb',borderRadius:'6px',fontSize:'12px'}}>
+            <b style={{color:'#30283b'}}>{q.title} ({q.number})</b>
+            <div style={{display:'flex',justifyContent:'space-between',marginTop:'4px',color:'#6b7280'}}>
+             <span style={{textTransform:'capitalize'}}>Status: {q.status}</span>
+             <strong>{money(q.lines.reduce((s,l)=>s+(l.quantity*l.rate),0))}</strong>
+            </div>
+           </div>
+          ))}
+          {!contactQuotes.length&&<span style={{fontSize:'12px',color:'#888'}}>No quotations issued.</span>}
+         </div>
+        </div>
+
+        {/* 3. Projects & Milestones */}
+        <div className="panel" style={{padding:'16px',borderRadius:'12px',border:'1px solid #e5e7eb'}}>
+         <span style={{fontSize:'11px',textTransform:'uppercase',fontWeight:700,color:'#1d4ed8'}}>3. Delivery Projects</span>
+         <div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'8px'}}>
+          {contactProjects.map(j=>(
+           <div key={j.id} style={{padding:'8px 10px',background:'#f9fafb',borderRadius:'6px',fontSize:'12px'}}>
+            <b style={{color:'#30283b'}}>{j.title}</b>
+            <div style={{display:'flex',justifyContent:'space-between',marginTop:'4px',color:'#6b7280'}}>
+             <span>{j.tasks.filter(t=>t.done).length}/{j.tasks.length} tasks</span>
+             <span style={{textTransform:'capitalize'}}>{j.status}</span>
+            </div>
+           </div>
+          ))}
+          {!contactProjects.length&&<span style={{fontSize:'12px',color:'#888'}}>No projects linked.</span>}
+         </div>
+        </div>
+
+        {/* 4. Invoices & Payments */}
+        <div className="panel" style={{padding:'16px',borderRadius:'12px',border:'1px solid #e5e7eb'}}>
+         <span style={{fontSize:'11px',textTransform:'uppercase',fontWeight:700,color:'#15803d'}}>4. Invoices & Payments</span>
+         <div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'8px'}}>
+          {contactInvoices.map(i=>(
+           <div key={i.id} style={{padding:'8px 10px',background:'#f9fafb',borderRadius:'6px',fontSize:'12px'}}>
+            <b style={{color:'#30283b'}}>{i.title} ({i.number})</b>
+            <div style={{display:'flex',justifyContent:'space-between',marginTop:'4px',color:'#6b7280'}}>
+             <span style={{color:i.status==='paid'?'#15803d':'#c2410c',fontWeight:600,textTransform:'capitalize'}}>{i.status}</span>
+             <strong>{money(i.lines.reduce((s,l)=>s+(l.quantity*l.rate),0))}</strong>
+            </div>
+           </div>
+          ))}
+          {!contactInvoices.length&&<span style={{fontSize:'12px',color:'#888'}}>No invoices recorded.</span>}
+         </div>
+        </div>
+       </div>
+      </div>
+     ):(
+      <div className="quiet-empty" style={{padding:'30px',textAlign:'center'}}>
+       <Users size={32} style={{color:'#746791',margin:'0 auto 8px auto'}}/>
+       <p style={{margin:0}}>Add your first customer to explore the complete connected lifecycle.</p>
+       <button className="btn primary" onClick={()=>onOpen('create','Customers')} style={{marginTop:'10px'}}>
+        + Add customer
+       </button>
+      </div>
+     )}
+    </section>
+   )}
+
+   {/* Contacts View */}
+   {layout==='Contacts'&&(
+    <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff'}}>
+     <div className="section-heading" style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'14px'}}>
+      <div>
+       <h3>Saved Customer Contacts</h3>
+       <p style={{margin:0,fontSize:'13px',color:'#6b7280'}}>Shared across quotes, invoices, and delivery projects.</p>
+      </div>
+      <button className="btn primary" onClick={()=>onOpen('create','Customers')}>
+       <Plus size={15}/> Manage & add contacts
+      </button>
+     </div>
+
+     <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
+      {data.contacts.filter(c=>(c.name+c.company+c.email).toLowerCase().includes(query.toLowerCase())).map(c=>(
+       <div key={c.id} className="activity-row" style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px'}}>
+        <span>
+         <b>{c.name} · {c.company}</b>
+         <small>{c.email||'No email'} · {c.phone||'No phone'}</small>
+        </span>
+        <div style={{display:'flex',gap:'8px'}}>
+         <button
+          className="btn small"
+          disabled={readOnly}
+          onClick={()=>setEdit(crmDealSchema.parse({id:crypto.randomUUID(),title:'Deal for '+c.name,contactId:c.id,createdAt:new Date().toISOString()}))}
+         >
+          Create deal
+         </button>
+         <button
+          className="btn small"
+          onClick={()=>{
+           setSelectedContactId(c.id);
+           setLayout('CustomerJourney');
+          }}
+         >
+          View history ↗
+         </button>
+        </div>
+       </div>
+      ))}
+      {!data.contacts.length&&(
+       <div style={{padding:'24px',textAlign:'center',color:'#888'}}>No contacts saved yet.</div>
+      )}
+     </div>
+    </section>
+   )}
+
+   {/* Pipeline Kanban View */}
+   {layout==='Pipeline'&&(
+    <div className="crm-pipeline" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))',gap:'14px'}}>
+     {crmStages.map(stage=>(
+      <section key={stage} style={{background:'#faf9fc',borderRadius:'12px',border:'1px solid #eae5f1',padding:'14px'}}>
+       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'12px',paddingBottom:'8px',borderBottom:'2px solid #ede7f5'}}>
+        <h3 style={{fontSize:'14px',margin:0,fontWeight:700,color:'#30283b'}}>{stage}</h3>
+        <span style={{fontSize:'11px',fontWeight:700,padding:'2px 8px',borderRadius:'10px',background:'#ede7f5',color:'#746791'}}>
+         {visible.filter(d=>d.stage===stage).length}
+        </span>
+       </div>
+
+       <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
+        {visible.filter(d=>d.stage===stage).map(d=>(
+         <button
+          className="panel crm-card"
+          key={d.id}
+          onClick={()=>setEdit(structuredClone(d))}
+          style={{padding:'12px',borderRadius:'10px',border:'1px solid #e5e7eb',background:'#fff',textAlign:'left',cursor:'pointer'}}
+         >
+          <b style={{fontSize:'14px',color:'#30283b',display:'block'}}>{d.title}</b>
+          <span style={{fontSize:'12px',color:'#525251',display:'block',marginTop:'2px'}}>
+           {data.contacts.find(c=>c.id===d.contactId)?.name||'Contact not linked'}
+          </span>
+          <strong style={{fontSize:'14px',color:'#15803d',display:'block',marginTop:'6px'}}>{money(d.value)}</strong>
+          {d.nextFollowUp&&(
+           <small style={{display:'block',color:'#c2410c',fontSize:'11px',marginTop:'4px'}}>
+            <Clock size={11} style={{verticalAlign:'middle',marginRight:'3px'}}/>
+            Follow up: {d.nextFollowUp}
+           </small>
+          )}
+         </button>
+        ))}
+
+        {!visible.filter(d=>d.stage===stage).length&&(
+         <div style={{padding:'20px 10px',textAlign:'center',color:'#9ca3af',fontSize:'12px',border:'1px dashed #e5e7eb',borderRadius:'8px'}}>
+          No deals in {stage}
+         </div>
+        )}
+       </div>
+      </section>
+     ))}
+    </div>
+   )}
+
+   {/* List / Follow-ups Views */}
+   {['List','Follow-ups'].includes(layout)&&(
+    <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff'}}>
+     <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
+      {visible
+       .filter(d=>layout!=='Follow-ups'||(d.nextFollowUp&&!['Won','Lost'].includes(d.stage)))
+       .sort((a,b)=>(a.nextFollowUp||'9999').localeCompare(b.nextFollowUp||'9999'))
+       .map(d=>(
+        <div key={d.id} className="activity-row" style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px'}}>
+         <div>
+          <b style={{fontSize:'14px',color:'#30283b'}}>{d.title}</b>
+          <small style={{display:'block',color:'#6b7280',marginTop:'2px'}}>
+           {data.contacts.find(c=>c.id===d.contactId)?.name||'No contact'} · Stage: {d.stage} · {money(d.value)}
+           {d.nextFollowUp&&` · Follow-up: ${d.nextFollowUp}`}
+          </small>
+         </div>
+         <button className="btn small" onClick={()=>setEdit(structuredClone(d))}>Open record ↗</button>
+        </div>
+       ))}
+      {!visible.length&&(
+       <div style={{padding:'24px',textAlign:'center',color:'#888'}}>No matching CRM records found.</div>
+      )}
+     </div>
+    </section>
+   )}
+
+   {/* Edit/Create Deal Modal Panel */}
+   {edit&&(
+    <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'2px solid #746791'}}>
+     <h2 style={{fontSize:'20px',color:'#30283b',marginTop:0}}>{edit.title||'New Lead / Deal'}</h2>
+     <form onSubmit={e=>{e.preventDefault();persist(edit);}}>
+      <fieldset disabled={readOnly||busy} style={{border:'none',padding:0,margin:0}}>
+       <div className="form-grid">
+        <label className="field">
+         <span>Lead / Deal Title</span>
+         <input required maxLength={200} value={edit.title} onChange={e=>setEdit({...edit,title:e.target.value})}/>
+        </label>
+        <label className="field">
+         <span>Linked Customer</span>
+         <select value={edit.contactId} onChange={e=>setEdit({...edit,contactId:e.target.value})}>
+          <option value="">Not linked</option>
+          {data.contacts.map(c=><option key={c.id} value={c.id}>{c.name} ({c.company})</option>)}
+         </select>
+        </label>
+        <label className="field">
+         <span>Pipeline Stage</span>
+         <select
+          value={edit.stage}
+          onChange={e=>{
+           const stage=e.target.value as CrmDeal['stage'];
+           setEdit({
+            ...edit,
+            stage,
+            activities:[...edit.activities,{id:crypto.randomUUID(),kind:'Stage change',body:edit.stage+' → '+stage,at:new Date().toISOString()}]
+           });
+          }}
+         >
+          {crmStages.map(s=><option key={s} value={s}>{s}</option>)}
+         </select>
+        </label>
+        <label className="field">
+         <span>Potential Value (ZAR)</span>
+         <input type="number" min="0" max="1000000000000" step="0.01" value={edit.value} onChange={e=>setEdit({...edit,value:Number(e.target.value)})}/>
+        </label>
+        <label className="field">
+         <span>Lead Source / Referral</span>
+         <input maxLength={200} value={edit.source} onChange={e=>setEdit({...edit,source:e.target.value})}/>
+        </label>
+        <label className="field">
+         <span>Next Follow-up Date</span>
+         <input type="date" value={edit.nextFollowUp} onChange={e=>setEdit({...edit,nextFollowUp:e.target.value})}/>
+        </label>
+        <label className="field">
+         <span>Linked Project</span>
+         <select value={edit.projectId} onChange={e=>setEdit({...edit,projectId:e.target.value})}>
+          <option value="">Not linked</option>
+          {data.jobs.map(j=><option key={j.id} value={j.id}>{j.title}</option>)}
+         </select>
+        </label>
+        <label className="field">
+         <span>Linked Quotation</span>
+         <select value={edit.quoteId} onChange={e=>setEdit({...edit,quoteId:e.target.value})}>
+          <option value="">Not linked</option>
+          {data.quotes.map(q=><option key={q.id} value={q.id}>{q.number} · {q.title}</option>)}
+         </select>
+        </label>
+        <label className="field wide">
+         <span>Relationship Notes</span>
+         <textarea maxLength={4000} value={edit.notes} onChange={e=>setEdit({...edit,notes:e.target.value})}/>
+        </label>
+       </div>
+
+       <div style={{display:'flex',gap:'10px',marginTop:'18px',flexWrap:'wrap'}}>
+        <button className="btn primary" type="submit">Save Deal</button>
+        {deals.some(d=>d.id===edit.id)&&(
+         <button
+          className="btn"
+          type="button"
+          disabled={readOnly||busy}
+          onClick={async()=>{
+           try{
+            setMessage(await save(crmFollowUp(data,deals.find(d=>d.id===edit.id)!))?'Follow-up task created in Tasks.':'Unable to create task.');
+           }catch(e){
+            setMessage(e instanceof Error?e.message:'Unable to create task.');
+           }
+          }}
+         >
+          Create linked follow-up task
+         </button>
+        )}
+        <button className="btn" type="button" onClick={()=>setEdit(null)}>Close</button>
+       </div>
+
+       {/* Log an activity */}
+       <div style={{marginTop:'20px',paddingTop:'16px',borderTop:'1px dashed #e2dceb'}}>
+        <h4 style={{fontSize:'14px',color:'#30283b',margin:'0 0 10px 0'}}>Log Activity (Note, Call, Email, Meeting)</h4>
+        <div style={{display:'flex',gap:'8px',marginBottom:'8px'}}>
+         <select value={activityKind} onChange={e=>setActivityKind(e.target.value as typeof activityKind)} style={{fontSize:'13px'}}>
+          {['Note','Call','Email','Meeting'].map(k=><option key={k} value={k}>{k}</option>)}
+         </select>
+         <input
+          value={activity}
+          maxLength={2000}
+          onChange={e=>setActivity(e.target.value)}
+          placeholder="Details of call, email or discussion…"
+          style={{flex:1,fontSize:'13px'}}
+         />
+         <button
+          className="btn small"
+          type="button"
+          disabled={!activity.trim()||edit.activities.length>=200}
+          onClick={()=>{
+           setEdit({
+            ...edit,
+            activities:[...edit.activities,{id:crypto.randomUUID(),kind:activityKind,body:activity.trim(),at:new Date().toISOString()}]
+           });
+           setActivity('');
+          }}
+         >
+          Add note
+         </button>
+        </div>
+       </div>
+      </fieldset>
+     </form>
+
+     {/* Activities history list */}
+     <div style={{marginTop:'16px',display:'flex',flexDirection:'column',gap:'6px'}}>
+      {edit.activities.slice().reverse().map(a=>(
+       <div key={a.id} className="activity-row" style={{padding:'8px 12px',borderRadius:'8px',background:'#faf9fc'}}>
+        <span>
+         <b style={{fontSize:'12px',color:'#746791'}}>{a.kind}</b>
+         <small style={{display:'inline-block',marginLeft:'8px',color:'#888'}}>{a.at.slice(0,10)}</small>
+         <p style={{margin:'4px 0 0 0',fontSize:'13px',color:'#30283b'}}>{a.body}</p>
+        </span>
+       </div>
+      ))}
+     </div>
+    </section>
+   )}
+  </div>
+ );
 }
