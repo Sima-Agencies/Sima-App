@@ -1,0 +1,38 @@
+// Presentation only: existing view identifiers and stored business records remain unchanged.
+export const workspaceViews=['home','manage','build','finance','crm','operations','tasks','projects','brand','create','assets','website','compliance','growth','advisory','profile','connections','desk','connect','performance','notifications','automations','search'] as const;
+export type WorkspaceView=typeof workspaceViews[number];
+export type Area='home'|'manage'|'build'|'protect'|'grow'|'business';
+export type Destination={view:WorkspaceView,label:string,description:string,tab?:string};
+export const workspaceAreas:{id:Area,label:string,description:string,view:WorkspaceView,items:Destination[]}[]=[
+ {id:'home',label:'Home',description:'What needs your attention today.',view:'home',items:[]},
+ {id:'manage',label:'Manage',description:'Customers, money and work in progress.',view:'manage',items:[
+  {view:'finance',label:'Finance & accounting',description:'Quotations, invoices, payments and expenses.'},
+  {view:'crm',label:'Customers & sales',description:'Contacts, enquiries, deals and follow-ups.'},
+  {view:'projects',tab:'Business tasks',label:'Projects & timeline',description:'Your business projects, milestones and Gantt charts.'},
+  {view:'tasks',label:'Tasks',description:'Assignments, priorities and deadlines across projects.'},
+  {view:'operations',label:'Team & operations',description:'People, HR records, meetings and daily administration.'}]},
+ {id:'build',label:'Build',description:'Make something new. Find what you have made.',view:'build',items:[
+  {view:'create',label:'Create studio',description:'Make a design, business document or project.'},
+  {view:'assets',tab:'All uploads',label:'Files & assets',description:'Find, upload, organise and reuse saved files.'},
+  {view:'brand',label:'Brand kit & design',description:'Your identity, templates and approved creative work.'},
+  {view:'website',label:'Web & domain',description:'Hosting, domains, renewals and technical support.'}]},
+ {id:'protect',label:'Protect',description:'Keep your documents and business ready.',view:'compliance',items:[]},
+ {id:'grow',label:'Grow',description:'Funding, tenders and business support.',view:'growth',items:[
+  {view:'growth',label:'Opportunities & support',description:'Find funders, incubators, markets and networks.'},
+  {view:'advisory',label:'Business advisory',description:'Review your foundations and plan your next steps.'}]},
+ {id:'business',label:'My Business',description:'Your identity, profile and connected apps.',view:'profile',items:[
+  {view:'profile',label:'Business identity & profile',description:'One source for your details, logo, cover and public profile.'},
+  {view:'connections',label:'Connected apps & imports',description:'Provider access, connection requests and data imports.'},
+  {view:'automations',label:'Automatic reminders',description:'Review internal rules and their recorded actions.'}]}
+];
+export function isWorkspaceView(value:unknown):value is WorkspaceView{return typeof value==='string'&&(workspaceViews as readonly string[]).includes(value)}
+export function areaFor(view:WorkspaceView,tab=''):Area{
+ if(view==='create'&&['Invoices','Quotations','Receipts','Customers'].includes(tab))return 'manage';
+ if(view==='home'||view==='performance'||view==='notifications'||view==='search')return 'home';
+ if(['manage','finance','crm','operations','tasks','projects'].includes(view))return 'manage';
+ if(['build','brand','create','assets','website'].includes(view))return 'build';
+ if(view==='compliance')return 'protect';
+ if(['growth','advisory'].includes(view))return 'grow';
+ return 'business';
+}
+export function viewLabel(view:WorkspaceView){return ({home:'Home',manage:'Manage',build:'Build',operations:'Team & operations',growth:'Opportunities & support',compliance:'Compliance & readiness',profile:'Business identity & profile',connections:'Connected apps & imports',connect:'Service request',desk:'SIMA Desk',performance:'Analysis & performance',automations:'Automatic reminders',notifications:'Notifications',search:'Search',tasks:'Tasks',projects:'Projects & timeline',finance:'Finance & accounting',crm:'Customers & sales',create:'Create studio',assets:'Files & assets',brand:'Brand kit & design',website:'Web & domain',advisory:'Business advisory'} satisfies Record<WorkspaceView,string>)[view]}

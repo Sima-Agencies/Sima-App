@@ -8,7 +8,7 @@ import { resolveWorkspace } from '../workspace-access';
 import { workspaceRepository } from './workspace-repository';
 
 export class WorkspaceServiceError extends Error {
-  constructor(readonly code: 'forbidden' | 'suspended' | 'invalid' | 'conflict', message = code) {
+  constructor(readonly code: 'forbidden' | 'suspended' | 'invalid' | 'conflict', message: string = code) {
     super(message);
   }
 }
