@@ -307,7 +307,7 @@ export function MyTasksDashboard({
             disabled={aiSuggesting || saving}
             onClick={handleAiSuggestTasks}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-full border border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100 transition-colors shadow-xs disabled:opacity-50"
-            title="Generate smart task recommendations with Sima AI"
+            title="Generate smart task recommendations with AI"
           >
             <Sparkles size={14} className="text-purple-600" />
             {aiSuggesting ? 'Thinking…' : 'AI Task Suggester'}

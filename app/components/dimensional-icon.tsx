@@ -1,11 +1,24 @@
-'use client';
-import {useEffect,useRef} from 'react';
 import type {LucideIcon} from 'lucide-react';
+
+// Keep the existing component contract so every board retains its placement,
+// while replacing the former CSS 3-D objects with Sima project photography.
+const images:Record<string,{src:string,alt:string}>={
+ home:{src:'/assets/sima-neon.jpg',alt:'Sima neon brand installation'},
+ create:{src:'/assets/creative-work.jpg',alt:'Creative work in progress'},
+ brand:{src:'/assets/sima-glow.jpg',alt:'Sima bird illuminated in a rock design'},
+ assets:{src:'/assets/creative-work.jpg',alt:'Design assets on a workspace'},
+ finance:{src:'/assets/business-workspace.jpg',alt:'Business owner reviewing documents'},
+ crm:{src:'/assets/business-team.jpg',alt:'Business team working together'},
+ operations:{src:'/assets/business-team.jpg',alt:'Team collaborating'},
+ tasks:{src:'/assets/business-workspace.jpg',alt:'Planning work at a desk'},
+ projects:{src:'/assets/business-team.jpg',alt:'Project team collaborating'},
+ growth:{src:'/assets/business-team.jpg',alt:'Business team exploring opportunities'},
+ website:{src:'/assets/digital-support.jpg',alt:'Digital services and support'},
+ compliance:{src:'/assets/business-workspace.jpg',alt:'Business records ready for review'},
+ profile:{src:'/assets/sima-neon.jpg',alt:'Sima brand display'},
+ desk:{src:'/assets/digital-support.jpg',alt:'Support specialist at work'},
+};
 export function DimensionalIcon({icon:Icon,kind}:{icon:LucideIcon,kind:string}){
- const ref=useRef<HTMLDivElement>(null);
- useEffect(()=>{const el=ref.current;if(!el)return;let visible=true,frame=0;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const update=()=>{frame=0;const stop=reduced.matches||document.documentElement.dataset.motion==='off';el.dataset.moving=String(visible&&!stop);if(stop){el.style.setProperty('--turn','0deg');el.style.setProperty('--tilt','0deg');return;}if(visible){const y=el.getBoundingClientRect().top/innerHeight;el.style.setProperty('--turn',Math.max(-35,Math.min(35,(.5-y)*38))+'deg');el.style.setProperty('--tilt',Math.max(-16,Math.min(16,(.5-y)*18))+'deg');}};
- const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()});observer.observe(el);window.addEventListener('scroll',schedule,{passive:true,capture:true});window.addEventListener('sima-visual-preferences',schedule);reduced.addEventListener('change',schedule);schedule();
- return()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule,true);window.removeEventListener('sima-visual-preferences',schedule);reduced.removeEventListener('change',schedule)}},[]);
- return <div ref={ref} className={'dimensional-scene model-'+kind} aria-hidden="true"><div className="model-shadow"/><div className="model-float"><div className="model-solid">{Array.from({length:16},(_,i)=><div className="model-layer" key={i} style={{transform:`translateZ(${i*2}px)`}}/>)}<div className="model-face"><Icon size={72} strokeWidth={2.3}/></div><div className="model-ring"/><div className="model-ball ball-one"/><div className="model-ball ball-two"/></div></div></div>
+ const image=images[kind]||images.home;
+ return <div className={'dimensional-scene board-image board-image-'+kind} aria-hidden="true"><img src={image.src} alt="" loading={kind==='home'?'eager':'lazy'}/><span className="board-image-glow"/><span className="board-image-symbol"><Icon size={23} strokeWidth={1.8}/></span></div>;
 }
