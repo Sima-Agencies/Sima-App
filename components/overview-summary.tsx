@@ -458,7 +458,7 @@ export function OverviewSummary({
      <span className="eyebrow" style={{color:'#746791'}}>A TEAM IN YOUR CORNER</span>
      <h2 style={{fontSize:'22px',color:'#30283b',margin:'2px 0'}}>Your work with SIMA.</h2>
     </div>
-    <button className="text-btn" onClick={()=>onOpen('desk')}>Open SIMA Desk ↗</button>
+    <button className="text-btn" onClick={()=>onOpen('desk')}>Open Help Desk ↗</button>
    </div>
 
    <div className="overview-support-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(300px, 1fr))',gap:'20px'}}>

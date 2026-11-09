@@ -61,7 +61,7 @@ export function GeminiChatbotDrawer({
   const handleSend = async (customPrompt?: string) => {
     const promptToSend = customPrompt || input.trim();
     if (!promptToSend || loading) return;
-    if(service!=='ready'){onNotify('Sima AI is not connected yet. Please contact Sima to configure it.');return;}
+    if(service!=='ready'){onNotify('AI is not connected yet. Please contact Sima to configure it.');return;}
 
     const userMsg: Message = {
       id: crypto.randomUUID(),
@@ -119,7 +119,7 @@ export function GeminiChatbotDrawer({
   if (!isOpen) return null;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Sima AI assistant" className="fixed inset-y-0 right-0 z-[90] w-full sm:w-[450px] bg-white shadow-2xl border-l border-[#e9e4ee] flex flex-col animate-in slide-in-from-right duration-200">
+    <div role="dialog" aria-modal="true" aria-label="AI assistant" className="fixed inset-y-0 right-0 z-[90] w-full sm:w-[450px] bg-white shadow-2xl border-l border-[#e9e4ee] flex flex-col animate-in slide-in-from-right duration-200">
       {/* Drawer Header */}
       <div className="p-4 bg-[#70558e] text-white flex items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -306,8 +306,8 @@ export function GeminiChatbotDrawer({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={`Ask Sima AI (${activeRole})…`}
-            aria-label="Message for Sima AI" maxLength={3000} disabled={loading || service!=='ready'}
+            placeholder={`AI (${activeRole})…`}
+            aria-label="Message for AI" maxLength={3000} disabled={loading || service!=='ready'}
             className="w-full pl-3.5 pr-10 py-2.5 text-xs bg-[#f6f5f8] border border-gray-200 rounded-xl focus:bg-white focus:border-[#70558e] focus:outline-none transition-colors"
           />
           <button
