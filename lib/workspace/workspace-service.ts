@@ -6,6 +6,9 @@ import { lulekaDemo } from '../luleka-demo';
 import type { ChatGPTUser } from '../../app/chatgpt-auth';
 import { resolveWorkspace } from '../workspace-access';
 import { workspaceRepository } from './workspace-repository';
+import { eq } from 'drizzle-orm';
+import { getDb } from '../../db';
+import { privateFiles } from '../../db/schema';
 
 export class WorkspaceServiceError extends Error {
   constructor(readonly code: 'forbidden' | 'suspended' | 'invalid' | 'conflict', message: string = code) {
@@ -42,12 +45,25 @@ export const workspaceService = {
     return { data, revision: row?.revision || 0, updatedAt: row?.updatedAt || null, role: access.role, workspaceId: access.key, demo: access.demo };
   },
 
-  async save(request: Request, user: ChatGPTUser, revision: number, input: Workspace) {
+  async save(request: Request, user: ChatGPTUser, revision: number, input: Workspace, hasFinancialScans = true) {
     const access = await resolveWorkspace(request, user);
     if (!['owner', 'editor'].includes(access.role)) throw new WorkspaceServiceError('forbidden');
     const [row] = await workspaceRepository.findById(access.key);
     const previous = row ? workspaceSchema.parse(JSON.parse(row.data)) : access.demo ? lulekaDemo() : emptyWorkspace();
     const data = mergeProtectedFields(input, previous);
+    if (!hasFinancialScans) data.financialScans = previous.financialScans;
+    for (const prior of previous.financialScans) {
+      const next = data.financialScans.find(scan => scan.id === prior.id);
+      if (!next || next.fileId !== prior.fileId || next.createdAt !== prior.createdAt || next.kind !== prior.kind) {
+        throw new WorkspaceServiceError('invalid', 'scan_evidence_changed');
+      }
+    }
+    const ownedFiles = await getDb().select({ id: privateFiles.id }).from(privateFiles).where(eq(privateFiles.workspaceId, access.key));
+    const fileIds = new Set(ownedFiles.map(file => file.id));
+    for (const scan of data.financialScans) {
+      if (!fileIds.has(scan.fileId)) throw new WorkspaceServiceError('invalid', 'scan_file_unavailable');
+      if (scan.invoiceId && !data.invoices.some(invoice => invoice.id === scan.invoiceId)) throw new WorkspaceServiceError('invalid', 'scan_invoice_unavailable');
+    }
     assertInvoiceRules(data, previous);
     const updatedAt = new Date().toISOString();
     const automated = applyInternalAutomations(data, todayInSouthAfrica(), updatedAt, () => crypto.randomUUID());

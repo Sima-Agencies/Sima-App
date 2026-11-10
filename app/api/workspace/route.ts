@@ -25,7 +25,8 @@ export async function PUT(request: Request) {
     const raw = await readBoundedJson(request, 2_000_000);
     const parsed = z.object({ revision: z.number().int().min(0), data: workspaceSchema }).safeParse(raw);
     if (!parsed.success) return response({ error: 'Some information is invalid or too large. Please review your changes.' }, 400);
-    return response(await workspaceService.save(request, user, parsed.data.revision, parsed.data.data));
+    const hasFinancialScans = !!raw && typeof raw === 'object' && 'data' in raw && !!raw.data && typeof raw.data === 'object' && 'financialScans' in raw.data;
+    return response(await workspaceService.save(request, user, parsed.data.revision, parsed.data.data, hasFinancialScans));
   } catch (error) {
     return handleError(error, 'Workspace save failed', 'Your changes could not be saved. Please retry.');
   }
@@ -55,6 +56,9 @@ function validationMessage(code: string) {
     payments_exceed_total: 'Recorded payments cannot exceed the invoice total.',
     invoice_balance_remaining: 'Record the remaining payment before marking this invoice paid.',
     duplicate_invoice_number: 'Use a unique invoice number.',
+    scan_evidence_changed: 'Existing scan evidence cannot be removed or replaced.',
+    scan_file_unavailable: 'Each scan must link to a private file in this business workspace.',
+    scan_invoice_unavailable: 'A scan references an unavailable invoice.',
   };
   return messages[code] || 'Some workspace information is invalid.';
 }

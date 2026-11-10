@@ -31,7 +31,7 @@ export async function handleAI<T>(request:Request,schema:z.ZodType<T>,action:(in
 
 class AIServiceError extends Error {constructor(message:string,public status:number){super(message);}}
 
-export async function generateGemini(contents:{role:string;parts:{text:string}[]}[],systemInstruction:string,generationConfig:Record<string,unknown>={}) {
+export async function generateGemini(contents:{role:string;parts:({text:string}|{inlineData:{mimeType:string;data:string}})[]}[],systemInstruction:string,generationConfig:Record<string,unknown>={}) {
   const model=env.GEMINI_MODEL||'gemini-3.8-flash';
   if(!/^gemini-[a-z0-9.-]+$/.test(model))throw new AIServiceError('Sima AI configuration needs attention.',503);
   // Official Gemini REST API. The key and model selection stay on the server.

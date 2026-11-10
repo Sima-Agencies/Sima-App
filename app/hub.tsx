@@ -28,6 +28,8 @@ import {Performance,ConnectDirectory,HostingAccess,ProfileLinks} from '../compon
 import {WebPresence} from '../components/web-presence';
 import {CloudFileLinks} from '../components/cloud-file-links';
 import {ReceiptCapture} from '../components/receipt-capture';
+import {FinancePulse} from '../components/finance-pulse';
+import {FinancialScanning} from '../components/financial-scanning';
 import {DataImport} from '../components/data-import';
 import {TaskSource} from '../components/task-source';
 import {WorkspacePersonality} from '../components/workspace-personality';
@@ -120,7 +122,7 @@ export default function Hub({name,isAdmin=false,publicDemo=false,initialView='ho
  {['finance','brand','operations','growth','desk'].includes(view)&&<BusinessSection section={view} onOpen={openSection}/>}
  {view==='notifications'&&<BusinessNotifications data={data} onOpen={openSection}/>}
  {view==='automations'&&<AutomationCentre data={data} save={save} readOnly={!['owner','editor'].includes(role)}/>}
- {view==='finance'&&<FinanceOverview data={data} onOpen={openSection}/>}
+ {view==='finance'&&<><FinancialScanning data={data} workspace={workspace} editable={['owner','editor'].includes(role)&&!publicDemo} save={save}/><FinancePulse data={data}/><FinanceOverview data={data} onOpen={openSection}/></>}
  {view==='finance'&&<ReceiptCapture data={data} workspace={workspace} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
  {['finance','operations','growth'].includes(view)&&<OperatingRecords key={view} area={view as 'finance'|'operations'|'growth'} data={data} save={save} readOnly={!['owner','editor'].includes(role)}/>}
  {view==='search'&&<WorkspaceSearch data={data} onOpen={openSection}/>}
