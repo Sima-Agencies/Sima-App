@@ -45,13 +45,18 @@ export const workspaceService = {
     return { data, revision: row?.revision || 0, updatedAt: row?.updatedAt || null, role: access.role, workspaceId: access.key, demo: access.demo };
   },
 
-  async save(request: Request, user: ChatGPTUser, revision: number, input: Workspace, hasFinancialScans = true) {
+  async save(request: Request, user: ChatGPTUser, revision: number, input: Workspace, hasFinancialScans = true, providedFields?: ReadonlySet<string>) {
     const access = await resolveWorkspace(request, user);
     if (!['owner', 'editor'].includes(access.role)) throw new WorkspaceServiceError('forbidden');
     const [row] = await workspaceRepository.findById(access.key);
     const previous = row ? workspaceSchema.parse(JSON.parse(row.data)) : access.demo ? lulekaDemo() : emptyWorkspace();
     const data = mergeProtectedFields(input, previous);
     if (!hasFinancialScans) data.financialScans = previous.financialScans;
+    // Older clients do not know these additive collections. A missing field must not erase saved records.
+    if (providedFields && !providedFields.has('bankTransactions')) data.bankTransactions = previous.bankTransactions;
+    if (providedFields && !providedFields.has('products')) data.products = previous.products;
+    if (providedFields && !providedFields.has('stockMovements')) data.stockMovements = previous.stockMovements;
+    if (providedFields && !providedFields.has('marketQuestions')) data.marketQuestions = previous.marketQuestions;
     for (const prior of previous.financialScans) {
       const next = data.financialScans.find(scan => scan.id === prior.id);
       if (!next || next.fileId !== prior.fileId || next.createdAt !== prior.createdAt || next.kind !== prior.kind) {

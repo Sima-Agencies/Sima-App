@@ -41,7 +41,7 @@ export function viewLabel(view:WorkspaceView){return ({home:'Home',manage:'Manag
 // the existing workspace schema remain intact for saved links and records.
 export const coreNavigation=[
  {id:'create',label:'Create',description:'Designs, documents and your brand.',view:'create',items:[{view:'brand',label:'Brand kit & design'},{view:'assets',label:'Files & assets'},{view:'website',label:'Web, domain & SEO'}]},
- {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Scan documents',label:'Scan documents'},{view:'create',tab:'Quotations',label:'Quotations'},{view:'create',tab:'Invoices',label:'Invoices'},{view:'create',tab:'Receipts',label:'Receipts'},{view:'finance',tab:'Products & stock',label:'Products & stock'},{view:'performance',label:'Financial performance'}]},
+ {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Scan documents',label:'Scan documents'},{view:'create',tab:'Quotations',label:'Quotations'},{view:'create',tab:'Invoices',label:'Invoices'},{view:'create',tab:'Receipts',label:'Receipts'},{view:'finance',tab:'Products & stock',label:'Products & stock'},{view:'finance',tab:'Bank review',label:'Bank review'},{view:'performance',label:'Financial performance'}]},
  {id:'sales',label:'Sales',description:'Customers, leads and follow-ups.',view:'crm',items:[{view:'crm',label:'CRM & pipeline'},{view:'crm',tab:'Sales insights',label:'Sales insights'},{view:'create',tab:'Customers',label:'Customer records'},{view:'profile',label:'Shareable business profile'}]},
  {id:'operations',label:'Operations',description:'Projects, tasks, people and readiness.',view:'operations',items:[{view:'tasks',label:'My tasks'},{view:'projects',label:'Projects & timeline'},{view:'compliance',label:'Compliance & readiness'},{view:'connections',label:'Integrations'}]},
  {id:'grow',label:'Grow',description:'Opportunities, partners and support.',view:'growth',items:[{view:'growth',label:'Opportunities'},{view:'growth',tab:'Market questions',label:'Market questions'},{view:'advisory',label:'Business advisory'}]},
@@ -57,3 +57,4 @@ export function coreAreaFor(view:WorkspaceView,tab=''):CoreArea|null{
  if(['growth','advisory'].includes(view))return 'grow';
  return null;
 }
+
