@@ -26,7 +26,8 @@ export async function PUT(request: Request) {
     const parsed = z.object({ revision: z.number().int().min(0), data: workspaceSchema }).safeParse(raw);
     if (!parsed.success) return response({ error: 'Some information is invalid or too large. Please review your changes.' }, 400);
     const hasFinancialScans = !!raw && typeof raw === 'object' && 'data' in raw && !!raw.data && typeof raw.data === 'object' && 'financialScans' in raw.data;
-    return response(await workspaceService.save(request, user, parsed.data.revision, parsed.data.data, hasFinancialScans));
+    const providedFields = new Set(Object.keys((raw as { data: Record<string, unknown> }).data));
+    return response(await workspaceService.save(request, user, parsed.data.revision, parsed.data.data, hasFinancialScans, providedFields));
   } catch (error) {
     return handleError(error, 'Workspace save failed', 'Your changes could not be saved. Please retry.');
   }
