@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import {emptyWorkspace} from '../lib/workspace.ts';
+import {emptyWorkspace,workspaceSchema} from '../lib/workspace.ts';
 import {appendTasks} from '../lib/task-actions.ts';
+import {addSubtask,logTaskTime,projectTimeSummary,setTaskDependencies,taskBlockers} from '../lib/task-planning.ts';
 import {localDate} from '../lib/local-date.ts';
 import {isSameOrigin,readBoundedJson} from '../lib/request-security.ts';
 import {DatabaseSync} from 'node:sqlite';
@@ -15,6 +16,17 @@ const batch=appendTasks(first,project.id,[{...task,title:'Second'},{...task,titl
 assert.equal(batch.jobs[0].tasks.length,4,'all suggestions survive one batch save');
 assert.equal(new Set(batch.jobs[0].tasks.map(t=>t.id)).size,4);
 assert.equal(first.jobs[0].tasks.length,1);
+const withSubtask=addSubtask(first,project.id,project.tasks[0].id,'Prepare the artwork');
+assert.equal(withSubtask.jobs[0].tasks[1].parentTaskId,project.tasks[0].id);
+assert.deepEqual(taskBlockers(withSubtask,project.id,project.tasks[0].id),['Prepare the artwork']);
+assert.throws(()=>setTaskDependencies(withSubtask,project.id,withSubtask.jobs[0].tasks[1].id,[project.tasks[0].id]),/circular/);
+const withSibling=appendTasks(withSubtask,project.id,[{...task,title:'Send for review'}]);
+const withDependency=setTaskDependencies(withSibling,project.id,withSibling.jobs[0].tasks[2].id,[withSibling.jobs[0].tasks[1].id]);
+assert.deepEqual(withDependency.jobs[0].tasks[2].dependsOnTaskIds,[withSibling.jobs[0].tasks[1].id]);
+assert.throws(()=>setTaskDependencies(withDependency,project.id,withSibling.jobs[0].tasks[1].id,[withSibling.jobs[0].tasks[2].id]),/circular/);
+const withTime=logTaskTime(withSubtask,project.id,withSubtask.jobs[0].tasks[1].id,{date:'2026-10-26',memberId:'',hours:1.5,note:'Prepared first draft',billable:true});
+assert.equal(projectTimeSummary(withTime,project.id).billable,1.5);
+assert.equal(workspaceSchema.parse(withTime).jobs[0].tasks[1].timeEntries[0].note,'Prepared first draft');
 assert.throws(()=>appendTasks(first,'unknown',[task]),/existing project/);
 assert.throws(()=>appendTasks(first,project.id,[{...task,due:'2026-10-01'}]),/date ranges/);
 const full={...first,jobs:[{...project,tasks:Array.from({length:50},()=>project.tasks[0])}]};
