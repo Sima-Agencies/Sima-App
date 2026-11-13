@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {checkoutItems,summariseImportedEmail,posSaleSchema,signedDocumentSchema,campaignSchema} from '../lib/business-management.ts';
+import {emptyWorkspace,workspaceSchema} from '../lib/workspace.ts';
+import {financialSummary} from '../lib/connected-work.ts';
+
+const product={id:'crop-1',name:'Vegetable box',sku:'BOX',description:'',unit:'box',cost:80,price:150,openingStock:4,reorderAt:1,supplierId:'',active:true,createdAt:'2026-11-13'};
+const lines=checkoutItems([{productId:product.id,quantity:2}],[product],[]);
+assert.equal(lines[0].total,300);
+assert.equal(lines[0].tracked,true);
+assert.throws(()=>checkoutItems([{productId:product.id,quantity:5}],[product],[]),/Not enough stock/);
+assert.throws(()=>checkoutItems([{productId:product.id,quantity:1}],[{...product,openingStock:0}],[ ]),/Not enough stock/);
+assert.equal(checkoutItems([{productId:product.id,quantity:1}],[{...product,openingStock:0,reorderAt:0}],[])[0].tracked,false);
+assert.throws(()=>checkoutItems([{productId:product.id,quantity:1},{productId:product.id,quantity:1}],[product],[]),/twice/);
+const data=emptyWorkspace();
+assert.deepEqual([data.posSales,data.signedDocuments,data.mailBriefs,data.campaigns],[[],[],[],[]]);
+const sale=posSaleSchema.parse({id:'sale-1',number:'POS-1',createdAt:'2026-11-13T10:00:00Z',customerId:'',items:lines.map(({tracked,...item})=>item),paymentMethod:'cash',paymentStatus:'received',note:''});
+assert.equal(financialSummary({...data,posSales:[sale]}).paid,300);
+assert.equal(financialSummary({...data,posSales:[{...sale,paymentStatus:'pending'}]}).paid,0);
+assert.equal(workspaceSchema.parse({...data,posSales:[sale]}).posSales.length,1);
+assert.equal(summariseImportedEmail('Please send the quotation by Friday.').summary,'Please send the quotation by Friday.');
+const mail=summariseImportedEmail('From: client@example.com\nSubject: New order\nDate: Fri, 13 Nov 2026 10:00:00 +0200\n\nPlease confirm the order by Monday. We need 4 boxes.');
+assert.equal(mail.sender,'client@example.com');
+assert.equal(mail.subject,'New order');
+assert.match(mail.summary,/confirm the order/);
+assert.equal(signedDocumentSchema.safeParse({id:'1',fileId:'2',fileName:'file.pdf',fileSha256:'fake',signatory:'A B',statement:'I agree',signedAt:'today',businessName:'Luleka'}).success,false);
+assert.equal(campaignSchema.safeParse({id:'1',name:'Launch',channel:'email',subject:'Hi',message:'News',contactIds:[],status:'sent_automatically',createdAt:'today'}).success,false);
+console.log('PASS: POS stock and receipts, recorded revenue, legacy workspace defaults, email summaries, signing and campaign bounds.');

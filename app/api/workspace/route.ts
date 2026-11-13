@@ -60,6 +60,14 @@ function validationMessage(code: string) {
     scan_evidence_changed: 'Existing scan evidence cannot be removed or replaced.',
     scan_file_unavailable: 'Each scan must link to a private file in this business workspace.',
     scan_invoice_unavailable: 'A scan references an unavailable invoice.',
+    recorded_sale_changed: 'A recorded sale cannot be removed or changed. You can confirm a pending payment.',
+    signed_document_changed: 'A signed document record cannot be removed or changed.',
+    duplicate_sale: 'Sales must have unique numbers and records.',
+    duplicate_signature: 'Signed document records must be unique.',
+    signed_file_unavailable: 'A signature must link to an original file in this business workspace.',
+    sale_customer_unavailable: 'This sale refers to a customer who is no longer in this workspace.',
+    duplicate_sale_item: 'Add each item only once to a sale.',
+    sale_total_invalid: 'A sale item total does not match its quantity and price.',
   };
   return messages[code] || 'Some workspace information is invalid.';
 }
