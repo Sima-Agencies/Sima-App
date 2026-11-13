@@ -57,6 +57,10 @@ export const workspaceService = {
     if (providedFields && !providedFields.has('products')) data.products = previous.products;
     if (providedFields && !providedFields.has('stockMovements')) data.stockMovements = previous.stockMovements;
     if (providedFields && !providedFields.has('marketQuestions')) data.marketQuestions = previous.marketQuestions;
+    if (providedFields && !providedFields.has('posSales')) data.posSales = previous.posSales;
+    if (providedFields && !providedFields.has('signedDocuments')) data.signedDocuments = previous.signedDocuments;
+    if (providedFields && !providedFields.has('mailBriefs')) data.mailBriefs = previous.mailBriefs;
+    if (providedFields && !providedFields.has('campaigns')) data.campaigns = previous.campaigns;
     for (const prior of previous.financialScans) {
       const next = data.financialScans.find(scan => scan.id === prior.id);
       if (!next || next.fileId !== prior.fileId || next.createdAt !== prior.createdAt || next.kind !== prior.kind) {
@@ -69,6 +73,7 @@ export const workspaceService = {
       if (!fileIds.has(scan.fileId)) throw new WorkspaceServiceError('invalid', 'scan_file_unavailable');
       if (scan.invoiceId && !data.invoices.some(invoice => invoice.id === scan.invoiceId)) throw new WorkspaceServiceError('invalid', 'scan_invoice_unavailable');
     }
+    assertManagementRecords(data, previous, fileIds);
     assertInvoiceRules(data, previous);
     const updatedAt = new Date().toISOString();
     const automated = applyInternalAutomations(data, todayInSouthAfrica(), updatedAt, () => crypto.randomUUID());
@@ -91,6 +96,27 @@ function mergeProtectedFields(input: Workspace, previous: Workspace): Workspace 
     if (task.source === undefined && oldTask?.source) task.source = oldTask.source;
   }
   return data;
+}
+
+export function assertManagementRecords(data: Workspace, previous: Workspace, fileIds: Set<string>) {
+  for (const oldSale of previous.posSales) {
+    const current = data.posSales.find(sale => sale.id === oldSale.id);
+    const paymentConfirmed = oldSale.paymentStatus === 'pending' && current?.paymentStatus === 'received' && !!current.paidAt && Number.isFinite(Date.parse(current.paidAt));
+    const expected = paymentConfirmed ? { ...oldSale, paymentStatus: 'received', paidAt: current.paidAt } : oldSale;
+    if (!current || JSON.stringify(current) !== JSON.stringify(expected)) throw new WorkspaceServiceError('invalid', 'recorded_sale_changed');
+  }
+  for (const oldSignature of previous.signedDocuments) {
+    const current = data.signedDocuments.find(record => record.id === oldSignature.id);
+    if (!current || JSON.stringify(current) !== JSON.stringify(oldSignature)) throw new WorkspaceServiceError('invalid', 'signed_document_changed');
+  }
+  if (new Set(data.posSales.map(sale => sale.id)).size !== data.posSales.length || new Set(data.posSales.map(sale => sale.number)).size !== data.posSales.length) throw new WorkspaceServiceError('invalid', 'duplicate_sale');
+  if (new Set(data.signedDocuments.map(record => record.id)).size !== data.signedDocuments.length) throw new WorkspaceServiceError('invalid', 'duplicate_signature');
+  for (const record of data.signedDocuments) if (!fileIds.has(record.fileId)) throw new WorkspaceServiceError('invalid', 'signed_file_unavailable');
+  for (const sale of data.posSales) {
+    if (sale.customerId && !data.contacts.some(contact => contact.id === sale.customerId)) throw new WorkspaceServiceError('invalid', 'sale_customer_unavailable');
+    if (new Set(sale.items.map(item => item.productId)).size !== sale.items.length) throw new WorkspaceServiceError('invalid', 'duplicate_sale_item');
+    for (const item of sale.items) if (Math.abs(item.total - Math.round(item.quantity * item.unitPrice * 100) / 100) > 0.01) throw new WorkspaceServiceError('invalid', 'sale_total_invalid');
+  }
 }
 
 function assertInvoiceRules(data: Workspace, previous: Workspace) {

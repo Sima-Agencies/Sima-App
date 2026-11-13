@@ -7,5 +7,6 @@ export type Product=z.infer<typeof productSchema>;
 export type StockMovement=z.infer<typeof stockMovementSchema>;
 export type MarketQuestion=z.infer<typeof marketQuestionSchema>;
 export function stockOnHand(product:Product,movements:StockMovement[]){return product.openingStock+movements.filter(m=>m.productId===product.id).reduce((sum,m)=>sum+m.quantity,0)}
+export function stockTracked(product:Product,movements:StockMovement[]){return product.openingStock>0||product.reorderAt>0||movements.some(m=>m.productId===product.id)}
 export function grossMargin(product:Pick<Product,'cost'|'price'>){return product.price>0?Math.round((product.price-product.cost)/product.price*100):0}
 export function questionIdeas(topic:string){const clean=topic.trim();if(!clean)return [];return [`What does ${clean} cost?`,`How do I choose the right ${clean}?`,`What should I ask before buying ${clean}?`,`What are the common mistakes with ${clean}?`,`Where can I find ${clean} near me?`];}

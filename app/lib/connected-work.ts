@@ -3,7 +3,8 @@ import {invoiceAmounts} from './business-suite.ts';
 export function financialSummary(data:Workspace){
  const invoices=data.invoices.filter(i=>!i.details?.voided);
  const invoicePaid=invoices.reduce((n,i)=>n+(i.details?invoiceAmounts(i.lines,i.details).paid:i.status==='paid'?invoiceAmounts(i.lines).total:0),0);
- const paid=invoicePaid+(data.operatingRecords||[]).filter(r=>r.kind==='income'&&r.status==='completed').reduce((n,r)=>n+r.amount,0);
+ const counterSales=data.posSales.filter(s=>s.paymentStatus==='received').reduce((n,s)=>n+s.items.reduce((sum,item)=>sum+item.total,0),0);
+ const paid=invoicePaid+counterSales+(data.operatingRecords||[]).filter(r=>r.kind==='income'&&r.status==='completed').reduce((n,r)=>n+r.amount,0);
  const outstanding=invoices.filter(i=>i.status!=='draft'&&i.status!=='paid').reduce((n,i)=>n+invoiceAmounts(i.lines,i.details).balance,0);
  const expenses=(data.operatingRecords||[]).filter(r=>r.kind==='expense'&&r.status==='completed').reduce((n,r)=>n+r.amount,0);
  return {paid,outstanding,expenses,net:paid-expenses};
