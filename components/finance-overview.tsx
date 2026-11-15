@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import type {Workspace} from '../lib/workspace';
 import {money} from '../lib/workspace';
-import {ActivityChart} from '../app/hub-tools';
+import {BusinessTrendChart} from './business-trend-chart';
 import {financialSummary,priceFromMargin} from '../lib/connected-work';
 import {
  ReceiptText,
@@ -44,6 +44,9 @@ export function FinanceOverview({data,onOpen}:{data:Workspace,onOpen?:(view:stri
      <button className="btn" onClick={()=>onOpen?.('create','Receipts')} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}>
       <CheckCircle2 size={15}/> Receipts
      </button>
+     <button className="btn" onClick={()=>onOpen?.('finance','Tax filings')} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}>
+      <Calendar size={15}/> Tax filings
+     </button>
     </div>
    </div>
 
@@ -80,7 +83,7 @@ export function FinanceOverview({data,onOpen}:{data:Workspace,onOpen?:(view:stri
      </div>
      <small style={{color:'#888',fontSize:'12px'}}>Historical documents & logged entries</small>
     </div>
-    <ActivityChart data={data}/>
+    <BusinessTrendChart data={data}/>
    </section>
 
    {/* Interactive Profit Margin Calculator */}

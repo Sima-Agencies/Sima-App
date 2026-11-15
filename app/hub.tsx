@@ -31,11 +31,12 @@ import {WebPresence} from '../components/web-presence';
 import {CloudFileLinks} from '../components/cloud-file-links';
 import {ReceiptCapture} from '../components/receipt-capture';
 import {FinancePulse} from '../components/finance-pulse';
+import {TaxCentre} from '../components/tax-centre';
 import {FinancialScanning} from '../components/financial-scanning';
 import {DataImport} from '../components/data-import';
 import {TaskSource} from '../components/task-source';
 import {WorkspacePersonality} from '../components/workspace-personality';
-import {OverviewSummary} from '../components/overview-summary';
+import {HomeDashboard as OverviewSummary} from '../components/home-dashboard';
 import {FinanceOverview} from '../components/finance-overview';
 import {CommerceWorkspace,SalesIntelligence,MarketQuestions} from '../components/business-expansion';
 import {BankReconciliation} from '../components/bank-reconciliation';
@@ -139,6 +140,7 @@ export default function Hub({name,isAdmin=false,publicDemo=false,initialView='ho
   {view==='finance'&&sectionTab==='Products & stock'&&<CommerceWorkspace data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
   {view==='finance'&&sectionTab==='Point of sale'&&<PointOfSale data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
   {view==='finance'&&sectionTab==='Bank review'&&<BankReconciliation data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
+  {view==='finance'&&sectionTab==='Tax filings'&&<TaxCentre data={data} workspace={workspace} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo} onOpen={openSection}/>}
   {(view==='finance'&&sectionTab==='Expenses & purchases'||view==='operations'&&sectionTab==='Daily records'||view==='growth'&&sectionTab==='Saved opportunities')&&<OperatingRecords key={view} area={view as 'finance'|'operations'|'growth'} data={data} save={save} readOnly={!['owner','editor'].includes(role)}/>}
  {view==='search'&&<WorkspaceSearch data={data} onOpen={openSection}/>}
  {view==='advisory'&&<HomeCommandCentre data={data} onOpen={openSection} save={save} readOnly={!['owner','editor'].includes(role)}/>}

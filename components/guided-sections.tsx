@@ -8,6 +8,7 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
   {label:'Products & stock',description:'Set up the items you sell and track stock.'},
   {label:'Point of sale',description:'Record a sale and prepare a receipt.'},
   {label:'Bank review',description:'Review imported transactions and match payments.'},
+  {label:'Tax filings',description:'Prepare a period, track evidence and record a confirmed SARS filing.'},
   {label:'Expenses & purchases',description:'Keep purchases and other financial records together.'}
  ],
  crm:[
