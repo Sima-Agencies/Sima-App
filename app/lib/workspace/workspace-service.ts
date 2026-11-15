@@ -61,6 +61,8 @@ export const workspaceService = {
     if (providedFields && !providedFields.has('signedDocuments')) data.signedDocuments = previous.signedDocuments;
     if (providedFields && !providedFields.has('mailBriefs')) data.mailBriefs = previous.mailBriefs;
     if (providedFields && !providedFields.has('campaigns')) data.campaigns = previous.campaigns;
+    if (providedFields && !providedFields.has('taxProfile')) data.taxProfile = previous.taxProfile;
+    if (providedFields && !providedFields.has('taxFilings')) data.taxFilings = previous.taxFilings;
     for (const prior of previous.financialScans) {
       const next = data.financialScans.find(scan => scan.id === prior.id);
       if (!next || next.fileId !== prior.fileId || next.createdAt !== prior.createdAt || next.kind !== prior.kind) {
@@ -73,6 +75,12 @@ export const workspaceService = {
       if (!fileIds.has(scan.fileId)) throw new WorkspaceServiceError('invalid', 'scan_file_unavailable');
       if (scan.invoiceId && !data.invoices.some(invoice => invoice.id === scan.invoiceId)) throw new WorkspaceServiceError('invalid', 'scan_invoice_unavailable');
     }
+    for (const filing of data.taxFilings) if (filing.evidenceFileId && !fileIds.has(filing.evidenceFileId)) throw new WorkspaceServiceError('invalid', 'tax_file_unavailable');
+    for (const prior of previous.taxFilings.filter(filing => filing.status === 'filed')) {
+      const next = data.taxFilings.find(filing => filing.id === prior.id);
+      if (!next || JSON.stringify(next) !== JSON.stringify(prior)) throw new WorkspaceServiceError('invalid', 'filed_tax_record_changed');
+    }
+    if (new Set(data.taxFilings.map(filing => filing.id)).size !== data.taxFilings.length) throw new WorkspaceServiceError('invalid', 'duplicate_tax_filing');
     assertManagementRecords(data, previous, fileIds);
     assertInvoiceRules(data, previous);
     const updatedAt = new Date().toISOString();

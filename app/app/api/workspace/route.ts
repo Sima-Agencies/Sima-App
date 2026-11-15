@@ -68,6 +68,9 @@ function validationMessage(code: string) {
     sale_customer_unavailable: 'This sale refers to a customer who is no longer in this workspace.',
     duplicate_sale_item: 'Add each item only once to a sale.',
     sale_total_invalid: 'A sale item total does not match its quantity and price.',
+    tax_file_unavailable: 'The tax evidence must be a private file in this business workspace.',
+    filed_tax_record_changed: 'A filing recorded as submitted cannot be changed or removed.',
+    duplicate_tax_filing: 'Tax filing records must have unique identifiers.',
   };
   return messages[code] || 'Some workspace information is invalid.';
 }
