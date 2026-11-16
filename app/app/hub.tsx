@@ -129,7 +129,7 @@ export default function Hub({name,isAdmin=false,publicDemo=false,initialView='ho
   {view==='crm'&&sectionTab==='Sales insights'&&<SalesIntelligence data={data}/>}
   {view==='crm'&&sectionTab==='Marketing campaigns'&&<MarketingCampaigns data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
  {(view==='performance')&&<Performance data={data}/>}
-  {view==='growth'&&sectionTab==='Tender Notifier'&&<TenderWorkspace data={data} save={save} workspace={workspace} readOnly={!['owner','editor'].includes(role)||publicDemo} onOpen={openSection}/>}
+  {view==='growth'&&sectionTab==='Tender Notifier'&&<TenderWorkspace data={data} save={save} workspace={workspace} readOnly={!['owner','editor'].includes(role)||publicDemo} onOpen={openSection} onCreateProfile={()=>start('profile')}/>}
   {view==='growth'&&sectionTab==='Opportunities'&&<ConnectDirectory data={data} save={save} readOnly={!['owner','editor'].includes(role)} onOpen={openSection}/>}
   {view==='growth'&&sectionTab==='Market questions'&&<MarketQuestions data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
   {(view==='create'&&createTab==='Tools'||view==='operations'&&sectionTab==='Team & HR'||view==='growth'&&sectionTab==='Opportunities'||view==='finance'&&sectionTab==='Overview'||view==='crm'&&sectionTab==='Pipeline'||view==='compliance'&&sectionTab==='Readiness'||view==='website'&&sectionTab==='Overview'||view==='assets'&&assetTab==='All uploads')&&<FeaturePhoto view={view}/>}
@@ -139,7 +139,7 @@ export default function Hub({name,isAdmin=false,publicDemo=false,initialView='ho
  {view==='notifications'&&<><TenderAlerts data={data} onOpen={openSection}/><BusinessNotifications data={data} onOpen={openSection}/></>}
  {view==='automations'&&<AutomationCentre data={data} save={save} readOnly={!['owner','editor'].includes(role)}/>}
   {view==='finance'&&sectionTab==='Overview'&&<><FinancePulse data={data}/><FinanceOverview data={data} onOpen={openSection}/></>}
-  {view==='finance'&&sectionTab==='Scan documents'&&<><FinancialScanning data={data} workspace={workspace} editable={['owner','editor'].includes(role)&&!publicDemo} save={save}/><ReceiptCapture data={data} workspace={workspace} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/></>}
+  {view==='finance'&&sectionTab==='Scan documents'&&<><FinancialScanning data={data} workspace={workspace} editable={['owner','editor'].includes(role)&&!publicDemo} save={save} onOpen={openSection}/><details className="panel related-tools"><summary>Existing receipt capture tools</summary><ReceiptCapture data={data} workspace={workspace} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/></details></>}
   {view==='finance'&&sectionTab==='Products & stock'&&<CommerceWorkspace data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
   {view==='finance'&&sectionTab==='Point of sale'&&<PointOfSale data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
   {view==='finance'&&sectionTab==='Bank review'&&<BankReconciliation data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
