@@ -11,6 +11,7 @@ declare namespace Cloudflare {
     SIMA_ADMIN_EMAIL?: string;
     PROFILE_SERVICE_URL?: string;
     PROFILE_PUBLISH_KEY?: string;
+    TENDER_FEED_OWNER_EMAIL?: string;
     GEMINI_API_KEY?: string;
     GEMINI_MODEL?: string;
   }

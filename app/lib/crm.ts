@@ -12,3 +12,8 @@ export function crmFollowUp(data:Workspace,deal:CrmDeal):Workspace{
  project.tasks.push({id:crypto.randomUUID(),title:('Follow up: '+deal.title).slice(0,240),done:false,stage:'todo',priority:'medium',due:deal.nextFollowUp,start:'',assignee:'',source:{category:'crm',id:deal.id,view:'crm',rule:'crm-follow-up'}});
  return {...data,jobs};
 }
+
+// Drafts may have an empty title; persistence still uses the strict deal schema.
+export function newCrmDeal(contactId='',title=''):CrmDeal{
+ return {...crmDealSchema.parse({id:crypto.randomUUID(),title:'New lead',contactId,createdAt:new Date().toISOString()}),title};
+}

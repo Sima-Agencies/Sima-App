@@ -24,6 +24,7 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
   {label:'Daily records',description:'Keep meetings and operating notes in one place.'}
  ],
  growth:[
+  {label:'Tender Notifier',description:'Find relevant tenders, prepare applications and track closing dates.'},
   {label:'Opportunities',description:'Find relevant support and take the first step.'},
   {label:'Market questions',description:'Explore customer questions and content ideas.'},
   {label:'Saved opportunities',description:'Track the applications and leads you are pursuing.'}

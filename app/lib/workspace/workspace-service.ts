@@ -63,6 +63,8 @@ export const workspaceService = {
     if (providedFields && !providedFields.has('campaigns')) data.campaigns = previous.campaigns;
     if (providedFields && !providedFields.has('taxProfile')) data.taxProfile = previous.taxProfile;
     if (providedFields && !providedFields.has('taxFilings')) data.taxFilings = previous.taxFilings;
+    if (providedFields && !providedFields.has('tenderPreferences')) data.tenderPreferences = previous.tenderPreferences;
+    if (providedFields && !providedFields.has('tenderApplications')) data.tenderApplications = previous.tenderApplications;
     for (const prior of previous.financialScans) {
       const next = data.financialScans.find(scan => scan.id === prior.id);
       if (!next || next.fileId !== prior.fileId || next.createdAt !== prior.createdAt || next.kind !== prior.kind) {

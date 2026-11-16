@@ -1,6 +1,7 @@
 'use client';
-import {useState} from 'react';
-import {crmStages,crmDealSchema,crmSummary,crmFollowUp,type CrmDeal} from '../lib/crm';
+import {useState,useEffect,useRef} from 'react';
+import {invoiceAmounts,invoiceState} from '../lib/business-suite';
+import {crmStages,newCrmDeal,crmDealSchema,crmSummary,crmFollowUp,type CrmDeal} from '../lib/crm';
 import type {Workspace} from '../lib/workspace';
 import {money} from '../lib/workspace';
 import {
@@ -42,11 +43,14 @@ export function CrmWorkspace({
  const [activity,setActivity]=useState('');
  const [activityKind,setActivityKind]=useState<CrmDeal['activities'][number]['kind']>('Note');
 
+ const editorRef=useRef<HTMLElement>(null);
+ useEffect(()=>{if(edit){editorRef.current?.scrollIntoView({behavior:'smooth',block:'start'});editorRef.current?.querySelector('input')?.focus({preventScroll:true});}},[edit?.id]);
  const deals=data.crmDeals||[];
  const summary=crmSummary(deals);
  const visible=deals.filter(d=>(d.title+' '+d.source+' '+(data.contacts.find(c=>c.id===d.contactId)?.name||'')).toLowerCase().includes(query.toLowerCase()));
 
  async function persist(deal:CrmDeal){
+  if(readOnly||busy)return;
   setBusy(true);
   try{
    const parsed=crmDealSchema.safeParse(deal);
@@ -58,10 +62,14 @@ export function CrmWorkspace({
    }else{
     setMessage('Unable to save changes. Please retry.');
    }
+  }catch{
+   setMessage('Unable to save changes. Please retry.');
   }finally{
    setBusy(false);
   }
  }
+
+ const listed=visible.filter(d=>layout!=='Follow-ups'||(d.nextFollowUp&&!['Won','Lost'].includes(d.stage))).sort((a,b)=>(a.nextFollowUp||'9999').localeCompare(b.nextFollowUp||'9999'));
 
  // Selected contact details for complete customer journey view
  const selectedContact=data.contacts.find(c=>c.id===selectedContactId)||data.contacts[0];
@@ -84,7 +92,7 @@ export function CrmWorkspace({
       disabled={readOnly}
       onClick={()=>{
        setActivity('');
-       setEdit(crmDealSchema.parse({id:crypto.randomUUID(),title:'',createdAt:new Date().toISOString()}));
+       setEdit(newCrmDeal());
       }}
       style={{display:'inline-flex',alignItems:'center',gap:'6px'}}
      >
@@ -106,7 +114,7 @@ export function CrmWorkspace({
     <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #1d4ed8'}}>
      <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Pipeline Value</span>
      <strong style={{fontSize:'22px',color:'#1d4ed8',display:'block',margin:'4px 0'}}>{money(summary.pipeline)}</strong>
-     <small style={{color:'#1d4ed8'}}>Weighted potential</small>
+     <small style={{color:'#1d4ed8'}}>Total open deal value</small>
     </div>
     <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #15803d'}}>
      <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Won Value</span>
@@ -115,7 +123,7 @@ export function CrmWorkspace({
     </div>
     <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #7e22ce'}}>
      <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Win Rate</span>
-     <strong style={{fontSize:'22px',color:'#7e22ce',display:'block',margin:'4px 0'}}>{summary.winRate===null?'0%':summary.winRate+'%'}</strong>
+     <strong style={{fontSize:'22px',color:'#7e22ce',display:'block',margin:'4px 0'}}>{summary.winRate===null?'—':summary.winRate+'%'}</strong>
      <small style={{color:'#7e22ce'}}>Conversion performance</small>
     </div>
    </div>
@@ -154,7 +162,7 @@ export function CrmWorkspace({
       <div>
        <span className="eyebrow" style={{color:'#746791'}}>CONNECTED WORKFLOW</span>
        <h3 style={{fontSize:'20px',color:'#30283b',margin:'2px 0'}}>
-        Enquiry → Customer → Quotation → Project → Invoice → Payment
+        Enquiry → Customer → Quotation → Project → Invoice → Payment → Deliverables
        </h3>
        <p style={{fontSize:'13px',color:'#6b7280',margin:0}}>
         Track every customer relationship across all business stages from one place.
@@ -252,14 +260,25 @@ export function CrmWorkspace({
            <div key={i.id} style={{padding:'8px 10px',background:'#f9fafb',borderRadius:'6px',fontSize:'12px'}}>
             <b style={{color:'#30283b'}}>{i.title} ({i.number})</b>
             <div style={{display:'flex',justifyContent:'space-between',marginTop:'4px',color:'#6b7280'}}>
-             <span style={{color:i.status==='paid'?'#15803d':'#c2410c',fontWeight:600,textTransform:'capitalize'}}>{i.status}</span>
-             <strong>{money(i.lines.reduce((s,l)=>s+(l.quantity*l.rate),0))}</strong>
+             <span style={{color:i.status==='paid'?'#15803d':'#c2410c',fontWeight:600,textTransform:'capitalize'}}>{invoiceState(i)}</span>
+             <strong>{money(invoiceAmounts(i.lines,i.details).total)}</strong>
             </div>
+            <small>Outstanding: {money(i.status==='paid'||i.details?.voided?0:invoiceAmounts(i.lines,i.details).balance)}</small>
            </div>
           ))}
           {!contactInvoices.length&&<span style={{fontSize:'12px',color:'#888'}}>No invoices recorded.</span>}
          </div>
         </div>
+       </div>
+       <div className="panel" style={{padding:'16px'}}>
+        <h4>Deliverables</h4>
+        {contactProjects.flatMap(j=>j.deliverables.map(d=><div className="activity-row" key={j.id+d.id}><span><b>{d.title}</b><small>{j.title} · {d.approved?'Approved':'Awaiting approval'}</small></span>{/^https?:\/\//i.test(d.url)&&<a className="btn small" href={d.url} target="_blank" rel="noopener noreferrer">Open deliverable ↗</a>}</div>))}
+        {!contactProjects.some(j=>j.deliverables.length)&&<p>No deliverables linked to this customer's projects yet.</p>}
+       </div>
+       <div className="panel" style={{padding:'16px'}}>
+        <h4>Relationship activity</h4>
+        {contactDeals.flatMap(d=>d.activities.map(a=>({...a,dealTitle:d.title,dealId:d.id}))).sort((a,b)=>b.at.localeCompare(a.at)).map(a=><div className="activity-row" key={a.dealId+a.id}><span><b>{a.kind} · {a.dealTitle}</b><small>{a.at.slice(0,10)}</small><p>{a.body}</p></span></div>)}
+        {!contactDeals.some(d=>d.activities.length)&&<p>No calls, meetings or notes recorded yet.</p>}
        </div>
       </div>
      ):(
@@ -298,7 +317,7 @@ export function CrmWorkspace({
          <button
           className="btn small"
           disabled={readOnly}
-          onClick={()=>setEdit(crmDealSchema.parse({id:crypto.randomUUID(),title:'Deal for '+c.name,contactId:c.id,createdAt:new Date().toISOString()}))}
+          onClick={()=>setEdit(newCrmDeal(c.id,'Deal for '+c.name))}
          >
           Create deal
          </button>
@@ -338,7 +357,7 @@ export function CrmWorkspace({
          <button
           className="panel crm-card"
           key={d.id}
-          onClick={()=>setEdit(structuredClone(d))}
+          onClick={()=>{setActivity('');setEdit(structuredClone(d));}}
           style={{padding:'12px',borderRadius:'10px',border:'1px solid #e5e7eb',background:'#fff',textAlign:'left',cursor:'pointer'}}
          >
           <b style={{fontSize:'14px',color:'#30283b',display:'block'}}>{d.title}</b>
@@ -370,10 +389,7 @@ export function CrmWorkspace({
    {['List','Follow-ups'].includes(layout)&&(
     <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff'}}>
      <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-      {visible
-       .filter(d=>layout!=='Follow-ups'||(d.nextFollowUp&&!['Won','Lost'].includes(d.stage)))
-       .sort((a,b)=>(a.nextFollowUp||'9999').localeCompare(b.nextFollowUp||'9999'))
-       .map(d=>(
+      {listed.map(d=>(
         <div key={d.id} className="activity-row" style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px'}}>
          <div>
           <b style={{fontSize:'14px',color:'#30283b'}}>{d.title}</b>
@@ -382,11 +398,11 @@ export function CrmWorkspace({
            {d.nextFollowUp&&` · Follow-up: ${d.nextFollowUp}`}
           </small>
          </div>
-         <button className="btn small" onClick={()=>setEdit(structuredClone(d))}>Open record ↗</button>
+         <button className="btn small" onClick={()=>{setActivity('');setEdit(structuredClone(d));}}>Open record ↗</button>
         </div>
        ))}
-      {!visible.length&&(
-       <div style={{padding:'24px',textAlign:'center',color:'#888'}}>No matching CRM records found.</div>
+      {!listed.length&&(
+       <div style={{padding:'24px',textAlign:'center',color:'#888'}}>{layout==='Follow-ups'?'No open deals with scheduled follow-ups.':'No matching CRM records found.'}</div>
       )}
      </div>
     </section>
@@ -394,7 +410,7 @@ export function CrmWorkspace({
 
    {/* Edit/Create Deal Modal Panel */}
    {edit&&(
-    <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'2px solid #746791'}}>
+    <section ref={editorRef} aria-label="Deal editor" className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'2px solid #746791'}}>
      <h2 style={{fontSize:'20px',color:'#30283b',marginTop:0}}>{edit.title||'New Lead / Deal'}</h2>
      <form onSubmit={e=>{e.preventDefault();persist(edit);}}>
       <fieldset disabled={readOnly||busy} style={{border:'none',padding:0,margin:0}}>
@@ -466,11 +482,12 @@ export function CrmWorkspace({
           type="button"
           disabled={readOnly||busy}
           onClick={async()=>{
+           setBusy(true);
            try{
             setMessage(await save(crmFollowUp(data,deals.find(d=>d.id===edit.id)!))?'Follow-up task created in Tasks.':'Unable to create task.');
            }catch(e){
             setMessage(e instanceof Error?e.message:'Unable to create task.');
-           }
+           }finally{setBusy(false);}
           }}
          >
           Create linked follow-up task
@@ -512,6 +529,7 @@ export function CrmWorkspace({
       </fieldset>
      </form>
 
+     {readOnly&&<button className="btn" onClick={()=>setEdit(null)}>Close record</button>}
      {/* Activities history list */}
      <div style={{marginTop:'16px',display:'flex',flexDirection:'column',gap:'6px'}}>
       {edit.activities.slice().reverse().map(a=>(
