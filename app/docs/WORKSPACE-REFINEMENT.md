@@ -35,7 +35,7 @@ This is an additive presentation and interaction refinement of the existing app.
 
 Prepared through the GitHub connector while the execution environment was unavailable. Source review has been performed; local build, live browser QA, camera testing and deployment have not been performed.
 
-The dedicated workspace-refinement workflow runs typecheck, the existing unit suite and the production build from the repository's app/ directory. Review its result before merging. This repository's older root workflow still references root-level npm files and a public-profiles directory; those unrelated legacy jobs are outside this change.
+The dedicated workspace-refinement workflow runs typecheck, the existing unit suite and the production build from the repository's app/ directory. Review its result before merging. The existing root workflow is corrected to run the workspace package under app/. The separate public-profiles job runs only when that package exists in this repository. The initial dedicated workspace run passed type checking, unit checks and production build; the workflow-path correction is validated in the following run.
 
 Before release, check real and demo workspaces; owner/editor/viewer/SIMA permissions; narrow screens at 390px/768px/desktop; keyboard chart navigation; dark inputs, menus and tables; camera denial/stop/scan on Android and iOS; duplicate SKU and insufficient stock; quotation lead import; private uploads and signing; tender pack file ownership; notifications and admin sections. Test the connected AI path once a provider key is configured.
 

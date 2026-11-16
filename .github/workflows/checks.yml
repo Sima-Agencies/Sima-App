@@ -7,6 +7,9 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
     timeout-minutes: 15
     env:
       CLOUDFLARE_CF_FETCH_ENABLED: 'false'
@@ -15,8 +18,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: app/.nvmrc
           cache: npm
+          cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:unit
@@ -34,10 +38,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
+        if: hashFiles('public-profiles/package.json') != ''
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: public-profiles/package-lock.json
       - run: npm ci
+        if: hashFiles('public-profiles/package.json') != ''
       - run: npm run typecheck
+        if: hashFiles('public-profiles/package.json') != ''
       - run: npm run build
+        if: hashFiles('public-profiles/package.json') != ''
