@@ -42,6 +42,8 @@ import {CommerceWorkspace,SalesIntelligence,MarketQuestions} from '../components
 import {BankReconciliation} from '../components/bank-reconciliation';
 import {PointOfSale,DocumentSigning,EmailBriefs,MarketingCampaigns} from '../components/business-management';
 import {OperatingRecords} from '../components/operating-records';
+import {TenderWorkspace} from '../components/tender-workspace';
+import {TenderAlerts} from '../components/tender-alerts';
 import {BusinessSection,BusinessRecord,WorkspaceSearch,BusinessNotifications,AutomationCentre,HomeCommandCentre} from '../components/business-home';
 import {WorkspaceNavigation,MobileWorkspaceNavigation} from '../components/workspace-navigation';
 import {WorkspaceArea} from '../components/workspace-area';
@@ -127,13 +129,14 @@ export default function Hub({name,isAdmin=false,publicDemo=false,initialView='ho
   {view==='crm'&&sectionTab==='Sales insights'&&<SalesIntelligence data={data}/>}
   {view==='crm'&&sectionTab==='Marketing campaigns'&&<MarketingCampaigns data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
  {(view==='performance')&&<Performance data={data}/>}
+  {view==='growth'&&sectionTab==='Tender Notifier'&&<TenderWorkspace data={data} save={save} workspace={workspace} readOnly={!['owner','editor'].includes(role)||publicDemo} onOpen={openSection}/>}
   {view==='growth'&&sectionTab==='Opportunities'&&<ConnectDirectory data={data} save={save} readOnly={!['owner','editor'].includes(role)} onOpen={openSection}/>}
   {view==='growth'&&sectionTab==='Market questions'&&<MarketQuestions data={data} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/>}
   {(view==='create'&&createTab==='Tools'||view==='operations'&&sectionTab==='Team & HR'||view==='growth'&&sectionTab==='Opportunities'||view==='finance'&&sectionTab==='Overview'||view==='crm'&&sectionTab==='Pipeline'||view==='compliance'&&sectionTab==='Readiness'||view==='website'&&sectionTab==='Overview'||view==='assets'&&assetTab==='All uploads')&&<FeaturePhoto view={view}/>}
   {view==='website'&&sectionTab==='Overview'&&<HostingAccess onOpen={openSection}/>}
   {view==='website'&&sectionTab==='Search & maps'&&<WebPresence data={data}/>}
   {['brand','desk'].includes(view)&&<BusinessSection section={view} onOpen={openSection}/>}
- {view==='notifications'&&<BusinessNotifications data={data} onOpen={openSection}/>}
+ {view==='notifications'&&<><TenderAlerts data={data} onOpen={openSection}/><BusinessNotifications data={data} onOpen={openSection}/></>}
  {view==='automations'&&<AutomationCentre data={data} save={save} readOnly={!['owner','editor'].includes(role)}/>}
   {view==='finance'&&sectionTab==='Overview'&&<><FinancePulse data={data}/><FinanceOverview data={data} onOpen={openSection}/></>}
   {view==='finance'&&sectionTab==='Scan documents'&&<><FinancialScanning data={data} workspace={workspace} editable={['owner','editor'].includes(role)&&!publicDemo} save={save}/><ReceiptCapture data={data} workspace={workspace} save={save} readOnly={!['owner','editor'].includes(role)||publicDemo}/></>}
