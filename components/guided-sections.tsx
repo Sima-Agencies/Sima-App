@@ -1,5 +1,5 @@
 'use client';
-import {ArrowLeft,ArrowRight,CheckCircle2} from 'lucide-react';
+import {ArrowLeft,ArrowRight} from 'lucide-react';
 
 export const guidedSections:Record<string,{label:string,description:string}[]>={
  finance:[
@@ -9,7 +9,8 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
   {label:'Point of sale',description:'Record a sale and prepare a receipt.'},
   {label:'Bank review',description:'Review imported transactions and match payments.'},
   {label:'Tax filings',description:'Prepare a period, track evidence and record a confirmed SARS filing.'},
-  {label:'Expenses & purchases',description:'Keep purchases and other financial records together.'}
+  {label:'Expenses & purchases',description:'Keep purchases and other financial records together.'},
+  {label:'Analysis & pricing',description:'Review receivables or work out a selling price.'}
  ],
  crm:[
   {label:'Pipeline',description:'See customers, leads and the next conversation.'},
@@ -44,5 +45,5 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
 export function GuidedSections({area,selected,onSelect}:{area:string,selected:string,onSelect:(tab:string)=>void}){
  const steps=guidedSections[area];if(!steps)return null;
  const current=Math.max(0,steps.findIndex(x=>x.label===selected));const step=steps[current];
- return <section className="guided-sections" aria-label={area+' steps'}><div className="guided-heading"><div><span className="eyebrow">YOUR NEXT STEP · {String(current+1).padStart(2,'0')} / {String(steps.length).padStart(2,'0')}</span><h2>{step.label}</h2><p>{step.description}</p></div><span className="guided-progress" aria-label={`${current+1} of ${steps.length} sections`}><CheckCircle2 size={17}/>{current+1} of {steps.length}</span></div><nav className="guided-step-list" aria-label="Choose a task">{steps.map((item,i)=><button type="button" key={item.label} className={current===i?'active':''} aria-current={current===i?'step':undefined} onClick={()=>onSelect(item.label)}><span>{String(i+1).padStart(2,'0')}</span>{item.label}</button>)}</nav><div className="guided-mobile-arrows"><button type="button" disabled={current===0} onClick={()=>onSelect(steps[current-1].label)}><ArrowLeft size={15}/>Previous</button><button type="button" disabled={current===steps.length-1} onClick={()=>onSelect(steps[current+1].label)}>Next step<ArrowRight size={15}/></button></div></section>;
+ return <section className="guided-sections compact-guided" aria-label={area+' steps'}><div className="guided-purpose"><h2>{step.label}</h2><p>{step.description}</p></div><div className="guided-controls"><button type="button" className="icon-button" aria-label="Previous section" disabled={current===0} onClick={()=>onSelect(steps[current-1].label)}><ArrowLeft size={18}/></button><label><span>{current+1} / {steps.length}</span><select aria-label="Choose a task" value={selected||steps[0].label} onChange={e=>onSelect(e.target.value)}>{steps.map(item=><option key={item.label}>{item.label}</option>)}</select></label><button type="button" className="btn small" disabled={current===steps.length-1} onClick={()=>onSelect(steps[current+1].label)}>Next<ArrowRight size={16}/></button></div></section>;
 }

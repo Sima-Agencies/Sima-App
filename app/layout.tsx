@@ -3,6 +3,7 @@ import {PhoneAppProvider} from '../components/phone-app';
 import "./globals.css";
 import "./experience.css";
 import "./phone-app.css";
+import "./workspace-focus.css";
 
 export const metadata: Metadata = {
   title: "Sima Business Hub — Your business needs a home.",

@@ -165,7 +165,7 @@ html[data-theme='dark'] .finance-pulse-grid>div,html[data-theme='dark'] .finance
 html[data-theme='dark'] .finance-pulse-grid strong,html[data-theme='dark'] .finance-aging strong{color:var(--ink)}
 html[data-theme='dark'] .ring>div,html[data-theme='dark'] .momentum-ring>div{background:var(--surface)}
 html[data-theme='dark'] .personal-avatar{border-color:var(--surface);box-shadow:0 0 0 1px var(--line)}
-@media print{.theme-control,.guided-sections{display:none!important}}
+@media print{}
 
 /* Compact, progressive dashboard and accessible business charts. */
 .home-dashboard{display:grid;gap:22px;min-width:0}
