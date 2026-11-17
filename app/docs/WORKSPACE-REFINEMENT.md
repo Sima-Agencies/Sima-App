@@ -40,3 +40,9 @@ The dedicated workspace-refinement workflow runs typecheck, the existing unit su
 Before release, check real and demo workspaces; owner/editor/viewer/SIMA permissions; narrow screens at 390px/768px/desktop; keyboard chart navigation; dark inputs, menus and tables; camera denial/stop/scan on Android and iOS; duplicate SKU and insufficient stock; quotation lead import; private uploads and signing; tender pack file ownership; notifications and admin sections. Test the connected AI path once a provider key is configured.
 
 Remaining scope: complete the per-screen visual audit in a running app; verify and refine all routes and interactions against the user's reference; perform deployment through the existing Sites source workflow. This branch is not a verified production release.
+
+## Resumed validation
+
+The editing environment became available and the prepared changes were restored into the existing Sites checkout. Local type checks and the unit suite passed. Browser QA covered Home, Finance, Sales, Operations, Create, Grow, Business Profile, Help Desk, Notifications, Assets and Web in the public demo; shared metric alignment, desktop overflow and both theme states were checked. The Finance overview now puts its primary actions and summary first, with secondary receivables and pricing tools folded into expandable sections. Feature photographs follow the working tools. POS dark labels and profile contact contrast were corrected after browser inspection. Business Profile renders its own identity without the floating SIMA decoration.
+
+Limits: the remote browser cannot exercise a physical Android/iOS camera or supply the owner's authenticated admin session. Barcode capture and private upload/signing/ZIP operations require device/account checks; those are not claimed as fully verified. The provider key is still required for AI generation. The eTender upstream outage is independent of the UI and cached data remains available.

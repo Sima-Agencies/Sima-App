@@ -408,3 +408,13 @@ html[data-theme='dark'] .home-pipeline-track{background:#ffffff12}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .tender-preparation{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}.tender-preparation .section-heading{padding-left:0;padding-right:0}.tender-evidence-list{display:grid;gap:6px}.tender-evidence-list>.activity-row{border-bottom:1px solid var(--line);padding:14px 0}.tender-evidence-list>.activity-row>svg{flex:0 0 18px;color:var(--brand-link)}.tender-pack-files{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-tint)}.tender-pack-files summary{font-weight:700;cursor:pointer;min-height:30px}.tender-pack-files .check-label{padding-top:14px;align-items:flex-start}.tender-pack-files small{display:block;margin-top:3px}
+
+.finance-calculator>summary{padding:20px 24px;font-weight:700;color:var(--brand-link);cursor:pointer;min-height:56px}.finance-calculator>.panel{border:0;box-shadow:none;margin:0}.related-tools[open]>summary{margin-bottom:12px}.finance-overview>.section-heading{padding-left:4px;padding-right:4px}
+html[data-theme='dark'] .management-tool :is(h2,h3,h4,label,.management-total,.management-row b){color:var(--ink)!important}
+html[data-theme='dark'] .management-tool :is(p,small){color:var(--muted)}
+html[data-theme='dark'] .management-tool .management-total strong{color:var(--heading)}
+html[data-theme='dark'] .management-tool .management-row{border-color:var(--line)}
+html[data-theme='dark'] .management-tool .management-notice{background:var(--surface-soft);color:var(--ink);border-color:var(--line)}
+
+.content:has(>.category-board-row)>.page-heading{display:none}
+html[data-theme='dark'] .identity-contact-row span{color:var(--muted)!important}

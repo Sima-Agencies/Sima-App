@@ -71,6 +71,7 @@ export function FinanceOverview({data,onOpen}:{data:Workspace,onOpen?:(view:stri
    </section>
 
    {/* Interactive Profit Margin Calculator */}
+   <details className="panel finance-calculator"><summary>Calculate a price and profit margin</summary>
    <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'1px solid #e2dceb'}}>
     <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'8px'}}>
      <Calculator size={18} style={{color:'#746791'}}/>
@@ -125,6 +126,7 @@ export function FinanceOverview({data,onOpen}:{data:Workspace,onOpen?:(view:stri
      <p role="alert" style={{color:'#b91c1c',fontSize:'13px'}}>Enter a valid cost and a margin between 0 and 99.99%.</p>
     )}
    </section>
+   </details>
   </div>
  );
 }
