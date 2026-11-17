@@ -1,5 +1,7 @@
 'use client';
 import {useState,useEffect,useRef} from 'react';
+import {WorkspaceMetrics} from './workspace-metrics';
+import {QuickLead} from './quick-lead';
 import {invoiceAmounts,invoiceState} from '../lib/business-suite';
 import {crmStages,newCrmDeal,crmDealSchema,crmSummary,crmFollowUp,type CrmDeal} from '../lib/crm';
 import type {Workspace} from '../lib/workspace';
@@ -96,7 +98,7 @@ export function CrmWorkspace({
       }}
       style={{display:'inline-flex',alignItems:'center',gap:'6px'}}
      >
-      <Plus size={16}/> Add lead / deal
+      <Plus size={16}/> Advanced deal record
      </button>
      <button className="btn" onClick={()=>onOpen('create','Quotations')} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}>
       <FileText size={15}/> Create quotation
@@ -104,29 +106,13 @@ export function CrmWorkspace({
     </div>
    </div>
 
-   {/* Top CRM Stats */}
-   <div className="stats" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))',gap:'12px'}}>
-    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #746791'}}>
-     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Active Leads</span>
-     <strong style={{fontSize:'22px',color:'#30283b',display:'block',margin:'4px 0'}}>{summary.open}</strong>
-     <small style={{color:'#746791'}}>In active pipeline</small>
-    </div>
-    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #1d4ed8'}}>
-     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Pipeline Value</span>
-     <strong style={{fontSize:'22px',color:'#1d4ed8',display:'block',margin:'4px 0'}}>{money(summary.pipeline)}</strong>
-     <small style={{color:'#1d4ed8'}}>Total open deal value</small>
-    </div>
-    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #15803d'}}>
-     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Won Value</span>
-     <strong style={{fontSize:'22px',color:'#15803d',display:'block',margin:'4px 0'}}>{money(summary.won)}</strong>
-     <small style={{color:'#15803d'}}>Closed business</small>
-    </div>
-    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #7e22ce'}}>
-     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Win Rate</span>
-     <strong style={{fontSize:'22px',color:'#7e22ce',display:'block',margin:'4px 0'}}>{summary.winRate===null?'—':summary.winRate+'%'}</strong>
-     <small style={{color:'#7e22ce'}}>Conversion performance</small>
-    </div>
-   </div>
+   <WorkspaceMetrics label="Sales summary" items={[
+    {label:'Active leads',value:summary.open,description:'Open conversations in your pipeline',icon:Users,tone:'lilac'},
+    {label:'Pipeline value',value:money(summary.pipeline),description:'Total value of open deals',icon:BriefcaseBusiness,tone:'peach'},
+    {label:'Won value',value:money(summary.won),description:'Value of deals marked won',icon:ReceiptText,tone:'blue'},
+    {label:'Win rate',value:summary.winRate===null?'—':summary.winRate+'%',description:'Won deals as a share of closed deals',icon:CheckCircle2,tone:'sage'}
+   ]}/>
+   <QuickLead data={data} save={save} readOnly={readOnly} onOpen={onOpen}/>
 
    {/* Layout Selector and Search */}
    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'12px'}}>

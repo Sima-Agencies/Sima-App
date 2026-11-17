@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import {WorkspaceMetrics} from './workspace-metrics';
 import type {Workspace} from '../lib/workspace';
 import {money} from '../lib/workspace';
 import {BusinessTrendChart} from './business-trend-chart';
@@ -50,29 +51,12 @@ export function FinanceOverview({data,onOpen}:{data:Workspace,onOpen?:(view:stri
     </div>
    </div>
 
-   {/* Financial KPI Cards */}
-   <div className="stats" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(200px, 1fr))',gap:'12px'}}>
-    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #15803d'}}>
-     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Recorded Receipts</span>
-     <strong style={{fontSize:'22px',color:'#15803d',display:'block',margin:'4px 0'}}>{money(totals.paid)}</strong>
-     <small style={{color:'#15803d'}}>Cleared customer payments</small>
-    </div>
-    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #c2410c'}}>
-     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Outstanding Invoices</span>
-     <strong style={{fontSize:'22px',color:'#c2410c',display:'block',margin:'4px 0'}}>{money(totals.outstanding)}</strong>
-     <small style={{color:'#c2410c'}}>Due across issued invoices</small>
-    </div>
-    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #525251'}}>
-     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Recorded Expenses</span>
-     <strong style={{fontSize:'22px',color:'#525251',display:'block',margin:'4px 0'}}>{money(totals.expenses)}</strong>
-     <small style={{color:'#525251'}}>Business expenditure logged</small>
-    </div>
-    <div className="panel" style={{padding:'16px',borderRadius:'12px',background:'#fff',borderLeft:'4px solid #746791'}}>
-     <span style={{fontSize:'12px',color:'#6b7280',fontWeight:600}}>Net Cash Movement</span>
-     <strong style={{fontSize:'22px',color:'#746791',display:'block',margin:'4px 0'}}>{money(totals.net)}</strong>
-     <small style={{color:'#746791'}}>Receipts minus expenses</small>
-    </div>
-   </div>
+   <WorkspaceMetrics label="Financial summary" items={[
+    {label:'Recorded receipts',value:money(totals.paid),description:'Customer payments recorded',icon:ReceiptText,tone:'lilac',onClick:()=>onOpen?.('create','Receipts')},
+    {label:'Outstanding invoices',value:money(totals.outstanding),description:'Remaining on issued invoices',icon:FileText,tone:'peach',onClick:()=>onOpen?.('create','Invoices')},
+    {label:'Recorded expenses',value:money(totals.expenses),description:'Business expenses entered',icon:ArrowDownRight,tone:'blue',onClick:()=>onOpen?.('finance','Expenses & purchases')},
+    {label:'Net cash movement',value:money(totals.net),description:'Recorded receipts less expenses',icon:TrendingUp,tone:'sage'}
+   ]}/>
 
    {/* Financial Visual Chart */}
    <section className="panel chart-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'1px solid #e2dceb'}}>
@@ -87,6 +71,7 @@ export function FinanceOverview({data,onOpen}:{data:Workspace,onOpen?:(view:stri
    </section>
 
    {/* Interactive Profit Margin Calculator */}
+   <details className="panel finance-calculator"><summary>Calculate a price and profit margin</summary>
    <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'1px solid #e2dceb'}}>
     <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'8px'}}>
      <Calculator size={18} style={{color:'#746791'}}/>
@@ -141,6 +126,7 @@ export function FinanceOverview({data,onOpen}:{data:Workspace,onOpen?:(view:stri
      <p role="alert" style={{color:'#b91c1c',fontSize:'13px'}}>Enter a valid cost and a margin between 0 and 99.99%.</p>
     )}
    </section>
+   </details>
   </div>
  );
 }
