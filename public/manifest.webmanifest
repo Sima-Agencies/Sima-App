@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "SIMA Business Hub",
+  "short_name": "SIMA Hub",
+  "description": "Your business needs a home. Manage sales, finances, projects and opportunities with SIMA.",
+  "lang": "en-ZA",
+  "start_url": "/?source=installed",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f5f8",
+  "theme_color": "#513b68",
+  "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
