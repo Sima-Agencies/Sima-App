@@ -38,7 +38,8 @@ export function CrmWorkspace({
 }){
  const [edit,setEdit]=useState<CrmDeal|null>(null);
  const [query,setQuery]=useState('');
- const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'>('Pipeline');
+ const [pipelineStage,setPipelineStage]=useState<string>(crmStages[0]);
+ const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'|'Add lead'>('Pipeline');
  const [selectedContactId,setSelectedContactId]=useState<string>('');
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
@@ -88,7 +89,7 @@ export function CrmWorkspace({
      <span className="eyebrow" style={{color:'#746791'}}>RELATIONSHIPS & SALES PIPELINE</span>
      <h2 style={{margin:'2px 0',fontSize:'24px',color:'#30283b'}}>Customers, Deals and Complete History</h2>
     </div>
-    <div style={{display:'flex',gap:'10px',flexWrap:'wrap'}}>
+    <div style={{display:'flex',gap:'10px',flexWrap:'wrap'}}><button className="btn primary" onClick={()=>setLayout('Add lead')}><Plus size={16}/>Add lead</button>
      <button
       className="btn primary"
       disabled={readOnly}
@@ -112,12 +113,12 @@ export function CrmWorkspace({
     {label:'Won value',value:money(summary.won),description:'Value of deals marked won',icon:ReceiptText,tone:'blue'},
     {label:'Win rate',value:summary.winRate===null?'—':summary.winRate+'%',description:'Won deals as a share of closed deals',icon:CheckCircle2,tone:'sage'}
    ]}/>
-   <QuickLead data={data} save={save} readOnly={readOnly} onOpen={onOpen}/>
+   {layout==='Add lead'&&<QuickLead data={data} save={save} readOnly={readOnly} onOpen={onOpen}/>}
 
    {/* Layout Selector and Search */}
    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
     <div className="view-tabs" style={{margin:0}}>
-     {(['Pipeline','List','Contacts','CustomerJourney','Follow-ups'] as const).map(v=>(
+     {(['Pipeline','List','Contacts','CustomerJourney','Follow-ups','Add lead'] as const).map(v=>(
       <button
        key={v}
        className={layout===v?'active':''}
@@ -327,9 +328,10 @@ export function CrmWorkspace({
    )}
 
    {/* Pipeline Kanban View */}
+   {layout==='Pipeline'&&<div className="pipeline-stage-picker"><label>Pipeline stage <select aria-label="Pipeline stage" value={pipelineStage} onChange={e=>setPipelineStage(e.target.value)}>{crmStages.map(stage=><option key={stage}>{stage}</option>)}<option>All stages</option></select></label><button className="btn small" disabled={pipelineStage===crmStages[crmStages.length-1]} onClick={()=>setPipelineStage(crmStages[Math.min(crmStages.length-1,Math.max(0,crmStages.indexOf(pipelineStage as typeof crmStages[number]))+1)])}>Next stage →</button></div>}
    {layout==='Pipeline'&&(
     <div className="crm-pipeline" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))',gap:'14px'}}>
-     {crmStages.map(stage=>(
+     {crmStages.filter(stage=>pipelineStage==='All stages'||stage===pipelineStage).map(stage=>(
       <section key={stage} style={{background:'#faf9fc',borderRadius:'12px',border:'1px solid #eae5f1',padding:'14px'}}>
        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'12px',paddingBottom:'8px',borderBottom:'2px solid #ede7f5'}}>
         <h3 style={{fontSize:'14px',margin:0,fontWeight:700,color:'#30283b'}}>{stage}</h3>

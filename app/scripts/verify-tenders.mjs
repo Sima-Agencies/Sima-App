@@ -21,3 +21,15 @@ const workspace=emptyWorkspace();assert.deepEqual(workspace.tenderApplications,[
 const application=tenderApplicationSchema.parse({id:'application-1',notice,createdAt:'2026-11-16'});const saved=workspaceSchema.parse({...workspace,tenderApplications:[application]});assert.equal(saved.tenderApplications[0].notice.reference,'RFP/001');
 assert.match(applicationOutline(workspace,application),/DRAFT FOR REVIEW/);
 console.log('PASS: tender feed normalization, closed/cancelled notices, matching, pagination, failure preservation and application persistence.');
+
+const {portalNotice,fetchAdvertisedTenders,searchIndex}=await import('../lib/tender-search.ts');
+const now=Date.parse('2026-11-18T09:10:00Z');
+const row={id:71,status:'Published',closing_Date:'2026-11-18T12:00:00',tender_No:'RFP/17',description:'Website design',province:'National',organ_of_State:'Test issuer',supportDocument:[{supportDocumentID:'12345678-1234-1234-1234-123456789abc',extension:'.pdf',fileName:'Brief & terms.pdf'}]};
+const normalized=portalNotice(row,now);assert.equal(normalized.closesAt,'2026-11-18T10:00:00.000Z');
+assert.equal(new URL(normalized.documents[0].url).searchParams.get('downloadedFileName'),'Brief & terms.pdf');
+assert.equal(portalNotice({...row,status:'Cancelled'},now),null);assert.equal(portalNotice(row,Date.parse(normalized.closesAt)),null);
+const index=await fetchAdvertisedTenders(async url=>{assert.equal(url.hostname,'www.etenders.gov.za');return Response.json({data:[row],recordsTotal:1});},now);
+assert.equal(searchIndex(index,'RFP/17','Gauteng',0,now).total,1);assert.equal(searchIndex(index,'unrelated','Gauteng',0,now).total,0);
+assert.equal(searchIndex(index,'website','Gauteng',50,now).notices.length,0);
+await assert.rejects(()=>fetchAdvertisedTenders(async()=>new Response('unavailable',{status:503}),now));
+console.log('PASS: live Treasury normalization, national relevance, original documents, SAST closing cutoff, pagination and failure handling.');

@@ -1,6 +1,7 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {Workspace} from '../../lib/workspace';
+import type {TenderSearchResult} from '../../lib/tender-search';
 import type {TenderFeed} from '../../lib/tender-feed';
 import {applicationOutline,defaultTenderKeywords,isOpenTender,matchTender,tenderApplicationSchema,tenderPreferencesSchema,type TenderApplication,type TenderNotice} from '../../lib/tenders';
 
@@ -11,11 +12,62 @@ export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean
  const [selectedId,setSelectedId]=useState(''),[tab,setTab]=useState<'Discover'|'My applications'|'Alert settings'>('Discover');
  const [editor,setEditor]=useState<TenderApplication|null>(null);
  const suffix=workspace?'?workspace='+encodeURIComponent(workspace):'';
+ const [live,setLive]=useState<(TenderSearchResult & {q:string;province:string})|null>(null);
+ const [searching,setSearching]=useState(false), [searchStatus,setSearchStatus]=useState('');
+ const [cloudReady,setCloudReady]=useState(false);
+ const searchRequest=useRef<AbortController|null>(null);
+ const currentLive=live?.q===keywords.trim()&&live.province===province?live:null;
  async function requestFeed(refresh=false){
-  setBusy(true);try{const r=await fetch('/api/tenders'+suffix,{method:refresh?'POST':'GET'});const value=await r.json() as TenderFeed & {error?:string};if(!r.ok)throw Error(value.error||'Unable to load tenders.');setFeed(value);if(refresh)setMessage(value.partial?'Scan saved. More notices remain; select Continue scan to load the next batch.':'Tender feed checked and saved.');}catch(e){setMessage(e instanceof Error?e.message:'Unable to load tenders.');}finally{setBusy(false);}
+  if(refresh)setBusy(true);
+  try {
+    const r=await fetch('/api/tenders'+suffix,{method:refresh?'POST':'GET'});
+    const value=await r.json() as TenderFeed;
+    if(!r.ok)throw Error(value.error||'Unable to load saved tenders.');
+    setFeed(value);
+    if(refresh)setMessage(value.error||(value.partial?'Partial scan saved. More notices remain.':'Saved feed checked.'));
+  }catch(e){setMessage(e instanceof Error?e.message:'Unable to load the saved feed.');}
+  finally{if(refresh)setBusy(false);}
  }
- useEffect(()=>{void requestFeed();},[]);
- const matches=(feed?.notices||[]).filter(n=>isOpenTender(n)&&matchTender(n,keywords,province).matches).sort((a,b)=>matchTender(b,keywords,province).score-matchTender(a,keywords,province).score||a.closesAt.localeCompare(b.closesAt));
+ useEffect(()=>{void requestFeed();return ()=>searchRequest.current?.abort();},[workspace]);
+ useEffect(()=>{
+   if(readOnly)return;
+   let active=true;
+   fetch('/api/ai/chat').then(async r=>{if(r.ok){const value=await r.json() as {configured?:boolean};if(active)setCloudReady(!!value.configured);}}).catch(()=>{});
+   return ()=>{active=false;};
+ },[readOnly]);
+ function resetSearch(){
+   searchRequest.current?.abort();
+   setSearching(false);setLive(null);setSearchStatus('');setSelectedId('');
+ }
+ async function searchNow(more=false) {
+   searchRequest.current?.abort();
+   const request=new AbortController();searchRequest.current=request;
+   const q=keywords.trim();
+   const offset=more&&currentLive?currentLive.notices.length:0;
+   setSearching(true);setSearchStatus(offset?'Loading more matches…':'Checking current notices with National Treasury…');
+   let settled=false;
+   const params=new URLSearchParams({q,province,offset:String(offset)});
+   // Show previously indexed matches while a cold live request is reaching the issuer.
+   if(!offset)void fetch('/api/tenders/search?'+params+'&saved=1',{signal:request.signal,cache:'no-store'}).then(async response=>{
+     if(!response.ok)return;
+     const previous=await response.json() as TenderSearchResult;
+     if(!settled&&!request.signal.aborted)setLive({...previous,q,province});
+   }).catch(()=>{});
+   try{
+     const r=await fetch('/api/tenders/search?'+params,{signal:request.signal,cache:'no-store'});
+     const result=await r.json() as TenderSearchResult & {error?:string;liveUnavailable?:boolean};
+     if(!r.ok)throw Error(result.error||'National Treasury search is unavailable.');
+     if(request.signal.aborted)return;
+     settled=true;
+     const notices=offset&&currentLive?[...new Map([...currentLive.notices,...result.notices].map(n=>[n.id,n])).values()]:result.notices;
+     setLive({...result,q,province,notices});
+     if(!offset)setSelectedId('');
+     setSearchStatus((result.liveUnavailable?'Treasury is unavailable. Last saved index: ':'')+result.total+' open '+(result.total===1?'match':'matches')+' in the advertised list.'+(result.partial?' Treasury returned a partial list.':''));
+   } catch {if(!request.signal.aborted)setSearchStatus('Live search failed. Showing the last available matches. Confirm dates with the issuer.');}
+   finally {settled=true;if(!request.signal.aborted)setSearching(false);}
+ }
+ const savedMatches=(feed?.notices||[]).filter(n=>isOpenTender(n)&&matchTender(n,keywords,province).matches).sort((a,b)=>matchTender(b,keywords,province).score-matchTender(a,keywords,province).score||a.closesAt.localeCompare(b.closesAt));
+ const matches=currentLive?currentLive.notices.filter(n=>isOpenTender(n)):savedMatches;
  const selected=matches.find(n=>n.id===selectedId)||matches[0];
  async function persist(application:TenderApplication){
   if(readOnly)return false;if(application.status==='Submitted'&&(!application.submittedAt||!application.submissionReference.trim())){setMessage('Record the actual submission date and receipt/reference before marking Submitted.');return false;}const parsed=tenderApplicationSchema.safeParse(application);if(!parsed.success){setMessage('Review the application fields and text lengths.');return false;}
@@ -24,7 +76,7 @@ export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean
   if(await save({...data,tenderApplications:next})){setEditor(parsed.data);setMessage('Application saved.');return true;}setMessage('Unable to save. Please retry.');return false;
  }
  async function shortlist(notice:TenderNotice){
-  const existing=data.tenderApplications.find(a=>a.notice.id===notice.id);if(existing){setEditor(structuredClone(existing));setTab('My applications');return;}
+  const existing=data.tenderApplications.find(a=>a.notice.id===notice.id||(a.notice.reference.trim().toLowerCase()===notice.reference.trim().toLowerCase()&&a.notice.buyer.trim().toLowerCase()===notice.buyer.trim().toLowerCase()));if(existing){setEditor(structuredClone(existing));setTab('My applications');return;}
   const application=tenderApplicationSchema.parse({id:crypto.randomUUID(),notice,createdAt:new Date().toISOString()});
   if(await persist(application))setTab('My applications');
  }
@@ -34,10 +86,10 @@ export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean
  }
  async function assist(){
   if(!editor||readOnly)return;if(!await persist(editor))return;
-  setBusy(true);try{const r=await fetch('/api/tenders/assist'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({applicationId:editor.id})});const v=await r.json() as {text:string;error?:string};if(!r.ok)throw Error(v.error||'Unable to prepare draft.');setEditor({...editor,draft:v.text.slice(0,16000)});setMessage('AI preparation brief is ready for review. Save it when you are happy with it.');}catch(e){setMessage(e instanceof Error?e.message:'AI assistant unavailable. Use Create response outline to continue.');}finally{setBusy(false);}
+  setBusy(true);try{const r=await fetch('/api/tenders/assist'+suffix,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({applicationId:editor.id})});const v=await r.json() as {text:string;error?:string};if(!r.ok)throw Error(v.error||'Unable to prepare draft.');if(editor.draft.length+v.text.length+(editor.draft?2:0)>16000)throw Error('The combined draft exceeds 16,000 characters. Shorten the existing draft and retry.');setEditor({...editor,draft:[editor.draft,v.text].filter(Boolean).join('\n\n')});setMessage('AI preparation brief is ready for review. Save it when you are happy with it.');}catch(e){setMessage(e instanceof Error?e.message:'AI assistant unavailable. Use Create response outline to continue.');}finally{setBusy(false);}
  }
- function outline(){if(editor)setEditor({...editor,draft:applicationOutline(data,editor),status:'Preparing'});}
- const unseen=matches.filter(n=>!data.tenderPreferences.lastSeenAt||n.publishedAt>data.tenderPreferences.lastSeenAt);
+ function makeOutline(){return editor?applicationOutline(data,editor):'';}
+ const unseen=savedMatches.filter(n=>!data.tenderPreferences.lastSeenAt||n.publishedAt>data.tenderPreferences.lastSeenAt);
  const closing=data.tenderApplications.filter(a=>!['Submitted','Awarded','Unsuccessful','Withdrawn'].includes(a.status)&&a.notice.closesAt&&Date.parse(a.notice.closesAt)-Date.now()<7*86400000);
- return {feed,busy,message,setMessage,keywords,setKeywords,province,setProvince,alerts,setAlerts,selected,setSelectedId,tab,setTab,editor,setEditor,matches,unseen,closing,requestFeed,persist,shortlist,savePreferences,assist,outline};
+ return {feed,busy,message,setMessage,currentLive,searching,searchStatus,searchNow,cloudReady,keywords,setKeywords:(v:string)=>{resetSearch();setKeywords(v);},province,setProvince:(v:string)=>{resetSearch();setProvince(v);},alerts,setAlerts,selected,setSelectedId,tab,setTab,editor,setEditor,matches,unseen,closing,requestFeed,persist,shortlist,savePreferences,assist,makeOutline};
 }

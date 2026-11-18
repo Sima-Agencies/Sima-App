@@ -19,9 +19,9 @@ export function defaultTenderKeywords(data:Workspace){
 }
 export function matchTender(t:TenderNotice,keywords:string,province:string){
  const terms=keywords.toLowerCase().split(/[,;\n]/).map(s=>s.trim()).filter(s=>s.length>1).slice(0,25);
- const text=[t.title,t.description,t.buyer].join(' ').toLowerCase();
+ const text=[t.reference,t.title,t.description,t.buyer].join(' ').toLowerCase();
  const matched=terms.filter(term=>new RegExp('(?:^|[^a-z0-9])'+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^a-z0-9])','i').test(text));
- const locationMatch=!province||province==='All provinces'||t.province===province||!t.province;
+ const locationMatch=!province||province==='All provinces'||t.province===province||t.province==='National'||!t.province;
  return {matches:locationMatch&&(!terms.length||matched.length>0),matched,score:matched.length};
 }
 export function isOpenTender(t:TenderNotice,now=Date.now()){

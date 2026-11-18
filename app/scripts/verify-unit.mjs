@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-for(const file of ['scripts/verify-navigation.mjs','scripts/verify-task-actions.mjs','scripts/verify-business-suite.mjs','scripts/verify-business-management.mjs','scripts/verify-upgrade.mjs','scripts/verify-admin-insights.mjs','scripts/verify-cohorts.mjs','scripts/verify-financial-scans.mjs','scripts/verify-reconciliation.mjs','scripts/verify-tax-centre.mjs','scripts/verify-tenders.mjs']){
+for(const file of ['scripts/verify-navigation.mjs','scripts/verify-layout-preferences.mjs','scripts/verify-task-actions.mjs','scripts/verify-business-suite.mjs','scripts/verify-business-management.mjs','scripts/verify-upgrade.mjs','scripts/verify-admin-insights.mjs','scripts/verify-cohorts.mjs','scripts/verify-financial-scans.mjs','scripts/verify-reconciliation.mjs','scripts/verify-tax-centre.mjs','scripts/verify-tenders.mjs']){
  const result=spawnSync(process.execPath,['--experimental-strip-types',file],{stdio:'inherit'});
  if(result.error)throw result.error;if(result.status!==0)process.exit(result.status||1);
 }

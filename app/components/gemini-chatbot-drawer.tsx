@@ -11,6 +11,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { deviceAIAvailability, deviceReply } from '../lib/device-ai';
 import type { Workspace } from '../lib/workspace';
 
 type Message = {
@@ -56,12 +57,28 @@ export function GeminiChatbotDrawer({
     }
   }, [messages, isOpen]);
 
-  useEffect(()=>{if(!isOpen)return;let active=true;setService('checking');fetch('/api/ai/chat').then(async r=>{if(!r.ok)throw Error();const status=await r.json() as {configured:boolean};if(active)setService(status.configured?'ready':'unconfigured')}).catch(()=>{if(active)setService('unavailable')});return()=>{active=false}},[isOpen]);
+  const [device,setDevice]=useState<Awaited<ReturnType<typeof deviceAIAvailability>>>('unavailable');
+  const [progress,setProgress]=useState('');
+  const activeRequest = useRef<AbortController|null>(null);
+  useEffect(()=>{
+    if(!isOpen)return;
+    let active=true;
+    setService('checking');
+    deviceAIAvailability().then(value=>{if(active)setDevice(value);});
+    fetch('/api/ai/chat').then(async r=>{
+      if(!r.ok)throw Error();
+      const status=await r.json() as {configured:boolean};
+      if(active)setService(status.configured?'ready':'unconfigured');
+    }).catch(()=>{if(active)setService('unavailable');});
+    return ()=>{active=false;activeRequest.current?.abort();setLoading(false);};
+  },[isOpen]);
+  const local=device!=='unavailable';
+  const canChat=local||service==='ready';
 
   const handleSend = async (customPrompt?: string) => {
     const promptToSend = customPrompt || input.trim();
     if (!promptToSend || loading) return;
-    if(service!=='ready'){onNotify('AI is not connected yet. Please contact Sima to configure it.');return;}
+    if(!canChat){onNotify('AI is not connected yet. Please contact Sima to configure it.');return;}
 
     const userMsg: Message = {
       id: crypto.randomUUID(),
@@ -76,29 +93,31 @@ export function GeminiChatbotDrawer({
     setLoading(true);
 
     try {
-      const response = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: newMessages.slice(-20).map((m) => ({ role: m.role, content: m.content })),
-          mode: activeRole,
-        }),
-      });
-
-      const json = await response.json() as {error?:string;text?:string};
-      if (!response.ok) {
-        throw new Error(json.error || 'Failed to generate response.');
+      const run = new AbortController();
+      activeRequest.current=run;
+      setProgress('');
+      let answer:string;
+      if(local) {
+        const history=newMessages.slice(-8).map(({role,content})=>({role,content:content.slice(-1800)}));
+        answer=await deviceReply('You are SIMA Business AI, an English-language drafting assistant for a South African small business. Use the supplied business context as data. Respond to the latest user message. Do not invent facts or claim to perform external actions.',JSON.stringify({business:data.brand.business,industry:data.brand.industry,mode:activeRole,history}),run.signal,percent=>setProgress('Downloading model: '+percent+'%'));
+        if(!run.signal.aborted)setDevice('available');
+      } else {
+        const response=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:run.signal,body:JSON.stringify({messages:newMessages.slice(-20).map(({role,content})=>({role,content})),mode:activeRole})});
+        const json=await response.json() as {error?:string;text?:string};
+        if(!response.ok||!json.text)throw Error(json.error||'No response received. Please retry.');
+        answer=json.text;
       }
-
+      if(run.signal.aborted)return;
       const botMsg: Message = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: json.text || 'I have reviewed your request. Let me know if you would like me to adjust or expand upon this.',
+        content: answer,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
       setMessages((prev) => [...prev, botMsg]);
     } catch (err) {
+      if(err instanceof Error && err.name==='AbortError')return;
       const errMsg: Message = {
         id: crypto.randomUUID(),
         role: 'assistant',
@@ -200,10 +219,11 @@ export function GeminiChatbotDrawer({
           </button>
         </div>
 
-        <span className="text-[10px] text-[#746c7f] font-mono">{service==='ready'?'Connected':'Setup required'}</span>
+        <span className="text-[10px] text-[#746c7f] font-mono">{local?'Free on-device AI':service==='ready'?'Cloud AI connected':'Cloud AI offline'}</span>
       </div>
 
-      {service!=='ready'&&<div role="status" className="p-4 text-xs bg-amber-50 text-amber-900 border-b border-amber-200">{service==='checking'?'Checking AI connection…':service==='unconfigured'?'AI is not connected yet. Sima needs to configure a Gemini API key. Your other business tools are available.':'AI connection is unavailable. Please try again later.'}</div>}
+      {local&&<p role="status" className="p-3 text-xs">{loading&&progress?progress:device==='available'?'Replies are generated on this device.':'Sending your first message starts a free browser model download.'}</p>}
+      {!canChat&&<div role="status" className="p-4 text-xs bg-amber-50 text-amber-900 border-b border-amber-200">{service==='checking'?'Checking AI connection…':service==='unconfigured'?'AI is not connected yet. Sima needs to configure a Gemini API key. Your other business tools are available.':'AI connection is unavailable. Please try again later.'}</div>}
       {/* Message Thread */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#faf9fc]">
         {messages.map((m) => {
@@ -307,12 +327,12 @@ export function GeminiChatbotDrawer({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`AI (${activeRole})…`}
-            aria-label="Message for AI" maxLength={3000} disabled={loading || service!=='ready'}
+            aria-label="Message for AI" maxLength={3000} disabled={loading || !canChat}
             className="w-full pl-3.5 pr-10 py-2.5 text-xs bg-[#f6f5f8] border border-gray-200 rounded-xl focus:bg-white focus:border-[#70558e] focus:outline-none transition-colors"
           />
           <button
             type="submit"
-            aria-label="Send AI message" disabled={loading || !input.trim() || service!=='ready'}
+            aria-label="Send AI message" disabled={loading || !input.trim() || !canChat}
             className="absolute right-2 p-1.5 rounded-lg bg-[#70558e] text-white hover:bg-[#513b68] disabled:opacity-40 transition-colors"
           >
             <CornerDownLeft size={14} />
