@@ -24,7 +24,7 @@ export async function handleAI<T>(request:Request,schema:z.ZodType<T>,action:(in
     if(error instanceof SyntaxError || (error instanceof Error&&error.message==='invalid_json'))return reply({error:'Invalid request format.'},400);
     if(error instanceof Error&&error.message==='payload_too_large')return reply({error:'This request is too large. Shorten it and try again.'},413);
     if(error instanceof AIServiceError)return reply({error:error.message},error.status);
-    console.error('Sima AI request failed');
+    console.error('Sima AI request failed', error instanceof Error ? error.name : 'UnknownError');
     return reply({error:'Sima AI is unavailable. Your saved work has not changed. Please try again later.'},503);
   }
 }
@@ -35,11 +35,38 @@ export async function generateGemini(contents:{role:string;parts:({text:string}|
   const model=env.GEMINI_MODEL||'gemini-3.8-flash';
   if(!/^gemini-[a-z0-9.-]+$/.test(model))throw new AIServiceError('Sima AI configuration needs attention.',503);
   // Official Gemini REST API. The key and model selection stay on the server.
-  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
-    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY!},
-    body:JSON.stringify({contents,systemInstruction:{parts:[{text:systemInstruction}]},generationConfig:{maxOutputTokens:1600,...generationConfig}}),
-    signal:AbortSignal.timeout(25000),
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const body = JSON.stringify({
+    contents,
+    systemInstruction: { parts: [{ text: systemInstruction }] },
+    generationConfig: { maxOutputTokens: 1600, ...generationConfig },
   });
+  const requestReply = (timeoutMs: number) => fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
+    body,
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+
+  let response: Response | undefined;
+  try {
+    response = await requestReply(10000);
+  } catch (error) {
+    console.warn('Gemini request failed before headers', error instanceof Error ? error.name : 'UnknownError');
+  }
+
+  if (!response || [502, 503, 504].includes(response.status)) {
+    if (response) {
+      console.warn('Retrying Gemini after upstream status', response.status);
+      await response.body?.cancel();
+    }
+    try {
+      response = await requestReply(15000);
+    } catch (error) {
+      console.error('Gemini retry failed before headers', error instanceof Error ? error.name : 'UnknownError');
+      throw new AIServiceError('Cloud AI is taking too long to respond. Please try again.', 504);
+    }
+  }
   if(!response.ok){
     console.error('Gemini returned status',response.status);
     throw new AIServiceError(response.status===429?'Sima AI is busy. Try again shortly.':'Sima AI could not respond. Please try again later.',response.status===429?429:503);
