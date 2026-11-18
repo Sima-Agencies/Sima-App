@@ -45,18 +45,26 @@ export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean
    const q=keywords.trim();
    const offset=more&&currentLive?currentLive.notices.length:0;
    setSearching(true);setSearchStatus(offset?'Loading more matches…':'Checking current notices with National Treasury…');
+   let settled=false;
+   const params=new URLSearchParams({q,province,offset:String(offset)});
+   // Show previously indexed matches while a cold live request is reaching the issuer.
+   if(!offset)void fetch('/api/tenders/search?'+params+'&saved=1',{signal:request.signal,cache:'no-store'}).then(async response=>{
+     if(!response.ok)return;
+     const previous=await response.json() as TenderSearchResult;
+     if(!settled&&!request.signal.aborted)setLive({...previous,q,province});
+   }).catch(()=>{});
    try{
-     const params=new URLSearchParams({q,province,offset:String(offset)});
      const r=await fetch('/api/tenders/search?'+params,{signal:request.signal,cache:'no-store'});
-     const result=await r.json() as TenderSearchResult & {error?:string};
+     const result=await r.json() as TenderSearchResult & {error?:string;liveUnavailable?:boolean};
      if(!r.ok)throw Error(result.error||'National Treasury search is unavailable.');
      if(request.signal.aborted)return;
+     settled=true;
      const notices=offset&&currentLive?[...new Map([...currentLive.notices,...result.notices].map(n=>[n.id,n])).values()]:result.notices;
      setLive({...result,q,province,notices});
      if(!offset)setSelectedId('');
-     setSearchStatus(result.total+' open '+(result.total===1?'match':'matches')+' in the advertised list.'+(result.partial?' Treasury returned a partial list.':''));
+     setSearchStatus((result.liveUnavailable?'Treasury is unavailable. Last saved index: ':'')+result.total+' open '+(result.total===1?'match':'matches')+' in the advertised list.'+(result.partial?' Treasury returned a partial list.':''));
    } catch {if(!request.signal.aborted)setSearchStatus('Live search failed. Showing the last available matches. Confirm dates with the issuer.');}
-   finally {if(!request.signal.aborted)setSearching(false);}
+   finally {settled=true;if(!request.signal.aborted)setSearching(false);}
  }
  const savedMatches=(feed?.notices||[]).filter(n=>isOpenTender(n)&&matchTender(n,keywords,province).matches).sort((a,b)=>matchTender(b,keywords,province).score-matchTender(a,keywords,province).score||a.closesAt.localeCompare(b.closesAt));
  const matches=currentLive?currentLive.notices.filter(n=>isOpenTender(n)):savedMatches;
