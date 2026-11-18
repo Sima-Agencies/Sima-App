@@ -29,3 +29,17 @@ html[data-theme=dark] .business-trend-chart .trend-axis,html[data-theme=dark] .b
 .workspace-feature-content{display:contents}.workspace-feature-surface>.block-options{display:none}.hidden-feature-notice{display:flex;justify-content:space-between;align-items:center;gap:15px;background:var(--surface-soft);border:1px dashed var(--line);border-radius:16px;padding:20px;font-size:13px;color:var(--muted)}.custom-block-name{font-family:Manrope,sans-serif;font-size:17px;font-weight:700;color:var(--heading);margin:0 0 14px}.finance-overview .trend-detail{margin-bottom:0}
 @media(min-width:600px) and (max-width:1100px){.view-home .focus-home .trend-plot svg{height:150px}.view-home .page-heading p{display:none}.view-home .page-heading{margin-bottom:12px}}
 .focus-home .trend-detail{display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap}.focus-home .trend-detail>span{white-space:nowrap}
+
+.tender-search-workspace .tender-heading,.tender-search-feedback{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tender-search-workspace .tender-heading h2{margin:0;color:var(--heading);font-size:24px}
+.tender-search-workspace .tender-heading p,.tender-search-feedback span{margin:4px 0;color:var(--muted);font-size:13px}
+.tender-search-workspace .tender-filters{margin-bottom:0}.tender-search-feedback{margin:12px 0;color:var(--heading);font-size:13px}
+.tender-search-workspace .tender-results{max-height:min(56vh,620px)}
+.tender-search-workspace .tender-detail details{margin-top:18px}.tender-search-workspace summary{cursor:pointer;color:var(--brand-link);font-weight:650;padding:8px 0}
+.tender-search-workspace .tender-buyer,.tender-search-workspace .tender-document{color:var(--brand-link)}
+.tender-search-workspace .tender-source,.tender-search-workspace .tender-result small{color:var(--muted)}
+.tender-search-workspace .button-row,.tender-steps{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tender-steps{margin:14px 0}.tender-steps [aria-current=step]{background:var(--surface-soft);color:var(--brand-link);border-color:var(--brand-link)}
+.tender-search-workspace fieldset{min-width:0;border:0;padding:0;margin:0}.tender-search-workspace .field,.tender-ai-option{margin-block:12px}
+.tender-search-workspace .tender-detail,.tender-search-workspace .tender-document,.tender-search-workspace .tender-result{overflow-wrap:anywhere}
+@media(max-width:720px){.tender-search-workspace .tender-results{max-height:32vh}.tender-search-workspace .tender-heading>.btn{padding:7px 10px}.tender-search-workspace .tender-filters{gap:6px}.tender-search-workspace .tender-filters .field{margin:0}}
