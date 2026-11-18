@@ -1,1 +1,1 @@
-export function safeLoginDestination(value?:string){try{if(!value||!value.startsWith('/'))return '/business';const url=new URL(value,'https://app.local');if(url.origin!=='https://app.local'||url.pathname.startsWith('/api/')||['/login','/signup','/signin-with-chatgpt','/signout-with-chatgpt'].includes(url.pathname))return '/business';return url.pathname+url.search+url.hash;}catch{return '/business';}}
+export const BUSINESS_HOME = '/business';
