@@ -17,10 +17,17 @@ export function defaultTenderKeywords(data:Workspace){
  const text=[data.brand.industry,data.businessDetails?.services,data.businessDetails?.products].filter(Boolean).join(', ');
  return text.slice(0,600);
 }
+const relatedTerms:Record<string,RegExp>={
+ 'web development':/web(?:site)? (?:design|development|redesign)|websites?/i, website:/websites?|web development|web design/i,
+ 'graphic design':/graphic design|visual identity|creative design/i, branding:/branding|brand (?:identity|strategy|management)|vehicle wraps/i,
+ 'digital marketing':/digital marketing|digital strateg|online marketing|marketing agenc/i,'social media':/social media|social platform/i,
+ ict:/\bict\b|information (?:and communication |communication )?technology|information systems/i,
+ 'digital skills':/digital skills|digital literacy|ict training/i
+};
 export function matchTender(t:TenderNotice,keywords:string,province:string){
  const terms=keywords.toLowerCase().split(/[,;\n]/).map(s=>s.trim()).filter(s=>s.length>1).slice(0,25);
  const text=[t.reference,t.title,t.description,t.buyer].join(' ').toLowerCase();
- const matched=terms.filter(term=>new RegExp('(?:^|[^a-z0-9])'+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^a-z0-9])','i').test(text));
+ const matched=terms.filter(term=>relatedTerms[term]?.test(text)||new RegExp('(?:^|[^a-z0-9])'+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^a-z0-9])','i').test(text));
  const locationMatch=!province||province==='All provinces'||t.province===province||t.province==='National'||!t.province;
  return {matches:locationMatch&&(!terms.length||matched.length>0),matched,score:matched.length};
 }

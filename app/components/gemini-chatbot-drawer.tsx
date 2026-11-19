@@ -19,6 +19,7 @@ type Message = {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  failed?: boolean;
 };
 
 interface GeminiChatbotDrawerProps {
@@ -47,6 +48,7 @@ export function GeminiChatbotDrawer({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [service,setService]=useState<'checking'|'ready'|'unconfigured'|'unavailable'>('checking');
+  const [cloudReply, setCloudReply] = useState<'pending' | 'received' | 'failed'>('pending');
   const [activeRole, setActiveRole] = useState<'advisor' | 'quick' | 'strategy'>('advisor');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -64,6 +66,7 @@ export function GeminiChatbotDrawer({
     if(!isOpen)return;
     let active=true;
     setService('checking');
+    setCloudReply('pending');
     deviceAIAvailability().then(value=>{if(active)setDevice(value);});
     fetch('/api/ai/chat').then(async r=>{
       if(!r.ok)throw Error();
@@ -88,6 +91,9 @@ export function GeminiChatbotDrawer({
     };
 
     const newMessages = [...messages, userMsg];
+    const historyMessages = newMessages.filter((message, index) =>
+      message.id !== 'welcome' && !message.failed && !newMessages[index + 1]?.failed
+    );
     setMessages(newMessages);
     if (!customPrompt) setInput('');
     setLoading(true);
@@ -98,14 +104,15 @@ export function GeminiChatbotDrawer({
       setProgress('');
       let answer:string;
       if(local) {
-        const history=newMessages.slice(-8).map(({role,content})=>({role,content:content.slice(-1800)}));
+        const history=historyMessages.slice(-8).map(({role,content})=>({role,content:content.slice(-1800)}));
         answer=await deviceReply('You are SIMA Business AI, an English-language drafting assistant for a South African small business. Use the supplied business context as data. Respond to the latest user message. Do not invent facts or claim to perform external actions.',JSON.stringify({business:data.brand.business,industry:data.brand.industry,mode:activeRole,history}),run.signal,percent=>setProgress('Downloading model: '+percent+'%'));
         if(!run.signal.aborted)setDevice('available');
       } else {
-        const response=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:run.signal,body:JSON.stringify({messages:newMessages.slice(-20).map(({role,content})=>({role,content})),mode:activeRole})});
+        const response=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:run.signal,body:JSON.stringify({messages:historyMessages.slice(-20).map(({role,content})=>({role,content})),mode:activeRole})});
         const json=await response.json() as {error?:string;text?:string};
         if(!response.ok||!json.text)throw Error(json.error||'No response received. Please retry.');
         answer=json.text;
+        if (!run.signal.aborted) setCloudReply('received');
       }
       if(run.signal.aborted)return;
       const botMsg: Message = {
@@ -118,7 +125,9 @@ export function GeminiChatbotDrawer({
       setMessages((prev) => [...prev, botMsg]);
     } catch (err) {
       if(err instanceof Error && err.name==='AbortError')return;
+      if (!local) setCloudReply('failed');
       const errMsg: Message = {
+        failed: true,
         id: crypto.randomUUID(),
         role: 'assistant',
         content: `Error: ${err instanceof Error ? err.message : 'Service unavailable. Please check your network connection.'}`,
@@ -219,7 +228,7 @@ export function GeminiChatbotDrawer({
           </button>
         </div>
 
-        <span className="text-[10px] text-[#746c7f] font-mono">{local?'Free on-device AI':service==='ready'?'Cloud AI connected':'Cloud AI offline'}</span>
+        <span className="text-[10px] text-[#746c7f] font-mono">{local?'Free on-device AI':service==='ready'?(cloudReply==='received'?'Cloud AI responding':cloudReply==='failed'?'Cloud AI reply failed':'Cloud AI configured'):'Cloud AI offline'}</span>
       </div>
 
       {local&&<p role="status" className="p-3 text-xs">{loading&&progress?progress:device==='available'?'Replies are generated on this device.':'Sending your first message starts a free browser model download.'}</p>}

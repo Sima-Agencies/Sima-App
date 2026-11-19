@@ -20,9 +20,9 @@ export async function POST(request:Request){
   if(writer&&(!env.TENDER_FEED_OWNER_EMAIL||email!==env.TENDER_FEED_OWNER_EMAIL.toLowerCase()))return reply({isError:true,content:[{type:'text',text:'Only the Site owner may refresh the tender feed.'}]});
   const args=rpc.params?.arguments||{};
   if(typeof (args.keywords??'')!=='string'||(args.keywords||'').length>600||typeof (args.province??'')!=='string'||(args.province||'').length>100)throw Error('Invalid matching preferences.');
-  const previous=await readTenderFeed();const feed=writer?await refreshTenderFeed():previous;
+  const previous=await readTenderFeed(args.keywords);const feed=writer?await refreshTenderFeed(args.keywords):previous;
   const oldIds=new Set(previous?.notices.map(n=>n.id)||[]);
   const matches=(feed?.notices||[]).filter(n=>isOpenTender(n)&&matchTender(n,args.keywords||'',args.province||'All provinces').matches).sort((a,b)=>a.closesAt.localeCompare(b.closesAt));
-  return reply({content:[{type:'text',text:JSON.stringify({checkedAt:feed?.checkedAt,scanned:feed?.scanned,partial:feed?.partial,matchCount:matches.length,newMatchingCount:writer?matches.filter(n=>!oldIds.has(n.id)).length:undefined,matches:matches.slice(0,40),source:'National Treasury eTender OCDS public feed',readback:'/api/tenders'})}]});
+  return reply({content:[{type:'text',text:JSON.stringify({checkedAt:feed?.checkedAt,scanned:feed?.scanned,partial:feed?.partial,matchCount:matches.length,newMatchingCount:writer?matches.filter(n=>!oldIds.has(n.id)).length:undefined,matches:matches.slice(0,40),error:feed?.error,sourceChecks:feed?.sourceChecks,source:'eTenders and government buyer listings',readback:'/api/tenders'})}]});
  }catch(error){return Response.json({jsonrpc:'2.0',id,result:{isError:true,content:[{type:'text',text:error instanceof Error?error.message:'Tender operation failed.'}]}});}
 }

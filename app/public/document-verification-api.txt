@@ -1,0 +1,30 @@
+SIMA document verification, version 1
+
+Consumers can open /verify-document without signing in. The camera takes a picture of the QR. Images, the decoded code and the document digest stay on the device. Capitec and other proprietary codes must be verified by the issuer. The free SIMA scanner handles the SIMA-Document format. Official third-party services apply their own terms.
+
+Issuer enrolment
+Contact SIMA support through the Business Hub Help Desk. SIMA verifies the legal issuer and its authority to sign documents outside this API. The issuer delivers an ES256 public JWK through an independently confirmed channel, with a unique key ID and issuer identifier. SIMA confirms the key fingerprint, then adds the public verification key to the deployed documentIssuers registry. Private signing material stays with the issuer. Rotate by enrolling a new key ID. Remove compromised keys from the registry and redeploy. Empty registries return unknown-issuer for all claimed SIMA signatures.
+
+Issue a code
+Hash the exact, final, original digital file with SHA-256 and encode the digest as 64 lowercase hexadecimal characters. Issue a detached verification slip or sidecar. Embedding a QR into the original after hashing will change its digest. Do not hash a photographed or re-saved copy.
+Encode this protected header as UTF-8, then unpadded base64url:
+{"typ":"sima-doc+jws","alg":"ES256","kid":"YOUR_ENROLLED_KEY_ID"}
+Encode the claims using the same encoding:
+{"iss":"YOUR_ENROLLED_ISSUER","documentId":"YOUR_REFERENCE","documentType":"payment-notice","sha256":"64_lowercase_hex_characters","iat":1770000000}
+Allowed types: payment-notice, statement, document. iat and optional exp are UNIX seconds. Use an opaque reference. The QR is readable; omit customer banking details.
+Sign ASCII(header64 + "." + claims64) using ECDSA P-256 with SHA-256. Encode the 64-byte IEEE P1363 r||s signature as unpadded base64url. Print a QR containing SIMA-DOC: followed by header64.claims64.signature64.
+
+Verify via API
+POST /api/document-verification
+Content-Type: application/json
+{"code":"SIMA-DOC:<compact-JWS>","sha256":"optional_original_file_digest"}
+Omit sha256 to check the signature alone. Send only the code and optional digest, never the document itself. Response JSON includes status. Valid signature results include issuer, id, and type.
+signed: recognised issuer and valid signature, no file supplied
+match: signature verified and supplied digest matches
+mismatch: signature verified but supplied digest differs
+expired: signed proof is past its expiry
+unknown-issuer: signing key not present in the current SIMA trust registry
+invalid: invalid signature, header or signed claims
+unrecognised: another QR format
+unavailable: verification infrastructure unavailable
+Malformed HTTP requests return 400. Never treat HTTP 200 alone as proof of authenticity. Verify receipt of funds using the receiving account.

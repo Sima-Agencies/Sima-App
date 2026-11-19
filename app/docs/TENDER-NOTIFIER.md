@@ -17,3 +17,5 @@ The linked daily task refreshes the shared feed, continues partial scans, reads 
 Sources: https://ocds-api.etenders.gov.za/swagger/v1/swagger.json and https://data.etenders.gov.za/Home/LearnMore.
 
 Validation: npm run typecheck; npm run test:unit; Sites production build. verify-tenders.mjs covers matching, normalization, cancellation, pagination, failure preservation and application persistence.
+
+Search now checks the eTenders advertised list first and queries government buyer listings selected by service keywords (SITA bids and RFQs, JDA, MICT SETA and NHLS). Each source has a separate dated cache. A failed source retains its previous data and the search shows its status. Expired and future-dated notices are excluded. Where a buyer uses a separate document selection form, the link opens its official listing. Open opportunities outside the search terms are labelled separately.

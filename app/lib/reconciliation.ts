@@ -6,7 +6,7 @@ export const bankTransactionSchema=z.object({
  description:z.string().trim().min(1).max(300),
  amount:z.number().finite().min(-1e12).max(1e12).refine(value=>value!==0),
  reference:z.string().max(120).default(''),
- source:z.enum(['manual','csv']).default('manual'),
+ source:z.enum(['manual','csv','bank-link']).default('manual'),
  matchType:z.enum(['invoice-payment','expense','income']).optional(),
  matchId:z.string().max(100).optional(),
  createdAt:z.string().max(40)
