@@ -4,3 +4,34 @@
 .tender-results .tender-select {text-align:left;color:inherit;font:inherit;font-weight:700;line-height:1.35}
 .tender-results .tender-official {display:inline-flex;align-items:center;gap:.4rem;text-decoration:underline;font-size:.87rem;min-height:32px}
 .tender-sources {margin:.6rem 0}.tender-sources a {text-decoration:underline}
+
+/* Keep the page stationary as mobile browser chrome and keyboards resize. */
+html:has(.signin-page,.shell.view-home),body:has(.signin-page,.shell.view-home){height:100%;overflow:hidden;overscroll-behavior:none}
+.signin-page,.shell.focused-workspace.view-home{height:100vh;height:100dvh;min-height:0;overflow:hidden;box-sizing:border-box}
+.signin-page{grid-template-rows:minmax(0,1fr)}
+.signin-page .signin-form{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.signin-page .signin-form>div{margin-block:auto}
+.signin-page .signin-form input{font-size:16px}
+.shell.view-home>.main{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.view-home .topbar{flex:none}
+.view-home .content{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
+.view-home .workspace-feature-surface{min-height:0;flex:1;overflow:hidden}
+.view-home .focus-home{height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}
+.view-home .home-focus-panel:not([hidden]){min-height:0;overflow:auto;overscroll-behavior:contain}
+.home-screen-switch{display:none}
+@media(max-width:800px){
+.signin-page{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.signin-page .signin-story{min-height:0;padding:12px 20px}
+.signin-page .signin-story>:not(a){display:none}
+.signin-page .signin-story .signin-logo{width:88px;margin:0}
+.signin-page .signin-form{padding:16px 20px max(16px,env(safe-area-inset-bottom));align-items:flex-start}
+}
+@media(max-width:760px),(max-height:720px){
+.view-home .home-screen-switch{display:flex;gap:6px;flex:none}
+.home-screen-switch button{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:8px 18px}
+.home-screen-switch button[aria-pressed=true]{background:#513b68;color:white}
+.focus-home[data-compact-view=Tools] .home-focus-tabs,.focus-home[data-compact-view=Tools] .home-focus-panel,.focus-home[data-compact-view=Insights] .home-launchpad{display:none!important}
+.view-home .public-demo-notice span,.view-home .page-heading .eyebrow{display:none}
+.view-home .home-launchpad{min-height:0;overflow:auto}
+.view-home .home-focus-tabs{flex:none}
+}

@@ -10,6 +10,7 @@ import {CustomizableBlock} from './workspace-layout';
 
 type CreateAction='invoice'|'quote'|'customer'|'upload'|'task'|'project'|'flyer'|'profile';
 export function HomeDashboard({data,brandCount,onOpen,onCreate,onTaskChange}:{data:Workspace;brandCount:number;onOpen:(view:string,tab?:string)=>void;onCreate:(action:CreateAction)=>void;onTaskChange?:(project:string,task:string,done:boolean)=>Promise<boolean>}){
+ const [compactView,setCompactView]=useState('Tools');
  const [section,setSection]=useState('Cash flow');
  const finance=financialSummary(data),today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
  const due=data.jobs.flatMap(job=>job.tasks.filter(task=>!task.done&&task.due&&task.due<=today).map(task=>({...task,project:job.title}))).sort((a,b)=>a.due.localeCompare(b.due));
@@ -26,7 +27,8 @@ export function HomeDashboard({data,brandCount,onOpen,onCreate,onTaskChange}:{da
   {id:'design', label:'Design studio', description:'Design screens and prototypes', icon:Palette, view:'create', tab:'Design studio'},
   {id:'pos', label:'Point of sale', description:'Record a sale', icon:ShoppingBasket, view:'finance', tab:'Point of sale'},
  ] as const;
- return <div className="home-dashboard focus-home">
+ return <div className="home-dashboard focus-home" data-compact-view={compactView}>
+  <nav className="home-screen-switch" aria-label="Home screen">{['Tools','Insights'].map(v=><button type="button" key={v} aria-pressed={compactView===v} onClick={()=>setCompactView(v)}>{v}</button>)}</nav>
   <section className="home-launchpad" aria-label="Profile and quick actions">
    <CustomizableBlock id="home.profile" title="Business profile" view="profile" className="home-profile-block">
     {label=><button type="button" className="home-profile-link" onClick={()=>onOpen('profile')}>
