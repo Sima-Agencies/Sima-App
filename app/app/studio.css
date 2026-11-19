@@ -37,6 +37,16 @@ html:has(.signin-page,.shell.view-home),body:has(.signin-page,.shell.view-home){
 }
 
 @media (max-width:760px){
+ /* Scroll the workspace independently so page scrolling cannot move the dock. */
+ html:has(.shell.focused-workspace),body:has(.shell.focused-workspace){
+  overflow:hidden;overscroll-behavior:none;
+ }
+ .shell.focused-workspace,.shell.focused-workspace.view-home{
+  position:fixed;inset:0;height:auto;overflow:hidden;
+ }
+ .shell.focused-workspace:not(.view-home)>.main{
+  height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;
+ }
  .focused-workspace{
   --mobile-dock-bottom:calc(8px + env(safe-area-inset-bottom, 0px));
   --mobile-dock-height:58px;
@@ -71,7 +81,7 @@ html:has(.signin-page,.shell.view-home),body:has(.signin-page,.shell.view-home){
  .focused-workspace .topbar .ai-trigger svg{color:inherit;width:19px;height:19px}
  .focused-workspace .topbar .personality-popover{pointer-events:auto;top:calc(var(--mobile-control-size) + 6px);right:auto;left:max(-8px,calc(100vw - 408px))}
  .focused-workspace .mobile-workspace-nav{
-  left:12px;right:12px;bottom:var(--mobile-dock-bottom);min-height:var(--mobile-dock-height);
+  position:fixed;left:12px;right:12px;bottom:var(--mobile-dock-bottom);min-height:var(--mobile-dock-height);
   max-width:460px;margin-inline:auto;padding:4px 5px;border:1px solid var(--line);border-radius:32px;
   background:color-mix(in srgb,var(--surface) 91%,transparent)!important;
   backdrop-filter:blur(16px);box-shadow:0 8px 24px #24173230;
