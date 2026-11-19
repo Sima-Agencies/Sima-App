@@ -14,10 +14,20 @@ html:has(.signin-page,.shell.view-home),body:has(.signin-page,.shell.view-home){
 .signin-page .signin-form input{font-size:16px}
 .shell.view-home>.main{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .view-home .topbar{flex:none}
-.view-home .content{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
+.view-home .content{flex:1;min-height:0;width:100%;min-width:0;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
 .view-home .workspace-feature-surface{min-height:0;flex:1;overflow:hidden}
 .view-home .focus-home{height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}
-.view-home .home-focus-panel:not([hidden]){min-height:0;overflow:auto;overscroll-behavior:contain}
+.view-home .home-focus-panel:not([hidden]){
+ flex:1 1 0;min-height:0;min-width:0;width:100%;overflow:auto;overscroll-behavior:contain;
+ box-sizing:border-box;border:1px solid var(--line);border-radius:var(--sima-radius, 20px);background:var(--surface);
+}
+.view-home .home-focus-panel[hidden]{display:none}
+.view-home .home-focus-panel:not(.home-readiness-panels)>.panel{
+ width:100%;min-height:100%;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;background:transparent;
+}
+.view-home .home-readiness-panels{gap:0}
+.view-home .home-readiness-panels>.panel{border:0;border-radius:0;box-shadow:none;background:transparent}
+.view-home .home-readiness-panels>.panel+.panel{border-inline-start:1px solid var(--line)}
 @media(max-width:800px){
 .signin-page{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 .signin-page .signin-story{min-height:0;padding:12px 20px}
@@ -66,12 +76,19 @@ html:has(.signin-page,.shell.view-home),body:has(.signin-page,.shell.view-home){
   background:color-mix(in srgb,var(--surface) 91%,transparent)!important;
   backdrop-filter:blur(16px);box-shadow:0 8px 24px #24173230;
  }
- .focused-workspace .mobile-workspace-nav button{min-width:0;padding:4px 5px;border-radius:25px}
+ .focused-workspace .mobile-workspace-nav button{
+  flex:1;min-width:0;min-height:48px;padding:0 2px;gap:1px;border-radius:12px;justify-content:center;
+ }
+ .focused-workspace .mobile-workspace-nav button:is(.active,.mobile-create){background:transparent!important}
+ .mobile-workspace-nav .mobile-nav-icon{
+  width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;
+ }
+ .focused-workspace .mobile-workspace-nav .active .mobile-nav-icon{background:var(--surface-soft)}
+ .focused-workspace .mobile-workspace-nav .mobile-create .mobile-nav-icon{background:var(--lime)}
  .view-home .public-demo-notice span,.view-home .page-heading .eyebrow{display:none}
  .view-home .home-launchpad,.view-home .home-focus-tabs{flex:none}
  .view-home .focus-home .trend-plot svg{height:clamp(100px,19dvh,168px)}
- .view-home .home-focus-panel:not([hidden]){flex:1;width:100%;padding-inline:0}
- .view-home .home-chart-card{width:100%;box-sizing:border-box}
+ .view-home .home-readiness-panels>.panel+.panel{border-inline-start:0;border-block-start:1px solid var(--line)}
 }
 @media (max-width:760px) and (max-height:700px){
  .view-home .page-heading{margin-bottom:6px}
@@ -84,7 +101,6 @@ html:has(.signin-page,.shell.view-home),body:has(.signin-page,.shell.view-home){
  .view-home .focus-home{max-width:none;gap:clamp(12px,2.2vh,24px)}
  .view-home .home-launchpad{flex:none}
  .view-home .home-launchpad .home-entry-link{min-height:clamp(86px,14vh,150px)}
- .view-home .home-focus-panel:not([hidden]){flex:1}
  .view-home .home-chart-card{min-height:100%;display:flex;flex-direction:column}
  .view-home .home-chart-card .business-trend-chart{flex:1;display:flex;flex-direction:column;min-height:0}
  .view-home .home-chart-card .trend-plot{flex:1;min-height:105px;display:grid;grid-template-rows:minmax(0,1fr)}
