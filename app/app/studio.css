@@ -18,7 +18,6 @@ html:has(.signin-page,.shell.view-home),body:has(.signin-page,.shell.view-home){
 .view-home .workspace-feature-surface{min-height:0;flex:1;overflow:hidden}
 .view-home .focus-home{height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}
 .view-home .home-focus-panel:not([hidden]){min-height:0;overflow:auto;overscroll-behavior:contain}
-.home-screen-switch{display:none}
 @media(max-width:800px){
 .signin-page{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 .signin-page .signin-story{min-height:0;padding:12px 20px}
@@ -26,12 +25,53 @@ html:has(.signin-page,.shell.view-home),body:has(.signin-page,.shell.view-home){
 .signin-page .signin-story .signin-logo{width:88px;margin:0}
 .signin-page .signin-form{padding:16px 20px max(16px,env(safe-area-inset-bottom));align-items:flex-start}
 }
-@media(max-width:760px),(max-height:720px){
-.view-home .home-screen-switch{display:flex;gap:6px;flex:none}
-.home-screen-switch button{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:8px 18px}
-.home-screen-switch button[aria-pressed=true]{background:#513b68;color:white}
-.focus-home[data-compact-view=Tools] .home-focus-tabs,.focus-home[data-compact-view=Tools] .home-focus-panel,.focus-home[data-compact-view=Insights] .home-launchpad{display:none!important}
-.view-home .public-demo-notice span,.view-home .page-heading .eyebrow{display:none}
-.view-home .home-launchpad{min-height:0;overflow:auto}
-.view-home .home-focus-tabs{flex:none}
+
+.workspace-more,.workspace-ai-fab{display:none}
+@media (max-width:760px){
+ .focused-workspace{
+  --mobile-dock-bottom:calc(8px + env(safe-area-inset-bottom, 0px));
+  --mobile-dock-height:58px;
+ }
+ .focused-workspace .content{padding-top:52px;padding-bottom:calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 6px)}
+ .focused-workspace .topbar{display:none}
+ .focused-workspace.mobile-toolbar-open .topbar{
+  display:flex;position:fixed;z-index:108;top:48px;left:8px;right:8px;
+  border:1px solid var(--line);border-radius:16px;background:var(--surface);
+  box-shadow:0 8px 28px #24173233;
+ }
+ .focused-workspace .topbar .ai-trigger{display:none!important}
+ .workspace-more,.workspace-ai-fab{
+  position:fixed;display:grid;place-items:center;z-index:92;width:44px;height:44px;
+  border:1px solid var(--line);border-radius:50%;box-shadow:0 5px 20px #24173229;
+ }
+ .workspace-more{top:max(4px,env(safe-area-inset-top));left:12px;background:var(--surface);color:var(--ink)}
+ .workspace-ai-fab{right:14px;bottom:calc(var(--mobile-dock-bottom) + var(--mobile-dock-height) + 8px);background:#513b68;color:#d6fa28}
+ .focused-workspace .mobile-workspace-nav{
+  left:12px;right:12px;bottom:var(--mobile-dock-bottom);min-height:var(--mobile-dock-height);
+  max-width:460px;margin-inline:auto;padding:4px 5px;border:1px solid var(--line);border-radius:32px;
+  background:color-mix(in srgb,var(--surface) 91%,transparent)!important;
+  backdrop-filter:blur(16px);box-shadow:0 8px 24px #24173230;
+ }
+ .focused-workspace .mobile-workspace-nav button{min-width:0;padding:4px 5px;border-radius:25px}
+ .view-home .public-demo-notice span,.view-home .page-heading .eyebrow{display:none}
+ .view-home .home-launchpad,.view-home .home-focus-tabs{flex:none}
+ .view-home .focus-home .trend-plot svg{height:clamp(100px,19dvh,168px)}
+ .view-home .home-focus-panel:not([hidden]){flex:1;padding-right:52px}
+}
+@media (max-width:760px) and (max-height:700px){
+ .view-home .page-heading{margin-bottom:6px}
+ .view-home .home-launchpad .home-entry-link{min-height:46px}
+ .view-home .home-launchpad .home-profile-link{min-height:43px}
+ .view-home .focus-home{gap:5px}
+ .view-home .home-focus-tabs button{padding-block:5px}
+}
+@media (min-width:761px){
+ .view-home .focus-home{max-width:none;gap:clamp(12px,2.2vh,24px)}
+ .view-home .home-launchpad{flex:none}
+ .view-home .home-launchpad .home-entry-link{min-height:clamp(86px,14vh,150px)}
+ .view-home .home-focus-panel:not([hidden]){flex:1}
+ .view-home .home-chart-card{min-height:100%;display:flex;flex-direction:column}
+ .view-home .home-chart-card .business-trend-chart{flex:1;display:flex;flex-direction:column;min-height:0}
+ .view-home .home-chart-card .trend-plot{flex:1;min-height:105px;display:grid;grid-template-rows:minmax(0,1fr)}
+ .view-home .home-chart-card .trend-plot svg{height:100%;width:100%}
 }
