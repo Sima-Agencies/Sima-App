@@ -1,0 +1,9 @@
+.qr-public{max-width:46rem;margin:0 auto;padding:clamp(1rem,4vw,2.5rem)}
+.qr-public h1{margin-block:1.4rem .25rem}.qr-public>p{margin-bottom:1.4rem}
+.signed-document-scanner{min-width:0;display:grid;gap:.85rem;overflow-wrap:anywhere}
+.signed-document-scanner h2{display:flex;gap:.6rem;align-items:center}
+.signed-document-scanner .button-row{display:flex;flex-wrap:wrap;gap:.5rem}
+.signed-document-scanner label.btn{position:relative;overflow:hidden;cursor:pointer}
+.signed-document-scanner label.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.signed-document-scanner label.btn:focus-within{outline:3px solid #8a70ac;outline-offset:2px}
+.signed-document-scanner summary{cursor:pointer;padding:.6rem 0;font-weight:650}

@@ -1,0 +1,73 @@
+.focus-home .home-launchpad {
+  display: grid;
+  grid-template-columns: 1.25fr repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  container-type: inline-size;
+}
+.home-launchpad > div {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--sima-radius, 16px);
+  background-color: var(--surface);
+}
+.home-launchpad .home-profile-block {
+  --home-ring-fill: #d6fa28;
+  --home-ring-track: #877199;
+  background: linear-gradient(135deg, #513b68, #70558e);
+  border-color: #70558e;
+}
+.home-launchpad .home-entry-link,
+.home-launchpad .home-profile-link {
+  border: 0;
+  min-height: 104px;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.home-launchpad .home-entry-link:hover { background-color: var(--surface-soft); }
+.home-launchpad button:focus-visible { outline: 3px solid var(--brand-link, #70558e); outline-offset: 2px; }
+.home-launchpad .home-profile-link { color: #fff; }
+.home-launchpad .home-profile-link:hover { background-color: #ffffff0c; }
+.home-entry-copy { min-width: 0; display: grid; gap: 2px; }
+.home-entry-copy b { font: 750 14px/1.2 Manrope, sans-serif; overflow-wrap: anywhere; }
+.home-entry-copy small { font: 500 12px/1.25 'DM Sans', sans-serif; color: var(--muted); }
+.home-profile-link .home-entry-copy small { color: #eee7f4; }
+.home-entry-icon { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 10px; color: #4c3b63; background: #eee7f5; }
+.home-entry-scan .home-entry-icon { background: #e0ecec; color: #32575c; }
+.home-entry-design .home-entry-icon { background: #f5e6db; color: #774a35; }
+.home-entry-pos .home-entry-icon { background: #edf1d7; color: #4a5728; }
+.home-profile-ring { border-radius: 50%; display: grid; flex: none; place-items: center; width: 42px; height: 42px; }
+.home-profile-ring strong { width: 34px; height: 34px; display: grid; place-items: center; background: #58406f; border-radius: 50%; font: 750 11px Manrope,sans-serif; }
+.home-launchpad .block-options { top: 4px; right: 4px; }
+.home-entry-link .home-entry-copy,.home-profile-link .home-entry-copy { padding-right: 4px; }
+@media (min-width: 1350px) {
+  .home-launchpad .home-profile-link { flex-direction: row; align-items: center; justify-content: flex-start; padding-right: 28px; }
+}
+@media (max-width: 1100px) {
+  .focus-home .home-launchpad { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+  .home-launchpad .home-profile-block { grid-column: 1/-1; }
+  .home-launchpad .home-profile-link { min-height: 54px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 7px 12px; gap: 10px; }
+  .home-profile-link .home-entry-copy { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+  .home-launchpad .home-entry-link { min-height: 86px; }
+}
+@media (max-width: 650px) {
+  .focus-home .home-launchpad { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+  .home-launchpad .home-entry-link { min-height: 64px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 8px 27px 8px 8px; gap: 7px; }
+  .home-entry-icon { width: 29px; height: 29px; flex: none; border-radius: 8px; }
+  .home-entry-icon svg { width: 17px; height: 17px; }
+  .home-entry-copy b { font-size: 13px; }
+  .home-entry-copy small { font-size: 11px; }
+  .home-launchpad .home-entry-link small { display: none; }
+  .home-launchpad .block-options { top: 3px; right: 2px; }
+}

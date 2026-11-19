@@ -4,6 +4,8 @@ import "./globals.css";
 import "./experience.css";
 import "./phone-app.css";
 import "./workspace-focus.css";
+import "./home-shortcuts.css";
+import "./studio.css";
 
 export const metadata: Metadata = {
   title: "Sima Business Hub — Your business needs a home.",
@@ -32,3 +34,4 @@ export default function RootLayout({
     </html>
   );
 }
+import './document-scanner.css';

@@ -7,12 +7,12 @@ import { reserveAIRequest } from './ai-quota';
 const reply=(body:unknown,status=200,extra:Record<string,string>={})=>Response.json(body,{status,headers:{'Cache-Control':'no-store',...extra}});
 export const aiConfigured=()=>Boolean(env.GEMINI_API_KEY);
 
-export async function handleAI<T>(request:Request,schema:z.ZodType<T>,action:(input:T,user:ChatGPTUser)=>Promise<unknown>) {
+export async function handleAI<T>(request:Request,schema:z.ZodType<T>,action:(input:T,user:ChatGPTUser)=>Promise<unknown>,maxBodyBytes=30000) {
   const user=await getChatGPTUser();
   if(!user)return reply({error:'Sign in before using Sima AI.'},401);
   if(!isSameOrigin(request))return reply({error:'Use AI from your Sima workspace.'},403);
   try {
-    const input=schema.safeParse(await readBoundedJson(request,30000));
+    const input=schema.safeParse(await readBoundedJson(request,maxBodyBytes));
     if(!input.success)return reply({error:'Check your request. Keep messages short and try again.'},400);
     if(!aiConfigured())return reply({error:'Sima AI is not connected yet. A Gemini API key must be configured by Sima before it can respond.'},503);
     if(!env.DB)throw Error('Database unavailable');

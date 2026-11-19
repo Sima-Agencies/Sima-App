@@ -1,7 +1,7 @@
 import {isOpenTender, matchTender, type TenderNotice} from './tenders.ts';
 
 export type SearchIndex = {checkedAt:string; notices:TenderNotice[]; partial:boolean};
-export type TenderSearchResult = {checkedAt:string; notices:TenderNotice[]; partial:boolean; total:number};
+export type TenderSearchResult = {checkedAt:string; notices:TenderNotice[]; partial:boolean; total:number;sources?:{id:string;label:string;url:string;state:string;checkedAt:string;partial:boolean}[];alternatives?:TenderNotice[]};
 const portal = 'https://www.etenders.gov.za';
 const pageSize = 3000;
 const clean = (value:unknown, max:number) => typeof value === 'string'
@@ -14,6 +14,10 @@ function portalDate(value:unknown) {
   return Number.isFinite(time) ? new Date(time).toISOString() : '';
 }
 
+function documentRank(title:string){
+  if(/invitation to (?:tender|bid|quote)|request for (?:quotation|proposal)|scope of work|terms of reference|\b(?:rfq|rfp|rft)\b/i.test(title))return 2;
+  return /affidavit|sbd|annexure|tax clearance/i.test(title)?0:1;
+}
 function documents(raw:unknown):TenderNotice['documents'] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap(d => {
@@ -23,7 +27,7 @@ function documents(raw:unknown):TenderNotice['documents'] {
     const link = new URL('/home/Download/', portal);
     link.search = new URLSearchParams({blobName:d.supportDocumentID + d.extension, downloadedFileName:String(d.fileName)}).toString();
     return link.href.length <= 1500 ? [{title, url:link.href}] : [];
-  }).slice(0, 20);
+    }).sort((a,b)=>documentRank(b.title)-documentRank(a.title)).slice(0,20);
 }
 
 export function portalNotice(raw:unknown, now:number):TenderNotice|null {
@@ -31,7 +35,7 @@ export function portalNotice(raw:unknown, now:number):TenderNotice|null {
   const row = raw as Record<string,unknown>;
   const closesAt = portalDate(row.closing_Date);
   const reference = clean(row.tender_No, 200);
-  if (row.status !== 'Published' || !Number.isSafeInteger(row.id) || !reference || !closesAt || Date.parse(closesAt) <= now) return null;
+  if (row.status !== 'Published' || Date.parse(portalDate(row.date_Published))>now || !Number.isSafeInteger(row.id) || !reference || !closesAt || Date.parse(closesAt) <= now) return null;
   const description = clean(row.description, 6000);
   const briefingDate = portalDate(row.compulsory_briefing_session);
   const briefing = row.briefingSession === true ? [
@@ -52,7 +56,7 @@ export function portalNotice(raw:unknown, now:number):TenderNotice|null {
 export function searchIndex(index:SearchIndex, keywords:string, province:string, offset=0, now=Date.now()):TenderSearchResult {
   const results = index.notices.filter(n => isOpenTender(n,now)).map(notice => ({notice,match:matchTender(notice,keywords,province)}))
     .filter(item => item.match.matches)
-    .sort((a,b) => b.match.score-a.match.score || a.notice.closesAt.localeCompare(b.notice.closesAt) || a.notice.id.localeCompare(b.notice.id));
+    .sort((a,b) => b.match.score-a.match.score || Number(/^(?:Gauteng|National)$/i.test(b.notice.province))-Number(/^(?:Gauteng|National)$/i.test(a.notice.province)) || Number(b.notice.id.startsWith('etender-'))-Number(a.notice.id.startsWith('etender-')) || a.notice.closesAt.localeCompare(b.notice.closesAt) || a.notice.id.localeCompare(b.notice.id));
   return {notices:results.slice(offset,offset+50).map(r=>r.notice),total:results.length,checkedAt:index.checkedAt,partial:index.partial};
 }
 

@@ -44,7 +44,7 @@ export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean
    const request=new AbortController();searchRequest.current=request;
    const q=keywords.trim();
    const offset=more&&currentLive?currentLive.notices.length:0;
-   setSearching(true);setSearchStatus(offset?'Loading more matches…':'Checking current notices with National Treasury…');
+   setSearching(true);setSearchStatus(offset?'Loading more matches…':'Checking eTenders and relevant government buyers…');
    let settled=false;
    const params=new URLSearchParams({q,province,offset:String(offset)});
    // Show previously indexed matches while a cold live request is reaching the issuer.
@@ -62,7 +62,7 @@ export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean
      const notices=offset&&currentLive?[...new Map([...currentLive.notices,...result.notices].map(n=>[n.id,n])).values()]:result.notices;
      setLive({...result,q,province,notices});
      if(!offset)setSelectedId('');
-     setSearchStatus((result.liveUnavailable?'Treasury is unavailable. Last saved index: ':'')+result.total+' open '+(result.total===1?'match':'matches')+' in the advertised list.'+(result.partial?' Treasury returned a partial list.':''));
+     setSearchStatus(result.total+' open '+(result.total===1?'match':'matches')+'. '+(result.liveUnavailable?'Live sources unavailable. Showing dated saved listings.':result.partial?'Some sources have partial or saved coverage.':'Official sources checked.'));
    } catch {if(!request.signal.aborted)setSearchStatus('Live search failed. Showing the last available matches. Confirm dates with the issuer.');}
    finally {settled=true;if(!request.signal.aborted)setSearching(false);}
  }
