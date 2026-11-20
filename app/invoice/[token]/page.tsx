@@ -2,13 +2,15 @@ import { and,eq } from 'drizzle-orm';
 import { getDb } from '../../../db';
 import { invoiceShares,workspaces,workspaceAccess } from '../../../db/schema';
 import { InvoicePaper } from '../../../components/invoice-studio';
+import {parseSalesShareKey} from '../../../lib/sales-share';
+import {quoteAsInvoice} from '../../../lib/sales-document';
 import { tokenHash } from '../../../lib/share-token';
-import { workspaceSchema } from '../../../lib/workspace';
+import { quoteSchema,workspaceSchema } from '../../../lib/workspace';
 import { requireChatGPTUser } from '../../chatgpt-auth';
 export const dynamic='force-dynamic';
 export default async function SharedInvoice({params}:{params:Promise<{token:string}>}){
  const {token}=await params;const user=await requireChatGPTUser('/invoice/'+encodeURIComponent(token));
- const unavailable=<main className="paper"><h1>Invoice unavailable</h1><p>Sign in using the customer email on the invoice, or request a new copy from the sender.</p></main>;
+ const unavailable=<main className="paper"><h1>Document unavailable</h1><p>Sign in using the customer email on the document, or request a new copy from the sender.</p></main>;
  if(!/^[a-f0-9-]{72}$/.test(token))return unavailable;
  const db=getDb(),[row]=await db.select().from(invoiceShares).where(eq(invoiceShares.tokenHash,await tokenHash(token))).limit(1);
  if(!row||row.revoked||row.expiresAt<new Date().toISOString())return unavailable;
@@ -17,7 +19,12 @@ export default async function SharedInvoice({params}:{params:Promise<{token:stri
  const [grant]=await db.select().from(workspaceAccess).where(and(eq(workspaceAccess.workspaceId,row.workspaceId),eq(workspaceAccess.email,user.email.toLowerCase()))).limit(1);
  if(user.userId!==row.workspaceId&&user.email.toLowerCase()!==snapshot.customerSnapshot?.email?.toLowerCase()&&(!grant||!['editor','viewer'].includes(grant.role)))return unavailable;
  const [workspace]=await db.select().from(workspaces).where(eq(workspaces.userId,row.workspaceId)).limit(1);
- const current=workspace&&workspaceSchema.parse(JSON.parse(workspace.data)).invoices.find(i=>i.id===row.invoiceId);
- if(!current||current.details?.voided)return unavailable;
- return <main style={{padding:'30px',background:'#f5f3f7',minHeight:'100vh'}}><p style={{textAlign:'center'}}>Restricted invoice · use your browser’s print option to save a PDF.</p><InvoicePaper invoice={current}/></main>;
+ const data=workspace&&workspaceSchema.parse(JSON.parse(workspace.data));
+ const {id,kind}=parseSalesShareKey(row.invoiceId);
+ const savedQuote=kind==='quote'?quoteSchema.safeParse(snapshot):undefined;
+ const quote=data?.quotes.some(q=>q.id===id&&q.status!=='draft')&&savedQuote?.success?savedQuote.data:undefined;
+ const current=quote?quoteAsInvoice(quote):kind==='quote'?undefined:data?.invoices.find(i=>i.id===id);
+ if(!current||current.status==='draft'||current.details?.voided||(kind==='receipt'&&current.status!=='paid'))return unavailable;
+ const documentLabel=quote?(quote.documentType==='proforma'?'PRO FORMA INVOICE':'QUOTATION'):undefined;
+ return <main className="shared-sales-document"><p>Secure business document · use Print to save a PDF.</p><InvoicePaper invoice={current} receipt={kind==='receipt'} documentLabel={documentLabel}/></main>;
 }
