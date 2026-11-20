@@ -1,6 +1,6 @@
 export type GraphicLayer = {
  id:string; kind:'text'|'rectangle'|'ellipse'|'image'; label:string; x:number; y:number; width:number; height:number;
- color:string; text:string; fontSize:number; font:'sans'|'serif'|'display'; weight:400|700; opacity:number; src:string;
+ color:string; text:string; fontSize:number; font:'sans'|'serif'|'display'; weight:400|700; opacity:number; src:string; brandSlot?:'logo';
 };
 export type GraphicDocument = {title:string; width:number; height:number; background:string; layers:GraphicLayer[]};
 export const graphicCategories = [
@@ -19,6 +19,8 @@ const layer = (kind:GraphicLayer['kind'],label:string,x:number,y:number,width:nu
 const t=(label:string,text:string,x:number,y:number,width:number,fontSize:number,color:string,font:GraphicLayer['font']='sans',weight:GraphicLayer['weight']=700)=>
  layer('text',label,x,y,width,20,color,{text,fontSize,font,weight});
 const r=(label:string,x:number,y:number,width:number,height:number,color:string)=>layer('rectangle',label,x,y,width,height,color);
+const photo=(label:string,file:string,x:number,y:number,width:number,height:number)=>layer('image',label,x,y,width,height,'#ffffff',{src:'/assets/'+file});
+const logo=(x:number,y:number,width:number,height:number)=>({ ...photo('Workspace logo','graphic-logo-placeholder.png',x,y,width,height),brandSlot:'logo' as const });
 const o=(label:string,x:number,y:number,width:number,height:number,color:string)=>layer('ellipse',label,x,y,width,height,color);
 export const graphicTemplates:GraphicTemplate[]=[
  {id:'introduction',category:'Social media',name:'Bold introduction',format:'Instagram portrait',tags:'social instagram people brand bio team introduction',guidance:'A strong type-led opening, graphic accents and a position for your own portrait.',
@@ -235,7 +237,103 @@ const logoTemplates = [
   ]),
 ];
 
-graphicTemplates.push(...companyTemplates,...logoTemplates);
+graphicTemplates.push(...companyTemplates);
+
+// Photography sits below the copy and remains independently editable.
+const editorialTemplates = [
+ template('photo-bakery','Fresh from the oven','Social media','Instagram portrait','#fff0d8','photo bakery launch retail warm food croissant cafe social menu','A full-width pastry photo and warm editorial type for a bakery announcement.',[
+  photo('Bakery photo','graphic-bakery.webp',0,0,100,56),r('Raspberry strip',0,56,100,2,'#a72643'),r('Price rule',8,85,64,.55,'#a72643'),
+  logo(7,6,28,9),t('Headline','Fresh from\nthe oven.',8,62,85,11,'#542236','serif'),
+  t('Details','BAKED DAILY    /    PRE-ORDER FOR COLLECTION',8,91,86,3.2,'#7a2950'),
+ ]),
+ template('photo-founder','Founder spotlight','Social media','Instagram portrait','#e9e3ef','people founder announcement portrait creator spotlight pink editorial brand photo meet the team','Put a face to the business with a portrait and oversized editorial typography.',[
+  r('Lavender field',0,0,100,49,'#c7b9dd'),photo('Portrait','graphic-portrait.webp',47,13,53,87),r('Navy caption bar',0,87,100,13,'#23243d'),
+  logo(6,6,30,10),r('Headline backing',4,35,53,25,'#e9e3ef'),t('Headline','Meet the\nfounder.',7,38,50,10,'#23243d','display'),
+  t('Named founder','YOUR NAME',7,66,35,5,'#432754'),t('Caption','YOUR STUDIO  ·  YOUR STORY  ·  SOUTH AFRICA',7,92,88,3.2,'#f9f3fb'),
+ ]),
+ template('photo-ceramics','Slow-made workshop','Flyers & posters','Flyer / A5','#eee3d4','pottery painting ceramics workshop event artist photo flyer wood rust terracotta craft','A tactile layout for a demonstration, community event or hands-on workshop.',[
+  photo('Ceramics photo','graphic-ceramics.webp',0,0,100,54),r('Dark brown footer',0,84,100,16,'#34271d'),
+  logo(7,5,28,9),r('Accent',7,60,12,1.1,'#a74b2d'),
+  t('Event title','Make something\nwith us.',7,64,86,9.5,'#362b24','serif'),
+  t('When','SATURDAY  ·  10:00',7,89,85,3.7,'#f3e6d8'),t('Action','BOOK A PLACE',63,94,35,3.1,'#e3a480'),
+ ]),
+ template('photo-run-club','Saturday run club','Banners','Event banner','#102d35','running outdoor fitness sports landscape banner wellness community athlete photo','Bold italic-style typography and a photo area for a community activity.',[
+  photo('Run photograph','graphic-runner.webp',65,0,35,100),r('Highlight seam',63,0,2,100,'#d6fa28'),r('Time bar',7,76,48,13,'#d6fa28'),
+  logo(6,9,21,20),t('Title','Saturday\nRun Club',6,33,53,10,'#ffffff','display'),t('When and where','06:30  /  MEET AT THE TRAILHEAD',9,80,44,2.6,'#102d35'),
+ ]),
+ template('photo-business-profile','Team-led business profile','Company profiles','Company profile / A4','#f6f4ed','corporate business company profile about capabilities team photo document marketing','Give prospects a quick look at your team, capabilities and contact details.',[
+  photo('Team photograph','business-team.jpg',0,0,100,33),r('Evergreen identity panel',0,27,100,25,'#1c4b47'),
+  logo(7,29,28,9),t('Business name','Your Business',7,39,86,9.4,'#ffffff','serif'),
+  t('Section heading','What we deliver',7,58,86,6,'#1c4b47','serif'),
+  t('Capability one','01   Services and capabilities\n02   Relevant experience\n03   How to work with us',7,68,87,4.4,'#2a453e'),
+  r('Contact rule',7,86,87,.8,'#1c4b47'),t('Contact','HELLO@EXAMPLE.COM   /   WWW.EXAMPLE.COM',7,90,87,3,'#1c4b47'),
+ ]),
+ template('photo-grow-slide','Growth strategy slide','Presentations','Presentation / 16:9','#123d42','slide pitch deck strategy annual goals report garden plants growth roots plan editorial photo','A deep teal opener with a photographic metaphor for growth.',[
+  photo('Garden photograph','graphic-garden.webp',59,0,41,100),r('Grid strip',0,91,59,2,'#d6fa28'),r('Short rule',7,30,15,1,'#d6fa28'),
+  logo(6,7,25,17),t('Title','Built to\ngrow.',6,37,51,9.5,'#ffffff','serif'),
+  t('Context','YOUR BUSINESS  /  GROWTH STRATEGY',7,80,48,2.6,'#d6fa28'),
+ ]),
+ template('photo-creative-card','Portfolio business card','Business cards','Business card','#fff3e7','identity creative studio architecture business card small stationery photo tan editorial',
+  'A warm contact card built around a single image of the work.',[
+   photo('Creative work photo','creative-work.jpg',59,0,41,100),r('Spine',56,0,3,100,'#a35035'),
+   logo(5,7,28,19),t('Name','Your Name',6,39,49,7.5,'#412d2d','serif'),
+   t('Job','DESIGNER',6,58,49,3.1,'#a35035'),t('Contact','hello@example.com\n010 000 0000',6,71,49,3.38,'#412d2d','sans',400),
+ ]),
+ template('photo-email-avatar','Portrait email signature','Email signatures','Email signature','#f7f3ec','email footer staff profile portrait image signature contact light professional olive',
+  'A compact photo-led footer that puts a face to an email without obscuring the contact details.',[
+   photo('Staff portrait','graphic-portrait.webp',0,0,26,100),r('Olive border',26,0,1.1,100,'#6a7543'),
+   logo(75,9,22,22),t('Contact name','Your Name',33,17,43,6.3,'#343c2c','serif'),
+   t('Role','YOUR ROLE  /  YOUR BUSINESS',33,45,62,3.2,'#4b5b36'),
+   r('Contact rule',33,59,59,.8,'#9ea780'),t('Contact','hello@example.com  ·  www.example.com',33,70,64,3.25,'#343c2c','sans',400),
+ ]),
+ template('photo-product-catalogue','Market produce flyer','Flyers & posters','Flyer / A5','#fcf5dc','farm garden landscape market greenhouse retail organic produce flyer a5 photo','A market flyer with an ample photo field and a short availability message.',[
+  photo('Garden produce photo','graphic-garden.webp',0,0,100,58),r('Orange corner',78,50,22,8,'#d56733'),
+  logo(7,5,29,10),t('Headline','Grown close\nto home.',7,63,87,11,'#344930','display'),
+  r('Contact divider',7,87,86,.72,'#7b885c'),t('Contact','ORDER YOUR SEASONAL BOX   /   YOUR WEBSITE',7,92,87,3,'#344930'),
+ ]),
+];
+
+type TemplateDecoration={
+ photo?: {file:string;label:string;area:[number,number,number,number];after:string};
+ logoArea?:[number,number,number,number];
+};
+const decorations:Record<string,TemplateDecoration>={
+ introduction:{photo:{file:'graphic-portrait.webp',label:'Replaceable portrait',area:[57,37,43,48],after:'Portrait backing'},logoArea:[67,8,26,10]},
+ event:{photo:{file:'graphic-ceramics.webp',label:'Event photograph',area:[64,21,28,58],after:'Footer band'},logoArea:[64,4,28,10]},
+ offer:{photo:{file:'graphic-bakery.webp',label:'Product photograph',area:[55,21,37,49],after:'Product backing'},logoArea:[71,6,22,9]},
+ certificate:{logoArea:[74,8,18,10]},
+ slide:{photo:{file:'business-team.jpg',label:'Team photograph',area:[63,16,31,54],after:'Accent rule'},logoArea:[69,77,23,13]},
+ story:{photo:{file:'creative-work.jpg',label:'Studio photograph',area:[9,17,82,49],after:'Image backing'},logoArea:[68,4,24,7]},
+ 'business-card':{logoArea:[71,71,26,20]},
+ 'web-banner':{photo:{file:'digital-support.jpg',label:'Services photo',area:[67,0,33,100],after:'Accent'},logoArea:[70,5,26,23]},
+ editorial:{photo:{file:'creative-work.jpg',label:'Studio notebook',area:[65,12,25,25],after:'Accent rule'},logoArea:[17,83,22,9]},
+ 'business-card-line':{logoArea:[72,11,24,17]},
+ 'business-card-grid':{logoArea:[8,75,27,19]},
+ 'event-ribbon':{photo:{file:'business-team.jpg',label:'Speaker photo',area:[69,0,31,100],after:'Underline'},logoArea:[74,72,22,20]},
+ 'banner-invitation':{photo:{file:'graphic-bakery.webp',label:'Market photograph',area:[71,3,29,97],after:'Rise mark'},logoArea:[74,74,22,19]},
+ 'profile-overview':{photo:{file:'business-team.jpg',label:'Workspace photograph',area:[65,23,27,26],after:'Lower line'},logoArea:[71,78,21,7]},
+ 'profile-capabilities':{photo:{file:'digital-support.jpg',label:'Example project photo',area:[74,62,23,28],after:'Footer treatment'},logoArea:[74,8,23,10]},
+ 'slide-approach':{logoArea:[75,6,19,15]},
+ 'slide-results':{logoArea:[69,75,20,12]},
+ 'signature-studio':{logoArea:[71,3,25,25]},
+ 'signature-classic':{logoArea:[67,8,27,27]},
+ 'flyer-services':{photo:{file:'business-workspace.jpg',label:'Example service photo',area:[58,8,42,38],after:'Corner accent'},logoArea:[72,88,22,9]},
+ 'flyer-programme':{photo:{file:'graphic-ceramics.webp',label:'Workshop photograph',area:[71,23,29,39],after:'Footer seam'},logoArea:[67,6,23,11]},
+};
+
+for (const entry of graphicTemplates){
+ const decoration=decorations[entry.id];
+ if(!decoration)continue;
+ const layers=entry.design.layers;
+ if(decoration.photo){
+  const spec=decoration.photo,index=layers.findIndex(item=>item.label===spec.after);
+  layers.splice(index+1,0,photo(spec.label,spec.file,...spec.area));
+ }
+ if(decoration.logoArea)layers.push(logo(...decoration.logoArea));
+}
+
+graphicTemplates.splice(1,0,...editorialTemplates);
+graphicTemplates.push(...logoTemplates);
 
 export function suggestGraphicTemplates(query:string,category?:GraphicCategory){
  const words=[...new Set(query.toLowerCase().split(/[^a-z0-9]+/).filter(word=>word.length>2))].slice(0,20);

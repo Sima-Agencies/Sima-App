@@ -1,7 +1,10 @@
 import { z } from 'zod';
+import {documentLayoutIds,documentLogoPositions,documentTypefaces} from './document-layouts.ts';
 const short=z.string().max(200), long=z.string().max(4000);
 export const invoiceDetailsSchema=z.object({
- template:z.enum(['classic','modern','minimal']).default('modern'),logoPosition:z.enum(['left','right']).default('left'),
+ template:z.enum(documentLayoutIds).default('modern'),logoPosition:z.enum(documentLogoPositions).default('left'),
+ typeface:z.enum(documentTypefaces).optional(),
+ groups:z.array(z.object({id:z.string().min(1).max(100),name:z.string().max(120)})).max(20).refine(groups=>new Set(groups.map(group=>group.id)).size===groups.length,'Duplicate document groups').optional(),
  colour:z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#064b2c'),font:z.enum(['sans','serif']).default('sans'),
  terms:long.default('Payment is due within 14 days. Please use the invoice number as your payment reference.'),bank:long.default(''),footer:short.default('Thank you for your business.'),reference:short.default(''),
  discount:z.number().min(0).max(100).default(0),taxRate:z.number().min(0).max(100).default(0),

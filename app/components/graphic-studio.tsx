@@ -1,10 +1,13 @@
 'use client';
 
 import {useEffect,useId,useRef,useState,type PointerEvent} from 'react';
-import {ArrowDown,ArrowUp,Clipboard,Copy,Crop,Download,Eraser,ImagePlus,Layers,Lock,MousePointer2,Palette,Pencil,Pipette,Replace,Save,Search,Shapes,Sparkles,Trash2,Type,Unlock} from 'lucide-react';
+import {ArrowDown,ArrowUp,AudioLines,Clipboard,Copy,Crop,Download,Eraser,FlipHorizontal,FlipVertical,ImagePlus,Layers,Lock,MousePointer2,Palette,Pencil,Pipette,QrCode,Redo2,Replace,Save,Search,Shapes,Sparkles,Trash2,Type,Undo2,Unlock} from 'lucide-react';
 import {WorkflowDraft} from './workflow-draft';
 import {graphicCategories,graphicFormats,graphicTemplates,suggestGraphicTemplates,type GraphicCategory} from './templates';
-import {bound,finishedStroke,imageCropDefault,numberIn as numbered,pointString,resizeEdges,resizedLayer,restoreGraphicLayerFeatures,toLayerPoint,type EditorDocument,type EditorLayer,type ErasedStroke,type LayerStyle,type Point,type ResizeEdge,type Tool} from './graphic-controls';
+import {bound,elementKinds,finishedStroke,imageCropDefault,layerTransform,localResizeDelta,numberIn as numbered,pointString,resizeEdges,resizedLayer,restoreGraphicLayerFeatures,toLayerPoint,type EditorDocument,type EditorLayer,type ErasedStroke,type LayerStyle,type Point,type ResizeEdge,type Tool} from './graphic-controls';
+import {ArtworkElement,elementContentFor,graphicElementGroups,imageFrame,imageLayer} from './graphic-elements';
+import {createQrDataUrl,removeImageBackground} from './media-tools';
+import {businessDocumentLogo} from '../lib/document-layouts';
 
 type Brand={business:string;primary:string;accent:string;logo:string};
 type Props={brand:Brand;readOnly?:boolean;saved?:string;onSave?:(value:string)=>Promise<boolean>};
@@ -22,10 +25,10 @@ function restore(raw:string):EditorDocument|null{
   if(!d||typeof d.title!=='string'||!Array.isArray(d.layers))return null;
   return {title:d.title.slice(0,120),width:numbered(d.width,320,4096,1080),height:numbered(d.height,320,4096,1350),background:colour(d.background,'#ffffff'),
    layers:d.layers.slice(0,40).flatMap((l)=>{
-    if(!l||!['text','rectangle','ellipse','image','path'].includes(l.kind))return [];
+    if(!l||!['text','rectangle','ellipse','image','path',...elementKinds].includes(l.kind))return [];
     if(l.kind==='image'&&(typeof l.src!=='string'||!safeImage(l.src)))return [];
-    return [{id:crypto.randomUUID(),kind:l.kind,label:String(l.label||l.kind).slice(0,80),text:String(l.text||'').slice(0,700),src:l.kind==='image'?l.src:'',
-     x:numbered(l.x,0,99,10),y:numbered(l.y,0,99,10),width:numbered(l.width,.25,100,55),height:numbered(l.height,.25,100,15),
+    return [{id:crypto.randomUUID(),kind:l.kind,label:String(l.label||l.kind).slice(0,80),text:String(l.text||'').slice(0,700),src:imageLayer(l.kind)&&typeof l.src==='string'&&safeImage(l.src)?l.src:'',brandSlot:l.brandSlot==='logo'?'logo':undefined,
+     x:numbered(l.x,-100,100,10),y:numbered(l.y,-100,100,10),width:numbered(l.width,.25,100,55),height:numbered(l.height,.25,100,15),
      color:colour(l.color,'#242127'),fontSize:numbered(l.fontSize,1,35,6),font:Object.hasOwn(fonts,l.font)?l.font:'sans',
      weight:l.weight===700?700:400,opacity:numbered(l.opacity,0,100,100),...restoreGraphicLayerFeatures(l)}];
    })};
@@ -49,6 +52,8 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
  const {width,height}=design;
  const controls=design.layers.find(layer=>layer.id===selected);
  const handleSize=width*.008;
+ const selectionX=controls?(controls.x+controls.width/2)*width/100:0;
+ const selectionY=controls?(controls.y+controls.height/2)*height/100:0;
  return <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${width} ${height}`} width={width} height={height}
   role="img" aria-label={design.title||'Untitled design'} data-graphic-tool={tool} onPointerDown={onBackground}>
   <rect width={width} height={height} fill={design.background}/>
@@ -62,19 +67,23 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
    }).slice(0,18);
    const crop=l.crop||imageCropDefault;
    const zoom=crop.zoom/100;
+   const image=imageFrame(l.kind,{x,y,width:w,height:h});
+   const radius=Math.min(w,h)*(l.radius||0)/100;
    const erasures=[...l.erasures||[],...(erase?.id===l.id?[erase.stroke]:[])];
-   return <g key={l.id} onPointerDown={onPick?event=>onPick(event,l):undefined} style={onPick&&tool==='select'?{cursor:l.locked?'default':'move'}:undefined}>
+   return <g key={l.id} transform={layerTransform(l.rotation||0,!!l.flipX,!!l.flipY,x+w/2,y+h/2)} onPointerDown={onPick?event=>onPick(event,l):undefined} style={onPick&&tool==='select'?{cursor:l.locked?'default':'move'}:undefined}>
     {onPick&&tool==='select'&&<rect x={x} y={y} width={w} height={h} fill="transparent" data-editor-only="true"/>}
     {erasures.length>0&&<defs><mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
      <rect width={width} height={height} fill="white"/>
      {erasures.map((stroke,i)=><polyline key={i} points={artworkStroke(stroke.points,x,y,w,h)} fill="none" stroke="black" strokeWidth={width*stroke.size/100} strokeLinecap="round" strokeLinejoin="round"/>)}
     </mask></defs>}
     <g opacity={l.opacity/100} mask={erasures.length?`url(#${maskId})`:undefined}>
-     {l.kind==='rectangle'&&<rect x={x} y={y} width={w} height={h} fill={l.color}/>}
+     {l.kind==='rectangle'&&<rect x={x} y={y} width={w} height={h} rx={radius} fill={l.color}/>}
      {l.kind==='ellipse'&&<ellipse cx={x+w/2} cy={y+h/2} rx={w/2} ry={h/2} fill={l.color}/>}
-     {l.kind==='image'&&safeImage(l.src)&&<>
-      <defs><clipPath id={clipId}><rect x={x} y={y} width={w} height={h}/></clipPath></defs>
-      <image href={l.src} x={x-w*(zoom-1)*crop.x/100} y={y-h*(zoom-1)*crop.y/100} width={w*zoom} height={h*zoom} preserveAspectRatio={l.label==='Business logo'?'xMidYMid meet':'xMidYMid slice'} clipPath={`url(#${clipId})`}/>
+     <ArtworkElement layer={l} box={{x,y,width:w,height:h}} showPlaceholder={!l.src}/>
+     {imageLayer(l.kind)&&safeImage(l.src)&&<>
+      <defs><clipPath id={clipId}><rect x={image.x} y={image.y} width={image.width} height={image.height} rx={radius}/></clipPath></defs>
+      <image href={l.src} x={image.x-image.width*(zoom-1)*crop.x/100} y={image.y-image.height*(zoom-1)*crop.y/100}
+       width={image.width*zoom} height={image.height*zoom} preserveAspectRatio={(l.brandSlot==='logo'||l.label==='Business logo')&&zoom===1?'xMidYMid meet':'xMidYMid slice'} clipPath={`url(#${clipId})`}/>
      </>}
      {l.kind==='path'&&l.points?.length&&<polyline points={artworkStroke(l.points,x,y,w,h)} fill="none" stroke={l.color} strokeWidth={width*(l.strokeSize||.6)/100} strokeLinecap="round" strokeLinejoin="round"/>}
      {l.kind==='text'&&<>
@@ -87,7 +96,7 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
    </g>;
   })}
   {sketch?.points.length&&<polyline data-editor-only="true" points={artworkStroke(sketch.points,0,0,width,height)} fill="none" stroke={sketch.color} strokeWidth={width*sketch.size/100} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none"/>}
-  {tool==='select'&&controls&&<g data-editor-only="true">
+  {tool==='select'&&controls&&<g data-editor-only="true" transform={layerTransform(controls.rotation||0,false,false,selectionX,selectionY)}>
    <rect x={controls.x*width/100} y={controls.y*height/100} width={controls.width*width/100} height={controls.height*height/100}
     fill="none" vectorEffect="non-scaling-stroke" stroke="#995aff" strokeWidth="1.5" strokeDasharray={controls.locked?'4 2':undefined} pointerEvents="none"/>
    {!controls.locked&&onResize&&resizeEdges.map(edge=>{
@@ -148,14 +157,32 @@ type NumericLayerField='x'|'y'|'width'|'height'|'opacity'|'fontSize';
 const numericLayerFields:ReadonlyArray<readonly [NumericLayerField,string,number,number]>=[
  ['x','Left',0,96],['y','Top',0,96],['width','Width',2,100],['height','Height',2,100],['opacity','Opacity',0,100],['fontSize','Text size',1,35],
 ];
-const tabs=[['Templates',Palette],['Text',Type],['Elements',Shapes],['Uploads',ImagePlus],['Layers',Layers],['AI creator',Sparkles]] as const;
+const tabs=[['Templates',Palette],['Text',Type],['Elements',Shapes],['Uploads',ImagePlus],['Background',Palette],['Layers',Layers],['AI creator',Sparkles]] as const;
 type Tab=(typeof tabs)[number][0];
+const libraryPhotos=[
+ ['Bakery','graphic-bakery.webp'],['Ceramics','graphic-ceramics.webp'],['Garden','graphic-garden.webp'],
+ ['Portrait','graphic-portrait.webp'],['Runner','graphic-runner.webp'],['Business team','business-team.jpg'],
+ ['Creative work','creative-work.jpg'],['Workspace','business-workspace.jpg'],
+] as const;
+function brandedTemplate(template:EditorDocument,logo:string):EditorDocument{
+ const result=structuredClone(template);
+ if(safeImage(logo))result.layers.forEach(layer=>{if(layer.brandSlot==='logo')layer.src=logo;});
+ return result;
+}
 const initial=()=>structuredClone(graphicTemplates[0].design);
 type Gesture = {type:'move'|'resize';pointerId:number;start:Point;layer:EditorLayer;edge?:ResizeEdge} |
  {type:'pencil'|'eraser';pointerId:number;points:Point[];color:string;size:number;layer?:EditorLayer};
 
 export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
- const [design,setDesign]=useState<EditorDocument>(()=>restore(saved)||initial());
+ const brandLogo=businessDocumentLogo(brand);
+ const [design,setDesign]=useState<EditorDocument>(()=>restore(saved)||brandedTemplate(initial(),brandLogo));
+ const current=useRef(design),history=useRef<{past:EditorDocument[];future:EditorDocument[]}>({past:[],future:[]});
+ const gestureBase=useRef<EditorDocument|null>(null),studio=useRef<HTMLElement>(null);
+ const [,refreshHistory]=useState(0);
+ const [qrText,setQrText]=useState(''),[audio,setAudio]=useState<{url:string;name:string}|null>(null);
+ const [backgroundTolerance,setBackgroundTolerance]=useState(32);
+ const [elementQuery,setElementQuery]=useState('');
+ useEffect(()=>()=>{if(audio)URL.revokeObjectURL(audio.url);},[audio]);
  const [activeTab,setActiveTab]=useState<Tab>('Templates'),[selected,setSelected]=useState(''),[message,setMessage]=useState(''),[query,setQuery]=useState(''),[busy,setBusy]=useState(false);
  const [category,setCategory]=useState<GraphicCategory|''>('');
  const [sizeOpen,setSizeOpen]=useState(false),[zoom,setZoom]=useState(100);
@@ -164,31 +191,59 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
  const [strokeDraft,setStrokeDraft]=useState<Gesture|null>(null),[styleCopy,setStyleCopy]=useState<LayerStyle|null>(null);
  const svg=useRef<SVGSVGElement>(null),lastSaved=useRef(saved),upload=useRef<HTMLInputElement>(null),replaceTarget=useRef('');
  const drag=useRef<Gesture|null>(null);
- useEffect(()=>{if(saved!==lastSaved.current){const next=restore(saved);if(next){setDesign(next);setSelected('');}lastSaved.current=saved;}},[saved]);
+ function loadDesign(next:EditorDocument){
+  current.current=next;setDesign(next);
+ }
+ function record(previous:EditorDocument){
+  history.current.past=[...history.current.past.slice(-29),previous];history.current.future=[];
+  refreshHistory(value=>value+1);
+ }
+ function changeDesign(next:EditorDocument,recordChange=true){
+  if(readOnly||JSON.stringify(next)===JSON.stringify(current.current))return;
+  if(recordChange)record(current.current);
+  loadDesign(next);
+ }
+ function restoreHistory(direction:'undo'|'redo'){
+  if(readOnly||drag.current)return;
+  const {past,future}=history.current;
+  const next=(direction==='undo'?past:future).pop();
+  if(!next)return;
+  (direction==='undo'?future:past).push(current.current);
+  loadDesign(next);
+  if(!next.layers.some(l=>l.id===selected))setSelected('');
+  setCropOpen(false);
+ }
+ useEffect(()=>{
+  if(saved===lastSaved.current)return;
+  const next=restore(saved);
+  if(next){loadDesign(next);history.current={past:[],future:[]};setSelected('');}
+  lastSaved.current=saved;
+ },[saved]);
  const selection=design.layers.find(l=>l.id===selected);
  const unlocked=!!selection&&!selection.locked;
- const update=(patch:Partial<EditorDocument>)=>{if(!readOnly)setDesign(d=>({...d,...patch}));};
- function patchLayer(id:string,patch:Partial<EditorLayer>,allowLocked=false){
+ const selectedImage=!!selection&&imageLayer(selection.kind);
+ const update=(patch:Partial<EditorDocument>)=>changeDesign({...current.current,...patch});
+ function patchLayer(id:string,patch:Partial<EditorLayer>,allowLocked=false,recordChange=true){
   if(readOnly)return;
-  if(!design.layers.some(l=>l.id===id&&(allowLocked||!l.locked)))return;
-  if(patch.src||patch.erasures){
-   const candidate={...design,layers:design.layers.map(l=>l.id===id?{...l,...patch}:l)};
-   if(JSON.stringify(candidate).length>limit){setMessage('This design has reached the 1.2 MB workspace limit. Remove a layer before adding more.');return;}
-  }
-  setDesign(d=>({...d,layers:d.layers.map(l=>l.id===id&&(allowLocked||!l.locked)?{...l,...patch}:l)}));
+  const existing=current.current;
+  if(!existing.layers.some(l=>l.id===id&&(allowLocked||!l.locked)))return;
+  const next={...existing,layers:existing.layers.map(l=>l.id===id&&(allowLocked||!l.locked)?{...l,...patch}:l)};
+  if((patch.src||patch.erasures)&&JSON.stringify(next).length>limit){setMessage('This design has reached the 1.2 MB workspace limit. Remove a layer before adding more.');return;}
+  if(recordChange)changeDesign(next);
+  else loadDesign(next);
  }
  function pickLayer(id:string){setSelected(id);setCropOpen(false);}
  function chooseTool(next:Tool){setTool(next);setCropOpen(false);}
  const add=(kind:EditorLayer['kind'],more:Partial<EditorLayer>={})=>{
   if(readOnly)return;
-  if(design.layers.length>=40){setMessage('A design can contain up to 40 layers.');return;}
-  const labels={image:'Image',text:'Text',ellipse:'Circle',rectangle:'Rectangle',path:'Pencil stroke'};
-  const layer:EditorLayer={id:crypto.randomUUID(),kind,label:labels[kind],
+  if(current.current.layers.length>=40){setMessage('A design can contain up to 40 layers.');return;}
+  const labels={image:'Image',text:'Text',ellipse:'Circle',rectangle:'Rectangle',path:'Pencil stroke',...Object.fromEntries(graphicElementGroups.flatMap<readonly [string,string]>(group=>group.items))};
+  const layer:EditorLayer={id:crypto.randomUUID(),kind,label:labels[kind as keyof typeof labels]||kind,
    x:12,y:18,width:kind==='text'?76:32,height:kind==='text'?12:26,color:colour(kind==='text'?brand.primary:brand.accent,'#563e73'),
    fontSize:6,text:kind==='text'?'Add your text':'',font:'sans',weight:700,opacity:100,src:'',...more};
-  const next={...design,layers:[...design.layers,layer]};
+  const next={...current.current,layers:[...current.current.layers,layer]};
   if(JSON.stringify(next).length>limit){setMessage('This design has reached the 1.2 MB workspace limit. Remove a large image before adding more.');return;}
-  setDesign(next);pickLayer(layer.id);setActiveTab('Layers');setMessage('');
+  changeDesign(next);pickLayer(layer.id);setActiveTab('Layers');setMessage('');
  };
  function removeSelection(){
   if(!unlocked||readOnly)return;
@@ -245,7 +300,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   const template=graphicTemplates.find(t=>t.id===id);
   if(!template||readOnly)return;
   if(design.layers.length&&design.title!==template.design.title&&!window.confirm('Start from this template? This replaces the open design.'))return;
-  const next=structuredClone(template.design);setDesign(next);setSelected('');setMessage('');
+  changeDesign(brandedTemplate(template.design,brandLogo));setSelected('');setMessage('');
  }
  function canvasPoint(event:PointerEvent):Point|null{
   const rect=svg.current?.getBoundingClientRect();
@@ -254,7 +309,8 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
  }
  function capture(event:PointerEvent,gesture:Gesture){
   if(drag.current||!svg.current||!event.isPrimary)return;
-  event.preventDefault();svg.current.setPointerCapture(event.pointerId);drag.current=gesture;
+  event.preventDefault();studio.current?.focus({preventScroll:true});svg.current.setPointerCapture(event.pointerId);drag.current=gesture;
+  gestureBase.current=('start' in gesture)?current.current:null;
   if(gesture.type==='pencil'||gesture.type==='eraser')setStrokeDraft(gesture);
  }
  function pick(event:PointerEvent<SVGGElement>,layer:EditorLayer){
@@ -264,7 +320,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
    if(layer.locked){setMessage('Unlock the layer before erasing it.');return;}
    if((layer.erasures?.length||0)>=24){setMessage('This layer has 24 eraser strokes. Reset the eraser marks before drawing more.');return;}
    const point=canvasPoint(event);
-   if(point){pickLayer(layer.id);capture(event,{type:'eraser',pointerId:event.pointerId,layer,points:[toLayerPoint(point,layer)],size:eraseSize,color:brushColor});}
+   if(point){pickLayer(layer.id);capture(event,{type:'eraser',pointerId:event.pointerId,layer,points:[localPoint(point,layer)],size:eraseSize,color:brushColor});}
    return;
   }
   if(tool!=='select')return;
@@ -310,11 +366,17 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   if(!point)return;
   if(gesture.type==='move'||gesture.type==='resize'){
    const dx=point[0]-gesture.start[0],dy=point[1]-gesture.start[1],layer=gesture.layer;
-   if(gesture.type==='resize'&&gesture.edge)patchLayer(layer.id,resizedLayer(layer,gesture.edge,dx,dy));
-   else patchLayer(layer.id,{x:bound(layer.x+dx,0,Math.min(99,Math.max(layer.x,100-layer.width))),y:bound(layer.y+dy,0,Math.min(99,Math.max(layer.y,100-layer.height)))});
+   if(gesture.type==='resize'&&gesture.edge){
+    const rotation=layer.rotation||0;
+    const [localX,localY]=localResizeDelta(dx,dy,rotation,design.width,design.height);
+    const resized=resizedLayer(layer,gesture.edge,localX,localY);
+    const centerX=resized.x+resized.width/2-layer.x-layer.width/2,centerY=resized.y+resized.height/2-layer.y-layer.height/2;
+    const [offsetX,offsetY]=localResizeDelta(centerX,centerY,-rotation,design.width,design.height);
+    patchLayer(layer.id,{...resized,x:resized.x+offsetX-centerX,y:resized.y+offsetY-centerY},false,false);
+   }else patchLayer(layer.id,{x:bound(layer.x+dx,0,Math.min(99,Math.max(layer.x,100-layer.width))),y:bound(layer.y+dy,0,Math.min(99,Math.max(layer.y,100-layer.height)))},false,false);
   }else if('points' in gesture){
    const inside:Point=[bound(point[0],0,100),bound(point[1],0,100)];
-   const next=gesture.layer?toLayerPoint(inside,gesture.layer):inside;
+   const next=gesture.layer?localPoint(inside,gesture.layer):inside;
    const last=gesture.points.at(-1);
    if(last&&Math.hypot(last[0]-next[0],last[1]-next[1])<.1)return;
    const reduced=gesture.points.length>=220?gesture.points.filter((_,i)=>i%2===0):gesture.points;
@@ -326,6 +388,12 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   const gesture=drag.current;
   if(!gesture||gesture.pointerId!==event.pointerId)return;
   drag.current=null;setStrokeDraft(null);
+  const previous=gestureBase.current;
+  gestureBase.current=null;
+  if(previous){
+   if(cancel)loadDesign(previous);
+   else if(JSON.stringify(previous)!==JSON.stringify(current.current))record(previous);
+  }
   if(cancel)return;
   if(gesture.type==='pencil')add('path',{...finishedStroke(gesture.points,gesture.size),color:gesture.color,strokeSize:gesture.size});
   if(gesture.type==='eraser'&&gesture.layer){
@@ -334,8 +402,8 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
  }
  function copyStyle(){
   if(!selection)return;
-  const {color,fontSize,font,weight,opacity,strokeSize}=selection;
-  setStyleCopy({color,fontSize,font,weight,opacity,strokeSize});
+  const {color,fontSize,font,weight,opacity,strokeSize,radius}=selection;
+  setStyleCopy({color,fontSize,font,weight,opacity,strokeSize,radius});
   setMessage('Style copied. Select a layer to paste it.');
  }
  function pasteStyle(){
@@ -344,7 +412,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
  }
  function applyAi(fields:Record<string,string>){
   const template=suggestGraphicTemplates(fields.style||query,category||undefined)[0]||suggestGraphicTemplates('',category||undefined)[0]||graphicTemplates[0];
-  const next=structuredClone(template.design);
+  const next=brandedTemplate(template.design,brandLogo);
   const text=next.layers.filter(l=>l.kind==='text');
   for(const [index,key] of ['headline','body','cta'].entries()){
    if(!fields[key])continue;
@@ -353,13 +421,68 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   }
   if(fields.headline)next.title=fields.headline.replace(/\s+/g,' ').slice(0,120);
   if(design.layers.length&&!window.confirm('Replace the open design with this suggested layout?'))return;
-  setDesign(next);setSelected('');setMessage('AI draft applied. Edit the text and add your own images before exporting.');
+  changeDesign(next);setSelected('');setMessage('AI draft applied. Edit the text and add your own images before exporting.');
  }
+ function localPoint(point:Point,layer:EditorLayer){
+  const centerX=layer.x+layer.width/2,centerY=layer.y+layer.height/2;
+  const [x,y]=localResizeDelta(point[0]-centerX,point[1]-centerY,layer.rotation||0,design.width,design.height);
+  return toLayerPoint([centerX+x*(layer.flipX?-1:1),centerY+y*(layer.flipY?-1:1)],layer);
+ }
+ function duplicateSelection(){
+  if(!selection)return;
+  const {id:_id,...copy}=selection;void _id;
+  add(copy.kind,{...copy,locked:false,x:bound(copy.x+3,0,96),y:bound(copy.y+3,0,96)});
+ }
+ function editorKeys(event:React.KeyboardEvent){
+  if(readOnly||(event.target as HTMLElement).closest('input, textarea, select, [contenteditable=true]'))return;
+  const command=event.metaKey||event.ctrlKey;
+  const key=event.key.toLowerCase();
+  if(command&&(key==='z'||key==='y')){
+   event.preventDefault();restoreHistory(key==='y'||event.shiftKey?'redo':'undo');return;
+  }
+  if(command&&key==='d'&&selection){event.preventDefault();duplicateSelection();return;}
+  if(key==='escape'){pickLayer('');chooseTool('select');return;}
+  if(!unlocked||!selection||command)return;
+  if(key==='delete'||key==='backspace'){event.preventDefault();removeSelection();return;}
+  if(!key.startsWith('arrow'))return;
+  event.preventDefault();
+  const step=event.shiftKey?2:.35;
+  patchLayer(selection.id,{
+   x:bound(selection.x+(key==='arrowright'?step:key==='arrowleft'?-step:0),-100,100),
+   y:bound(selection.y+(key==='arrowdown'?step:key==='arrowup'?-step:0),-100,100),
+  });
+ }
+ async function insertQR(){
+  if(!qrText.trim()||busy||readOnly)return;
+  setBusy(true);
+  try{
+   const src=await createQrDataUrl(qrText.trim());
+   const width=Math.min(25,25*design.height/design.width);
+   add('image',{label:'QR code',src,width,height:width*design.width/design.height});
+   setQrText('');
+  }catch(error){setMessage(error instanceof Error?error.message:'Could not create the QR code.');}
+  finally{setBusy(false);}
+ }
+ async function removeBackground(){
+  if(!selection?.src||!selectedImage||!unlocked||busy||readOnly)return;
+  setBusy(true);
+  try{
+   const src=await removeImageBackground(selection.src,backgroundTolerance);
+   patchLayer(selection.id,{src});
+  }catch(error){setMessage(error instanceof Error?error.message:'Could not remove the image background.');}
+  finally{setBusy(false);}
+ }
+ const elementMatches=graphicElementGroups.map(group=>({...group,items:group.items.filter(([,label])=>(
+  label+' '+group.label).toLowerCase().includes(elementQuery.trim().toLowerCase()))})).filter(group=>group.items.length);
+ const photoSearch=elementQuery.trim().toLowerCase();
+ const matchingPhotos=libraryPhotos.filter(([name])=>!photoSearch||'photos photography stock'.includes(photoSearch)||name.toLowerCase().includes(photoSearch));
  const browserLink='https://www.pinterest.com/search/pins/?q='+encodeURIComponent((query.trim()||'graphic design layout inspiration').slice(0,100));
- return <section className="graphic-studio" aria-label="Graphic design studio">
+ return <section ref={studio} tabIndex={-1} onKeyDown={editorKeys} className="graphic-studio" aria-label="Graphic design studio">
   <header className="graphic-toolbar">
    <div><h2>Graphic studio</h2><input aria-label="Design title" maxLength={120} value={design.title} onChange={e=>update({title:e.target.value})} disabled={readOnly}/></div>
    <div className="graphic-actions">
+    <button type="button" className="btn" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled={readOnly||!history.current.past.length} onClick={()=>restoreHistory('undo')}><Undo2 size={16}/></button>
+    <button type="button" className="btn" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled={readOnly||!history.current.future.length} onClick={()=>restoreHistory('redo')}><Redo2 size={16}/></button>
     <button type="button" className="btn" onClick={()=>setSizeOpen(!sizeOpen)} aria-expanded={sizeOpen}>Size</button>
     {onSave&&!readOnly&&<button type="button" className="btn primary" disabled={busy} onClick={save}><Save size={15}/>Save design</button>}
     <button type="button" className="btn" disabled={busy} onClick={()=>void exportDesign('png')}><Download size={15}/>PNG</button>
@@ -390,13 +513,57 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
      <a className="graphic-pinterest" href={browserLink} target="_blank" rel="noreferrer">Explore references on Pinterest ↗</a>
     </>}
     {activeTab==='Text'&&<><h3>Add text</h3>{[['Headline',11,700],['Subheading',6,700],['Body copy',4,400]].map(([label,fontSize,weight])=><button type="button" className="btn" key={label} disabled={readOnly} onClick={()=>add('text',{label:String(label),text:String(label),fontSize:Number(fontSize),weight:weight===700?700:400})}>{label}</button>)}</>}
-    {activeTab==='Elements'&&<><h3>Elements</h3><button type="button" className="btn" disabled={readOnly} onClick={()=>add('rectangle')}>Rectangle</button><button type="button" className="btn" disabled={readOnly} onClick={()=>add('ellipse',{height:Math.min(100,32*design.width/design.height)})}>Circle</button><button type="button" className="btn" disabled={readOnly} onClick={()=>add('rectangle',{label:'Rule',height:1,width:50})}>Rule</button></>}
-    {activeTab==='Uploads'&&<><h3>Images</h3><button type="button" className="btn" disabled={readOnly} onClick={()=>requestImage()}>Upload an image</button>{safeImage(brand.logo)&&<button type="button" className="btn" disabled={readOnly} onClick={()=>add('image',{label:'Business logo',src:brand.logo,width:25,height:24})}>Add brand logo</button>}<p>JPG, PNG or WebP up to 12 MB.</p></>}
+    {activeTab==='Elements'&&<>
+     <h3>Elements</h3>
+     <label className="graphic-search"><Search size={15}/><input value={elementQuery} onChange={event=>setElementQuery(event.target.value)} placeholder="Find an element" aria-label="Find an element"/></label>
+     {elementMatches.map(group=><section className="graphic-element-group" key={group.label}>
+      <h4>{group.label}</h4>
+      <div>{group.items.map(([kind,label])=><button type="button" className="btn" key={kind} disabled={readOnly} onClick={()=>{
+       chooseTool('select');
+       const content=elementContentFor[kind as keyof typeof elementContentFor];
+       const dimensions=kind==='line'||kind==='arrow'?{width:46,height:7}:kind==='chart'||kind==='sheet'||kind==='form'?{width:52,height:34}:
+        kind==='mockup'?{width:30,height:53}:kind==='desktop'?{width:48,height:34}:kind==='ellipse'?{height:Math.min(100,32*design.width/design.height)}:{};
+       add(kind,{...dimensions,label,elementContent:content,radius:kind==='rectangle'?12:undefined});
+      }}>{label}</button>)}</div>
+     </section>)}
+     {matchingPhotos.length>0&&<section className="graphic-element-group">
+      <h4>Photos</h4><div className="graphic-photo-library">{matchingPhotos.map(([name,file])=><button type="button" className="btn" key={file} disabled={readOnly} onClick={()=>{chooseTool('select');add('image',{label:name,src:'/assets/'+file,width:42,height:32});}}>
+       <img src={'/assets/'+file} alt="" width={96} height={64} loading="lazy"/><span>{name}</span>
+      </button>)}</div>
+     </section>}
+     {!elementMatches.length&&!matchingPhotos.length&&<p>No elements match your search.</p>}
+     <section className="graphic-element-group"><h4><QrCode size={15}/> QR code</h4>
+      <label>Link or text<input value={qrText} maxLength={700} disabled={readOnly} onChange={event=>setQrText(event.target.value)} placeholder="https://example.com"/></label>
+      <button type="button" className="btn" disabled={readOnly||busy||!qrText.trim()} onClick={()=>void insertQR()}>Add QR code</button>
+     </section>
+    </>}
+    {activeTab==='Uploads'&&<>
+     <h3>Uploads</h3><button type="button" className="btn" disabled={readOnly} onClick={()=>requestImage()}>Upload an image</button>
+     {safeImage(brandLogo)&&<button type="button" className="btn" disabled={readOnly} onClick={()=>add('image',{label:'Business logo',brandSlot:'logo',src:brandLogo,width:25,height:24})}>Add brand logo</button>}
+     <p>JPG, PNG or WebP up to 12 MB.</p>
+     <h4><AudioLines size={15}/> Reference audio</h4>
+     <label>Choose audio<input type="file" disabled={readOnly} accept="audio/*" onChange={event=>{
+      const file=event.target.files?.[0];event.target.value='';
+      if(!file)return;
+      if(!file.type.startsWith('audio/')||file.size>25_000_000){setMessage('Choose an audio file up to 25 MB.');return;}
+      setAudio({url:URL.createObjectURL(file),name:file.name});
+     }}/></label>
+     {audio&&<><p>{audio.name}</p><audio src={audio.url} controls preload="metadata"/><button type="button" className="btn" onClick={()=>setAudio(null)}>Remove audio</button></>}
+     <p>Audio plays in this editor session. It is excluded from PNG and SVG exports.</p>
+    </>}
+    {activeTab==='Background'&&<>
+     <h3>Background</h3>
+     <label>Canvas colour<input type="color" value={design.background} onChange={event=>update({background:event.target.value})} disabled={readOnly}/></label>
+     <div className="graphic-colour-swatches">{Array.from(new Set(['#ffffff','#f1ece3','#241c2d',colour(brand.primary,'#70558e'),colour(brand.accent,'#d6fa28')])).map(value=><button type="button" key={value} title={value} aria-label={'Use background colour '+value} aria-pressed={design.background===value} style={{background:value}} disabled={readOnly} onClick={()=>update({background:value})}/>)}</div>
+    </>}
     {activeTab==='Layers'&&<><h3>Layers</h3>{!design.layers.length&&<p>Add text, shapes or an image to start.</p>}<ol className="graphic-layers">{[...design.layers].reverse().map(l=><li key={l.id}><button type="button" aria-pressed={selected===l.id} onClick={()=>{chooseTool('select');pickLayer(l.id);}}>{l.label}{l.locked?' · locked':''}</button></li>)}</ol>
      {selection&&<fieldset disabled={readOnly||selection.locked} className="graphic-layer-settings">
-      <div className="graphic-actions"><button type="button" className="btn" aria-label="Bring forward" onClick={()=>move(1)}><ArrowUp size={15}/></button><button type="button" className="btn" aria-label="Send backward" onClick={()=>move(-1)}><ArrowDown size={15}/></button><button type="button" className="btn" aria-label="Duplicate layer" onClick={()=>{const {id: _id,...copy}=selection;void _id;add(copy.kind,{...copy,x:bound(copy.x+3,0,96),y:bound(copy.y+3,0,96)});}}><Copy size={15}/></button><button type="button" className="btn" onClick={removeSelection}>Delete</button></div>
+      <div className="graphic-actions"><button type="button" className="btn" aria-label="Bring forward" onClick={()=>move(1)}><ArrowUp size={15}/></button><button type="button" className="btn" aria-label="Send backward" onClick={()=>move(-1)}><ArrowDown size={15}/></button><button type="button" className="btn" aria-label="Duplicate layer" onClick={duplicateSelection}><Copy size={15}/></button><button type="button" className="btn" onClick={removeSelection}>Delete</button></div>
       {selection.kind==='text'&&<><label>Text<textarea rows={3} maxLength={700} value={selection.text} onChange={e=>patchLayer(selection.id,{text:e.target.value})}/></label><div className="graphic-layer-grid"><label>Typeface<select value={selection.font} onChange={e=>patchLayer(selection.id,{font:e.target.value as EditorLayer['font']})}><option value="sans">Sans serif</option><option value="serif">Serif</option><option value="display">Display</option></select></label><label>Weight<select value={selection.weight} onChange={e=>patchLayer(selection.id,{weight:e.target.value==='700'?700:400})}><option value={400}>Regular</option><option value={700}>Bold</option></select></label></div></>}
       <div className="graphic-layer-grid">{numericLayerFields.filter(([field])=>field!=='fontSize'||selection.kind==='text').map(([key,label,min,max])=><label key={key}>{label} (%)<input key={selection.id+key+selection[key]} type="number" min={min} max={max} step="0.1" defaultValue={Math.round(Number(selection[key])*10)/10} onBlur={e=>{if(Number.isFinite(e.target.valueAsNumber))patchLayer(selection.id,{[key]:bound(e.target.valueAsNumber,min,max)});else e.target.value=String(selection[key]);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label>)}</div>
+      {['chart','sheet','form'].includes(selection.kind)&&<label>{selection.kind==='chart'?'One label,number per line':selection.kind==='sheet'?'One comma-separated row per line':'One field name per line'}
+       <textarea rows={5} maxLength={1000} value={selection.elementContent??elementContentFor[selection.kind as keyof typeof elementContentFor]} onChange={event=>patchLayer(selection.id,{elementContent:event.target.value})}/>
+      </label>}
       {selection.kind!=='image'&&<label>Colour<input type="color" value={selection.color} onChange={e=>patchLayer(selection.id,{color:e.target.value})}/></label>}
      </fieldset>}
     </>}
@@ -416,23 +583,28 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
      {([
       ['select','Select / move',MousePointer2],['pencil','Pencil',Pencil],['eraser','Eraser',Eraser],['eyedropper','Eyedropper',Pipette],
      ] as const).map(([value,label,Icon])=><button key={value} type="button" title={label} aria-pressed={tool===value} onClick={()=>chooseTool(value)}><Icon size={17}/><span>{label}</span></button>)}
-     <button type="button" title="Crop image" disabled={!unlocked||selection?.kind!=='image'} aria-expanded={cropOpen} onClick={()=>{setTool('select');setCropOpen(open=>!open);}}><Crop size={17}/><span>Crop</span></button>
-     <button type="button" title="Replace image" disabled={!unlocked||selection?.kind!=='image'} onClick={()=>{if(selection)requestImage(selection.id);}}><Replace size={17}/><span>Replace</span></button>
+     <button type="button" title="Crop image" disabled={!unlocked||!selectedImage||!selection?.src} aria-expanded={cropOpen} onClick={()=>{setTool('select');setCropOpen(open=>!open);}}><Crop size={17}/><span>Crop</span></button>
+     <button type="button" title="Replace image" disabled={!unlocked||!selectedImage} onClick={()=>{if(selection)requestImage(selection.id);}}><Replace size={17}/><span>Replace</span></button>
      <button type="button" title="Copy layer style" disabled={!selection} onClick={copyStyle}><Copy size={17}/><span>Copy style</span></button>
      <button type="button" title="Paste layer style" disabled={!unlocked||!styleCopy} onClick={pasteStyle}><Clipboard size={17}/><span>Paste style</span></button>
      <button type="button" title="Add a shape" onClick={()=>{chooseTool('select');setActiveTab('Elements');}}><Shapes size={17}/><span>Shape</span></button>
      <button type="button" title="Add an image" onClick={()=>requestImage()}><ImagePlus size={17}/><span>Image</span></button>
      <button type="button" title={selection?.locked?'Unlock layer':'Lock layer'} disabled={!selection} aria-pressed={Boolean(selection?.locked)} onClick={()=>{if(selection){patchLayer(selection.id,{locked:!selection.locked},true);setCropOpen(false);}}}>{selection?.locked?<Lock size={17}/>:<Unlock size={17}/>}<span>{selection?.locked?'Unlock':'Lock'}</span></button>
+     <button type="button" title="Flip horizontally" disabled={!unlocked} aria-pressed={!!selection?.flipX} onClick={()=>{if(selection)patchLayer(selection.id,{flipX:!selection.flipX});}}><FlipHorizontal size={17}/><span>Flip X</span></button>
+     <button type="button" title="Flip vertically" disabled={!unlocked} aria-pressed={!!selection?.flipY} onClick={()=>{if(selection)patchLayer(selection.id,{flipY:!selection.flipY});}}><FlipVertical size={17}/><span>Flip Y</span></button>
      <button type="button" title="Delete layer" disabled={!unlocked} onClick={removeSelection}><Trash2 size={17}/><span>Delete</span></button>
     </div>
     <div className="graphic-right-settings">
      <label>Colour<input type="color" aria-label="Tool or layer colour" disabled={tool==='select'&&Boolean(selection?.locked)} value={tool==='select'&&selection&&selection.kind!=='image'?selection.color:brushColor} onChange={e=>setColour(e.target.value)}/></label>
      {selection?.kind==='text'&&<label>Font size (%)<input key={selection.id+selection.fontSize} type="number" min={1} max={35} step=".1" defaultValue={selection.fontSize} disabled={!unlocked}
        onBlur={e=>{if(Number.isFinite(e.target.valueAsNumber))patchLayer(selection.id,{fontSize:bound(e.target.valueAsNumber,1,35)});else e.target.value=String(selection.fontSize);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label>}
+     {selection&&<label>Rotate (°)<input key={selection.id+':rotate:'+(selection.rotation||0)} type="number" min={-180} max={180} step={1} defaultValue={selection.rotation||0} disabled={!unlocked} onBlur={event=>{if(Number.isFinite(event.target.valueAsNumber))patchLayer(selection.id,{rotation:bound(event.target.valueAsNumber,-180,180)});}} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}}/></label>}
+     {selection&&(selection.kind==='rectangle'||selectedImage)&&<label>Corner radius (%)<input key={selection.id+':radius:'+(selection.radius||0)} type="number" min={0} max={50} step={1} defaultValue={selection.radius||0} disabled={!unlocked} onBlur={event=>{if(Number.isFinite(event.target.valueAsNumber))patchLayer(selection.id,{radius:bound(event.target.valueAsNumber,0,50)});}} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}}/></label>}
+     {selection?.src&&selectedImage&&<details className="graphic-bg-removal"><summary>Remove background</summary><label>Tolerance<input type="range" min={10} max={70} value={backgroundTolerance} onChange={event=>setBackgroundTolerance(Number(event.target.value))}/></label><button type="button" className="btn" disabled={busy||!unlocked} onClick={()=>void removeBackground()}>Remove background</button><p>Works best with an edge-connected, even background.</p></details>}
      {tool==='pencil'&&<label>Stroke size<input type="range" min=".2" max="4" step=".1" value={brushSize} onChange={e=>setBrushSize(Number(e.target.value))}/></label>}
      {tool==='eraser'&&<label>Eraser size<input type="range" min=".5" max="12" step=".1" value={eraseSize} onChange={e=>setEraseSize(Number(e.target.value))}/></label>}
      {unlocked&&Boolean(selection?.erasures?.length)&&<button type="button" className="btn" onClick={()=>{if(selection)patchLayer(selection.id,{erasures:[]});}}>Reset eraser marks</button>}
-     {cropOpen&&unlocked&&selection?.kind==='image'&&<fieldset className="graphic-crop">
+     {cropOpen&&unlocked&&selectedImage&&selection&&<fieldset className="graphic-crop">
       <legend>Image crop</legend>
       {([['zoom','Zoom',100,400],['x','Horizontal',0,100],['y','Vertical',0,100]] as const).map(([key,label,min,max])=><label key={key}>{label}<input type="range" min={min} max={max} value={(selection.crop||imageCropDefault)[key]} onChange={e=>patchLayer(selection.id,{crop:{...selection.crop||imageCropDefault,[key]:Number(e.target.value)}})}/></label>)}
       <div className="graphic-actions"><button type="button" className="btn" onClick={()=>patchLayer(selection.id,{crop:undefined})}>Reset</button><button type="button" className="btn" onClick={()=>setCropOpen(false)}>Done</button></div>

@@ -1,8 +1,9 @@
 'use client';
-import { useId,useState,type CSSProperties,type ReactNode } from 'react';
+import { Fragment,useId,useState,type CSSProperties,type ReactNode } from 'react';
 import { Plus,X,Copy,Download,ArrowUp,ArrowDown,Mail,Check } from 'lucide-react';
 import { prepareBrandImage } from './brand-media';
 import { WorkflowDraft } from './workflow-draft';
+import {businessDocumentLogo,documentLayoutIds,documentLayouts,documentLogoPositions,documentTypefaces,documentTypeStacks,normalizedBusinessName,salesLineSections} from '../lib/document-layouts';
 import { newCrmDeal } from '../lib/crm';
 import { nextSalesNumber,draftSalesCopy,quoteAsInvoice,type Invoice,type SalesKind } from '../lib/sales-document';
 import { money,lineSchema,type Workspace } from '../lib/workspace';
@@ -12,7 +13,7 @@ type Line=Workspace['invoices'][number]['lines'][number];
 const cleanLine:Line={description:'',quantity:1,rate:0};
 type PaperControls = {
  title:ReactNode;number?:ReactNode;dates?:ReactNode;customer?:ReactNode;beforeItems?:ReactNode;
- items?:ReactNode;afterItems?:ReactNode;discount?:ReactNode;tax?:ReactNode;bank?:ReactNode;
+ items?:ReactNode[];groupRow?:(id:string,name:string)=>ReactNode;afterItems?:ReactNode;discount?:ReactNode;tax?:ReactNode;bank?:ReactNode;
  notes?:ReactNode;terms?:ReactNode;signature?:ReactNode;
 };
 
@@ -37,11 +38,13 @@ function WhatsAppIcon(){
 export function InvoicePaper({invoice,receipt=false,documentLabel,controls}:{invoice:Invoice;receipt?:boolean;documentLabel?:string;controls?:PaperControls}){
  const details=invoiceDetailsSchema.parse(invoice.details||{colour:invoice.brand.primary});
  const amounts=invoiceAmounts(invoice.lines,details);
+ const logo=businessDocumentLogo(invoice.brand);
+ const sections=salesLineSections(invoice.lines,details.groups||[]);
  const pctDiscount=<p><span>Document discount ({details.discount}%)</span><b>−{money(amounts.documentDiscount)}</b></p>;
  const tax=<p><span>Tax ({details.taxRate}%)</span><b>{money(amounts.tax)}</b></p>;
- return <article className={'paper invoice-paper sales-paper invoice-'+details.template+(controls?' sales-paper-edit':'')} style={{'--client-colour':details.colour,fontFamily:details.font==='serif'?'Georgia,serif':'Arial,sans-serif'} as CSSProperties}>
+ return <article className={'paper invoice-paper sales-paper invoice-'+details.template+(controls?' sales-paper-edit':'')} style={{'--client-colour':details.colour,fontFamily:documentTypeStacks[details.typeface||details.font]} as CSSProperties}>
   <header className={'sales-header logo-'+details.logoPosition}>
-   <div>{invoice.brand.logo&&<img src={invoice.brand.logo} alt={invoice.brand.business}/>}<h2>{invoice.brand.business}</h2><p>{invoice.brand.tagline}</p><small>{invoice.brand.email} {invoice.brand.phone}</small></div>
+   <div>{logo&&<img src={logo} alt={invoice.brand.business+' logo'}/>}<h2>{invoice.brand.business}</h2><p>{invoice.brand.tagline}</p><small>{invoice.brand.email} {invoice.brand.phone}</small></div>
    <div><b>{documentLabel||(receipt?'RECEIPT':details.voided?'VOID INVOICE':'INVOICE')}</b>{controls?.number??<p>{invoice.number}</p>}{invoice.status==='draft'&&<small>DRAFT</small>}</div>
   </header>
   <div className="paper-parties">
@@ -52,11 +55,15 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls}:{inv
   {controls?.beforeItems}
   <div className="sales-paper-table"><table>
    <thead><tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Rate</th><th scope="col">Discount</th><th scope="col">Full price</th></tr></thead>
-   <tbody>{controls?.items??invoice.lines.map((line,index)=><tr key={index}>
-    <td>{line.description||'Item description'}{line.detail&&<p className="paper-item-detail">{line.detail}</p>}</td>
-    <td>{line.quantity}{line.unit&&<small className="paper-item-unit">{line.unit}</small>}</td>
-    <td>{money(line.rate)}</td><td>{line.discountPercent?line.discountPercent+'%':'—'}</td><td>{money(salesLineAmounts(line).netCents/100)}</td>
-   </tr>)}</tbody>
+   {sections.filter(section=>section.items.length||section.id&&controls?.groupRow).map(section=><tbody key={section.id||'ungrouped'}>
+    {section.id&&(controls?.groupRow?.(section.id,section.name)??<tr className="sales-group-heading"><th colSpan={5} scope="rowgroup">{section.name||'Item group'}</th></tr>)}
+    {section.items.map(({line,index})=><Fragment key={index}>{controls?.items?.[index]??<tr className="sales-line-row">
+     <td>{line.description||'Item description'}{line.detail&&<p className="paper-item-detail">{line.detail}</p>}</td>
+     <td>{line.quantity}{line.unit&&<small className="paper-item-unit">{line.unit}</small>}</td>
+     <td>{money(line.rate)}</td><td>{line.discountPercent?line.discountPercent+'%':'—'}</td><td>{money(salesLineAmounts(line).netCents/100)}</td>
+    </tr>}</Fragment>)}
+    {section.id&&section.items.length>0&&<tr className="sales-group-total"><th scope="row" colSpan={4}>Group subtotal</th><td>{money(section.items.reduce((total,{line})=>total+salesLineAmounts(line).netCents,0)/100)}</td></tr>}
+   </tbody>)}
   </table></div>
   {controls?.afterItems}
   <div className="invoice-totals">
@@ -91,19 +98,25 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
  const [invoice,setInvoice]=useState<Invoice>(()=>{
   if(existing){
    const source={...structuredClone(existing),customerSnapshot:existing.customerSnapshot||(existing.status==='draft'?data.contacts.find(c=>c.id===existing.customerId):undefined)};
-   return initialTab==='Duplicate'?draftSalesCopy(source,nextSalesNumber(records,prefix)):source;
+   const draft=initialTab==='Duplicate'?draftSalesCopy(source,nextSalesNumber(records,prefix)):source;
+   if(draft.status==='draft'&&normalizedBusinessName(draft.brand.business)===normalizedBusinessName(data.brand.business)){
+    const logo=businessDocumentLogo(draft.brand)||businessDocumentLogo(data.brand);
+    return {...draft,brand:{...draft.brand,logo}};
+   }
+   return draft;
   }
   return newDraft(nextSalesNumber(records,prefix),customerId);
  });
  function newDraft(number:string,selectedCustomer=''):Invoice{
   return {id:crypto.randomUUID(),jobId:'',quoteId:'',customerId:selectedCustomer,customerSnapshot:data.contacts.find(c=>c.id===selectedCustomer),number,title:'',
-   lines:[{description:'',quantity:1,rate:0}],notes:'',status:'draft',createdAt:new Date().toISOString(),dueDate:'',paidAt:'',brand:{...data.brand},
+   lines:[{description:'',quantity:1,rate:0}],notes:'',status:'draft',createdAt:new Date().toISOString(),dueDate:'',paidAt:'',brand:{...data.brand,logo:businessDocumentLogo(data.brand)},
    details:invoiceDetailsSchema.parse({...data.invoiceTemplate,bank:data.businessDetails?.banking||data.invoiceTemplate?.bank||'',
     colour:data.invoiceTemplate?.colour||data.brand.primary,font:data.invoiceTemplate?.font||data.brand.font,reviewUrl:data.publicProfile.publishedUrl||'',
-    ...(isQuote?{terms:''}:{}),payments:[],events:[],issuedAt:'',voided:false,signature:undefined})};
+    ...(isQuote?{terms:''}:{}),payments:[],events:[],issuedAt:'',voided:false,signature:undefined,groups:undefined})};
  }
  const [tab,setTab]=useState<string>(initialTab==='Duplicate'?'Edit':initialTab),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),
   [share,setShare]=useState(''),[payment,setPayment]=useState(''),[reference,setReference]=useState('');
+ const [itemGroup,setItemGroup]=useState('');
  const [contactMode,setContactMode]=useState<'add'|'edit'|null>(null);
  const [contactDraft,setContactDraft]=useState<Contact>({id:'',name:'',company:'',email:'',phone:''});
  const [focusedItem,setFocusedItem]=useState<number|null>(null);
@@ -113,6 +126,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
  const details=invoiceDetailsSchema.parse(invoice.details||{colour:invoice.brand.primary,...(isQuote?{terms:''}:{})});
  const amounts=invoiceAmounts(invoice.lines,details);
  const locked=invoice.status!=='draft'||readOnly||receiptMode;
+ const groups=details.groups||[];
  const currentQuote=data.quotes.find(q=>q.id===invoice.id);
  const titleEditable=!readOnly&&!receiptMode&&!details.voided;
  const documentLabel=isQuote?label.toUpperCase():undefined;
@@ -142,6 +156,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
   if(!titleOnly&&next.status!=='draft'&&(!next.brand.business.trim()||!next.customerId||!next.title.trim()||next.lines.some(line=>!line.description.trim()))){
    setMessage('Add your business name, customer, document title and line-item names before issuing.');return false;
   }
+  if(!titleOnly&&next.status!=='draft'&&groups.some(group=>!group.name.trim()&&next.lines.some(line=>line.groupId===group.id))){setMessage('Name every item group before issuing.');return false;}
   if(!titleOnly&&next.status!=='draft'&&signature.image&&!signature.name.trim()){setMessage('Enter the name of the person signing this document.');return false;}
   if(records.some(item=>item.id!==next.id&&item.number===next.number)){setMessage('This document number already exists. Choose another.');return false;}
   const newContact=pendingContact?.id===next.customerId&&pendingContact;
@@ -174,7 +189,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
   if(action==='draft'){onClose();return;}
   if(action==='continue'){setTab('Share');return;}
   setInvoice(newDraft(nextSalesNumber([...records,invoice],prefix)));
-  setFocusedItem(null);setShare('');setTab('Edit');setMessage('Saved. Your next draft is ready.');
+  setFocusedItem(null);setItemGroup('');setShare('');setTab('Edit');setMessage('Saved. Your next draft is ready.');
  }
  async function saveTitle(){
   const at=new Date().toISOString();
@@ -206,14 +221,49 @@ Thank you.`;}
   else {setMessage('Your browser blocked WhatsApp. Copy the prepared message below.');return;}
   setMessage('Message prepared. Review and send it in '+(channel==='email'?'your email app':'WhatsApp')+'.');
  }
- const move=(i:number,delta:number)=>{const lines=[...invoice.lines];[lines[i],lines[i+delta]]=[lines[i+delta],lines[i]];patch({lines});};
+ const currentSection=(index:number)=>salesLineSections(invoice.lines,groups).find(section=>section.items.some(item=>item.index===index));
+ function adjacent(index:number,delta:number){
+  const items=currentSection(index)?.items||[];
+  return items[items.findIndex(item=>item.index===index)+delta]?.index;
+ }
+ function move(index:number,delta:number){
+  const other=adjacent(index,delta);if(other===undefined)return;
+  const lines=[...invoice.lines];[lines[index],lines[other]]=[lines[other],lines[index]];patch({lines});
+ }
+ function addItem(groupId=itemGroup){
+  if(invoice.lines.length>=50)return;
+  patch({lines:[...invoice.lines,{...cleanLine,groupId:groupId||undefined}]});
+ }
+ function addGroup(){
+  if(groups.length>=20)return;
+  const id=crypto.randomUUID();
+  detail({groups:[...groups,{id,name:''}]});setItemGroup(id);
+ }
+ function removeGroup(id:string){
+  patch({details:{...details,groups:groups.filter(group=>group.id!==id)},lines:invoice.lines.map(line=>line.groupId===id?{...line,groupId:undefined}:line)});
+  if(itemGroup===id)setItemGroup('');
+ }
  return <div className="studio-backdrop sale-studio" role="dialog" aria-modal="true" aria-label={label+' studio'}>
  <header className="studio-toolbar"><div><small>SALES DOCUMENTS</small><h2>{label} <span className="badge">{isQuote?currentQuote?.status||invoice.status:invoiceState(invoice)}</span></h2></div>
  <nav className="studio-tabs" aria-label="Document actions">{(receiptMode?['Edit','Share']:isQuote?['Edit','Design','Terms','Share']:['Edit','Design','Terms','Payments','Share']).map(t=><button key={t} aria-pressed={tab===t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{receiptMode&&t==='Edit'?'Receipt':t}</button>)}</nav>
  <div className="studio-actions"><button className="btn" onClick={()=>window.print()}><Download size={16}/>Print / PDF</button><button className="icon-button" aria-label="Close document" onClick={onClose}><X/></button></div></header>
  {message&&<p role="status" className="suite-notice sale-notice">{message}</p>}
  <div className={'studio-layout '+(tab==='Edit'?'sale-edit-layout':'sale-settings-layout')}>
- {tab!=='Edit'&&<aside className="studio-editor sale-side"> {tab==='Design'&&<fieldset disabled={locked||busy}><h3>Make it yours.</h3><p>Your business brand is the starting point.</p><label>Template<select value={details.template} onChange={e=>detail({template:e.target.value as typeof details.template})}>{['modern','classic','minimal'].map(t=><option key={t}>{t}</option>)}</select></label><label>Accent colour<input type="color" value={details.colour} onChange={e=>detail({colour:e.target.value})}/></label><label>Typography<select value={details.font} onChange={e=>detail({font:e.target.value as 'sans'|'serif'})}><option value="sans">Clean sans serif</option><option value="serif">Classic serif</option></select></label><label>Logo placement<select value={details.logoPosition} onChange={e=>detail({logoPosition:e.target.value as 'left'|'right'})}><option value="left">Left</option><option value="right">Right</option></select></label><label>Footer<input maxLength={200} value={details.footer} onChange={e=>detail({footer:e.target.value})}/></label><button className="btn" onClick={async()=>{if(await onSave({...data,invoiceTemplate:{...details,payments:[],events:[],issuedAt:'',voided:false,signature:undefined}}))setMessage('Template saved for future invoices.');}}>Save as my default template</button></fieldset>}
+ {tab!=='Edit'&&<aside className="studio-editor sale-side"> {tab==='Design'&&<fieldset disabled={locked||busy}><h3>Make it yours.</h3><p>Your business brand is the starting point.</p><label>Document layout<select value={details.template} onChange={event=>{
+ const id=event.target.value as typeof details.template;
+ const layout=documentLayouts[id];
+ detail({template:id,logoPosition:layout.logo,typeface:layout.typeface});
+}}>{documentLayoutIds.map(id=><option key={id} value={id}>{documentLayouts[id].name}</option>)}</select></label>
+<p className="muted">{documentLayouts[details.template].description}</p>
+<label>Accent colour<input type="color" value={details.colour} onChange={e=>detail({colour:e.target.value})}/></label>
+<label>Typeface<select value={details.typeface||details.font} onChange={e=>detail({typeface:e.target.value as (typeof documentTypefaces)[number]})}>
+ <option value="sans">Clean sans serif</option><option value="serif">Classic serif</option><option value="humanist">Humanist</option><option value="geometric">Geometric</option><option value="mono">Monospace</option>
+</select></label>
+<label>Logo position<select value={details.logoPosition} onChange={e=>detail({logoPosition:e.target.value as typeof details.logoPosition})}>
+ {documentLogoPositions.map(position=><option key={position} value={position}>{position==='inline'?'Inline with business name':position[0].toUpperCase()+position.slice(1)}</option>)}
+</select></label>
+{businessDocumentLogo(data.brand)&&<button type="button" className="btn" onClick={()=>patch({brand:{...invoice.brand,logo:businessDocumentLogo(data.brand)}})}>Use current business logo</button>}
+<label>Footer<input maxLength={200} value={details.footer} onChange={e=>detail({footer:e.target.value})}/></label><button className="btn" onClick={async()=>{if(await onSave({...data,invoiceTemplate:{...details,payments:[],events:[],issuedAt:'',voided:false,signature:undefined,groups:undefined}}))setMessage('Template saved for future invoices.');}}>Save as my default template</button></fieldset>}
  {tab==='Terms'&&<fieldset disabled={locked||busy}><label>Payment / bank details<textarea maxLength={4000} value={details.bank} onChange={e=>detail({bank:e.target.value})}/></label><label>Terms & conditions<textarea rows={8} maxLength={4000} value={details.terms} onChange={e=>detail({terms:e.target.value})}/></label><label>Document notes<textarea maxLength={2000} value={invoice.notes} onChange={e=>patch({notes:e.target.value})}/></label></fieldset>}
  {tab==='Payments'&&<>{invoice.status==='paid'&&<><p>Payment recorded in full.</p>{onReceipt&&<button className="btn primary" onClick={()=>onReceipt(invoice.id)}>Open and share receipt</button>}</>}<h3>{money(invoice.status==='paid'?0:amounts.balance)} outstanding</h3><p className="muted">Payments below are recorded manually, not verified by a bank.</p>{details.payments.map(p=><div className="payment-row" key={p.id}><b>{money(p.amount)}</b><span>{p.date} · {p.reference}</span></div>)}{invoice.status!=='draft'&&invoice.status!=='paid'&&!details.voided&&!readOnly&&<form onSubmit={async e=>{e.preventDefault();const amount=Number(payment);if(!Number.isFinite(amount)||amount<=0||amount>amounts.balance||Math.abs(amount*100-Math.round(amount*100))>1e-6){setMessage('Enter a payment greater than zero and no larger than the balance.');return;}const at=new Date().toISOString();const next={...invoice,status:amount===amounts.balance?'paid' as const:invoice.status,paidAt:amount===amounts.balance?at:'',details:{...details,payments:[...details.payments,{id:crypto.randomUUID(),amount,date:at.slice(0,10),reference}],events:[...details.events,{at,message:'Payment manually recorded: '+money(amount)}]}};if(await persist(next)){setPayment('');setReference('');}}}><button type="button" className="text-btn" onClick={()=>setPayment(String(amounts.balance))}>Use full balance</button><label>Payment amount<input required type="number" min="0.01" max={amounts.balance} step="0.01" value={payment} onChange={e=>setPayment(e.target.value)}/></label><label>Reference<input maxLength={200} value={reference} onChange={e=>setReference(e.target.value)}/></label><button className="btn primary" disabled={busy}>Record payment</button></form>}<h4>Activity</h4>{details.events.map((e,i)=><p className="muted" key={i}>{e.at.slice(0,10)} · {e.message}</p>)}</>}
  {tab==='Share'&&<><h3>Share {noun}</h3><label>Message preview<textarea readOnly rows={7} value={shareText(share||(demo?'[Demonstration link]':'[Create a secure link below]'))}/></label>{invoice.status==='draft'&&!readOnly&&<><p>Issue the document to save and lock its details for sharing.</p><button className="btn primary" disabled={busy} onClick={issue}>Issue {noun}</button></>}<button className="btn" onClick={()=>window.print()}><Download size={16}/>Print / save as PDF</button><button className="btn" disabled={busy||readOnly} onClick={()=>handoff('email')}><Mail size={16}/>Prepare email</button><button className="btn" disabled={busy||readOnly} onClick={()=>handoff('whatsapp')}><WhatsAppIcon/>Share via WhatsApp</button><button className="btn" disabled={busy||readOnly} onClick={async()=>{const url=share||await makeLink();if(url)try{await navigator.clipboard.writeText(url);setMessage('Link copied.');}catch{setMessage('Copy the link below.');}}}>Copy secure link</button>{share&&<><input aria-label="Document sharing link" readOnly value={share}/><button className="btn" onClick={async()=>{const r=await fetch('/api/invoice-share?workspace='+encodeURIComponent(workspace),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({invoiceId:invoice.id,kind})});if(r.ok){setShare('');setMessage('Sharing links revoked.');}else setMessage('Unable to revoke. Please retry.');}}>Revoke sharing links</button></>}<p className="muted">Email and WhatsApp open for you to review and send. PDF files can be attached in your messaging app. Links expire after 7 days and follow this site’s access restrictions.</p>
@@ -255,13 +305,14 @@ Thank you.`;}
     items:invoice.lines.map((line,index)=>{
      const search=line.description.trim().toLowerCase();
      const options=focusedItem===index&&search.length>0?previousItems.filter(item=>item.description.toLowerCase().includes(search)&&(item.description.toLowerCase()!==search||!line.rate)).slice(0,5):[];
-     return <tr key={index}>
+     return <tr key={index} className="sales-line-row">
       <td><input aria-label={'Item '+(index+1)} autoComplete="off" maxLength={300} value={line.description} placeholder="Item name" onFocus={()=>setFocusedItem(index)} onBlur={event=>{const cell=event.currentTarget.closest('td');if(!cell?.contains(event.relatedTarget))setFocusedItem(null)}} onKeyDown={event=>{if(event.key==='Escape')setFocusedItem(null);if(event.key==='ArrowDown'&&options.length){event.preventDefault();document.getElementById(inputId+'-suggestion-'+index)?.focus()}}} onChange={event=>{setFocusedItem(index);setLine(index,{description:event.target.value})}}/>
-       {options.length>0&&<ul className="sale-item-suggestions" aria-label="Previous items">{options.map((item,optionIndex)=><li key={item.description}><button type="button" id={optionIndex===0?inputId+'-suggestion-'+index:undefined} onClick={()=>{setLine(index,{...item});setFocusedItem(null)}}>{item.description} · {money(item.rate)}</button></li>)}</ul>}
+       {options.length>0&&<ul className="sale-item-suggestions" aria-label="Previous items">{options.map((item,optionIndex)=><li key={item.description}><button type="button" id={optionIndex===0?inputId+'-suggestion-'+index:undefined} onClick={()=>{setLine(index,{...item,groupId:line.groupId});setFocusedItem(null)}}>{item.description} · {money(item.rate)}</button></li>)}</ul>}
        <textarea aria-label={'Item details '+(index+1)} rows={2} maxLength={1800} value={line.detail||''} placeholder="Optional item details" onChange={event=>setLine(index,{detail:event.target.value})}/>
+       {groups.length>0&&<select aria-label={'Group for item '+(index+1)} value={groups.some(group=>group.id===line.groupId)?line.groupId:''} onChange={event=>setLine(index,{groupId:event.target.value||undefined})}><option value="">Ungrouped</option>{groups.map(group=><option key={group.id} value={group.id}>{group.name||'Untitled group'}</option>)}</select>}
        <div className="item-actions">
-        <button type="button" aria-label="Move item up" disabled={!index} onClick={()=>move(index,-1)}><ArrowUp size={15}/></button>
-        <button type="button" aria-label="Move item down" disabled={index===invoice.lines.length-1} onClick={()=>move(index,1)}><ArrowDown size={15}/></button>
+        <button type="button" aria-label="Move item up" disabled={adjacent(index,-1)===undefined} onClick={()=>move(index,-1)}><ArrowUp size={15}/></button>
+        <button type="button" aria-label="Move item down" disabled={adjacent(index,1)===undefined} onClick={()=>move(index,1)}><ArrowDown size={15}/></button>
         <button type="button" aria-label="Duplicate item" disabled={invoice.lines.length>=50} onClick={()=>patch({lines:[...invoice.lines,{...line}]})}><Copy size={15}/></button>
         <button type="button" aria-label="Remove item" disabled={invoice.lines.length===1} onClick={()=>patch({lines:invoice.lines.filter((_,i)=>i!==index)})}><X size={15}/></button>
        </div>
@@ -273,7 +324,16 @@ Thank you.`;}
       <td className="sale-row-total">{money(salesLineAmounts(line).netCents/100)}</td>
      </tr>;
     }),
-    afterItems:<button type="button" className="btn" disabled={invoice.lines.length>=50} onClick={()=>patch({lines:[...invoice.lines,{...cleanLine}]})}><Plus size={16}/>Add item</button>,
+    groupRow:(id,name)=><tr className="sales-group-heading"><th scope="rowgroup" colSpan={5}><div className="sale-group-controls">
+     <input aria-label="Group name" maxLength={120} value={name} placeholder="Group name" onChange={event=>detail({groups:groups.map(group=>group.id===id?{...group,name:event.target.value}:group)})}/>
+     <button type="button" className="btn small" disabled={invoice.lines.length>=50} onClick={()=>addItem(id)}>Add item to group</button>
+     <button type="button" className="icon-button" aria-label="Remove group and keep items" onClick={()=>removeGroup(id)}><X size={15}/></button>
+    </div></th></tr>,
+    afterItems:<div className="button-row sale-item-buttons">
+     <button type="button" className="btn" disabled={invoice.lines.length>=50} onClick={()=>addItem()}><Plus size={16}/>Add item</button>
+     <button type="button" className="btn" disabled={groups.length>=20} onClick={addGroup}><Plus size={16}/>Add group</button>
+     {itemGroup&&<button type="button" className="text-btn" onClick={()=>setItemGroup('')}>Add next item without a group</button>}
+    </div>,
     discount:<label>Document discount %<input type="number" min="0" max="100" step="0.01" value={details.discount||''} placeholder="0" onChange={event=>detail({discount:Number(event.target.value)})}/></label>,
     tax:<label>Tax %<input type="number" min="0" max="100" step="0.01" value={details.taxRate||''} placeholder="0" onChange={event=>detail({taxRate:Number(event.target.value)})}/></label>,
     bank:<label>Banking details<textarea rows={3} maxLength={4000} value={details.bank} onChange={event=>detail({bank:event.target.value})}/></label>,

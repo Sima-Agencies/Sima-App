@@ -98,3 +98,102 @@
 }
 
 .sale-edit-fields{min-width:0;margin:0;padding:0;border:0}
+
+.sales-paper {
+ --sheet-tint:color-mix(in srgb,var(--client-colour) 9%,white);
+ --sheet-rule:color-mix(in srgb,var(--client-colour) 24%,white);
+ font-variant-numeric:tabular-nums;
+}
+.sales-paper :is(h2,h3,h4) {font-family:inherit}
+.sales-paper :is(.sales-header,.paper-parties)>div {min-width:0;overflow-wrap:anywhere}
+.sales-paper .sales-header>div:last-child {text-align:end}
+.sales-paper .sales-header.logo-right>div:last-child {text-align:start}
+.sales-paper .sales-header.logo-center {display:grid;justify-content:center;gap:14px;text-align:center}
+.sales-paper .sales-header.logo-center>div:last-child {text-align:center}
+.sales-paper .logo-center img {display:block;margin:0 auto 8px}
+.sales-paper .sales-header.logo-center .sale-number-field {margin-inline:auto}
+.sales-paper .sales-header.logo-inline>div:first-child {
+ display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-content:start;align-items:center;
+}
+.sales-paper .logo-inline img {grid-column:1;grid-row:1/span 3;max-width:min(112px,24vw);max-height:60px}
+.sales-paper .logo-inline>div:first-child>:not(img) {grid-column:2;margin-block:2px}
+.sales-paper .sales-group-heading th {background:var(--sheet-tint);color:#30263a;text-align:start;font-size:12px;padding:9px 8px}
+.sales-paper .sales-group-total :is(th,td) {background:var(--sheet-tint);color:#30263a;border-bottom:1px solid var(--sheet-rule);padding:7px 8px;font-weight:750}
+.sales-paper .sales-group-total th {text-align:end}
+.sale-group-controls {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.sale-group-controls input {flex:1 1 115px}
+.sale-group-controls button {flex:none}
+.sale-item-buttons {align-items:center;margin-top:10px}
+
+.invoice-executive .sales-header {
+ padding:22px;border-radius:8px;background:#292137;color:#fff;align-items:center;
+}
+.invoice-executive .sales-header>div> :is(h2,p,small,b) {color:#fff}
+.invoice-executive .sales-header img {display:block;background:#fff;padding:5px;border-radius:4px;margin-bottom:4px}
+.invoice-executive .sales-header label {color:#fff}
+.invoice-executive .sales-header.logo-center {justify-items:center}
+.invoice-executive thead th {background:#292137;color:#fff;font-weight:750}
+.invoice-executive .paper-parties>div:first-child {padding-inline-start:12px;border-inline-start:3px solid var(--sheet-rule)}
+
+.invoice-ledger .sales-header {padding-block:10px;border-block:2px solid var(--sheet-rule)}
+.invoice-ledger .sales-header h2 {font-size:20px}
+.invoice-ledger table :is(th,td) {border:1px solid #cfc9d2}
+.invoice-ledger thead th {background:#eeeaf0;color:#231d29}
+.invoice-ledger .sales-line-row td:nth-child(n+2) {text-align:end}
+
+.invoice-studio .sales-header {padding:17px;border-radius:20px;background:var(--sheet-tint)}
+.invoice-studio .paper-parties>div {flex:1;padding:13px;border-radius:14px;background:#f7f3f8}
+.invoice-studio thead th {background:#433354;color:#fff}
+.invoice-studio thead th:first-child {border-radius:9px 0 0}
+.invoice-studio thead th:last-child {border-radius:0 9px 0 0}
+.invoice-studio .sales-line-row td {border-bottom:1px solid var(--sheet-rule)}
+
+.invoice-type-led .sales-header {border-bottom:1px solid var(--sheet-rule);padding-bottom:14px}
+.invoice-type-led .sales-header>div:last-child>b {font-size:clamp(16px,3vw,33px);letter-spacing:-.025em}
+.invoice-type-led .sales-paper-title {font-size:clamp(23px,4vw,38px);letter-spacing:-.045em}
+.invoice-type-led thead th {background:#fff;color:#30263a;border-bottom:2px solid var(--sheet-rule);font-weight:750}
+.invoice-type-led .sales-line-row td {padding-block:13px;border-bottom:1px solid #ece8ee}
+
+.invoice-banded {border-top:13px solid var(--client-colour)}
+.invoice-banded .paper-parties {padding:12px;background:var(--sheet-tint)}
+.invoice-banded thead th {background:#41304f;color:white;text-transform:uppercase;letter-spacing:.045em}
+.invoice-banded .sales-line-row:nth-of-type(even) td {background:var(--sheet-tint)}
+.invoice-banded .invoice-totals .grand {padding-inline:10px;background:var(--sheet-tint)}
+
+.invoice-boxed .paper-parties>div {flex:1;border:1px solid var(--sheet-rule);padding:13px;border-radius:4px}
+.invoice-boxed table {border:1px solid var(--sheet-rule)}
+.invoice-boxed thead th {background:var(--sheet-tint);color:#30263a;border-bottom:1px solid var(--sheet-rule)}
+.invoice-boxed .invoice-totals {padding:10px 13px;border:1px solid var(--sheet-rule);border-radius:4px}
+
+.invoice-compact .sales-header {padding-bottom:9px;border-bottom:2px solid var(--sheet-rule)}
+.invoice-compact .sales-header h2 {font-size:18px}
+.invoice-compact .sales-header p {margin-block:2px}
+.invoice-compact .paper-parties,.invoice-compact .invoice-totals {margin-block:12px}
+.invoice-compact table :is(th,td) {padding-block:5px}
+.invoice-compact thead th {background:#ebe7ed;color:#30263a}
+.invoice-compact .sales-line-row td {border-bottom:1px solid #e9e5ec}
+
+.invoice-contrast .sales-header {padding-bottom:14px;border-bottom:4px solid #211c26}
+.invoice-contrast thead th {background:#211c26;color:white;font-weight:800}
+.invoice-contrast .sales-line-row td {border-bottom:1px solid #827988;color:#211c26}
+.invoice-contrast .paper-parties small {color:#4d4553}
+.invoice-contrast .invoice-totals .grand {background:#211c26;color:white;padding-inline:10px}
+
+.invoice-editorial .sales-header {padding-block:14px;border-block:1px solid #93839a}
+.invoice-editorial .sales-paper-title {font-size:28px;font-weight:400}
+.invoice-editorial thead th {background:#fff;color:#292130;border-bottom:1px solid #93839a;font-variant:small-caps;font-size:13px}
+.invoice-editorial .sales-line-row td {border-bottom:1px solid #e1d9e4;padding-block:13px}
+.invoice-editorial .invoice-totals .grand {border-top:3px double #93839a;font-weight:400}
+
+.invoice-column .sales-header>div:first-child {padding-inline-start:12px;border-inline-start:5px solid var(--client-colour)}
+.invoice-column .paper-parties>div:first-child {flex:2;padding:13px;background:var(--sheet-tint)}
+.invoice-column .paper-parties>div:last-child {flex:1;padding:13px;border-inline-start:1px solid var(--sheet-rule)}
+.invoice-column thead th {background:#463753;color:#fff}
+.invoice-column .sales-line-row td:first-child {background:var(--sheet-tint);border-inline-end:1px solid var(--sheet-rule)}
+.invoice-column .sales-line-row td {border-bottom:1px solid var(--sheet-rule)}
+
+@media print {
+ .sales-paper {print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .sales-paper .sales-group-heading {break-after:avoid}
+ .sales-paper .sales-group-total {break-before:avoid}
+}
