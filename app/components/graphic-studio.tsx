@@ -6,6 +6,7 @@ import {WorkflowDraft} from './workflow-draft';
 import {graphicCategories,graphicFormats,graphicTemplates,suggestGraphicTemplates,type GraphicCategory} from './templates';
 import {bound,elementKinds,finishedStroke,imageCropDefault,layerTransform,localResizeDelta,numberIn as numbered,pointString,resizeEdges,resizedLayer,restoreGraphicLayerFeatures,toLayerPoint,type EditorDocument,type EditorLayer,type ErasedStroke,type LayerStyle,type Point,type ResizeEdge,type Tool} from './graphic-controls';
 import {ArtworkElement,elementContentFor,graphicElementGroups,imageFrame,imageLayer} from './graphic-elements';
+import {GraphicFill,graphicFonts,textureOptions} from './graphic-fills';
 import {createQrDataUrl,removeImageBackground} from './media-tools';
 import {businessDocumentLogo} from '../lib/document-layouts';
 
@@ -15,7 +16,9 @@ const limit=1_200_000;
 const colours=/^#[0-9a-f]{6}$/i;
 const imageData=/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const safeImage=(src:string)=>imageData.test(src)||/^\/assets\/[a-z\d_-]+\.(png|jpe?g|webp)$/i.test(src);
-const fonts={display:'Impact, Arial Black, sans-serif',sans:'DM Sans, Arial, sans-serif',serif:'Georgia, serif'};
+const graphicMasks=['rectangle','circle','arch','angled'] as const;
+const graphicRoles=['background','overlay','texture'] as const;
+const fillColour=(v:unknown)=>typeof v==='string'&&colours.test(v)?v:undefined;
 const colour=(v:unknown,fallback:string)=>typeof v==='string'&&colours.test(v)?v:fallback;
 
 function restore(raw:string):EditorDocument|null{
@@ -23,14 +26,20 @@ function restore(raw:string):EditorDocument|null{
  try{
   const d=JSON.parse(raw) as EditorDocument;
   if(!d||typeof d.title!=='string'||!Array.isArray(d.layers))return null;
-  return {title:d.title.slice(0,120),width:numbered(d.width,320,4096,1080),height:numbered(d.height,320,4096,1350),background:colour(d.background,'#ffffff'),
+  return {title:d.title.slice(0,120),width:numbered(d.width,320,4096,1080),height:numbered(d.height,320,4096,1350),background:colour(d.background,'#ffffff'),transparentBackground:d.transparentBackground===true,
    layers:d.layers.slice(0,40).flatMap((l)=>{
-    if(!l||!['text','rectangle','ellipse','image','path',...elementKinds].includes(l.kind))return [];
+    if(!l||!['text','rectangle','ellipse','image','path','gradient','texture',...elementKinds].includes(l.kind))return [];
     if(l.kind==='image'&&(typeof l.src!=='string'||!safeImage(l.src)))return [];
     return [{id:crypto.randomUUID(),kind:l.kind,label:String(l.label||l.kind).slice(0,80),text:String(l.text||'').slice(0,700),src:imageLayer(l.kind)&&typeof l.src==='string'&&safeImage(l.src)?l.src:'',brandSlot:l.brandSlot==='logo'?'logo':undefined,
      x:numbered(l.x,-100,100,10),y:numbered(l.y,-100,100,10),width:numbered(l.width,.25,100,55),height:numbered(l.height,.25,100,15),
-     color:colour(l.color,'#242127'),fontSize:numbered(l.fontSize,1,35,6),font:Object.hasOwn(fonts,l.font)?l.font:'sans',
-     weight:l.weight===700?700:400,opacity:numbered(l.opacity,0,100,100),...restoreGraphicLayerFeatures(l)}];
+     color:colour(l.color,'#242127'),fontSize:numbered(l.fontSize,1,35,6),font:Object.hasOwn(graphicFonts,l.font)?l.font:'sans',
+     weight:l.weight===700?700:400,opacity:numbered(l.opacity,0,100,100),
+     layerRole:l.layerRole&&graphicRoles.includes(l.layerRole)?l.layerRole:undefined,
+     maskShape:l.maskShape&&graphicMasks.includes(l.maskShape)?l.maskShape:undefined,
+     imageFit:l.imageFit==='contain'||l.imageFit==='cover'?l.imageFit:undefined,secondaryColor:fillColour(l.secondaryColor),
+     gradientDirection:l.gradientDirection==='across'?'across':undefined,
+     gradientStart:numbered(l.gradientStart,0,100,100),gradientEnd:numbered(l.gradientEnd,0,100,100),
+     texture:textureOptions.find(([value])=>value===l.texture)?.[0],...restoreGraphicLayerFeatures(l)}];
    })};
  }catch{return null;}
 }
@@ -56,7 +65,7 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
  const selectionY=controls?(controls.y+controls.height/2)*height/100:0;
  return <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${width} ${height}`} width={width} height={height}
   role="img" aria-label={design.title||'Untitled design'} data-graphic-tool={tool} onPointerDown={onBackground}>
-  <rect width={width} height={height} fill={design.background}/>
+  <rect width={width} height={height} fill={design.transparentBackground?'transparent':design.background}/>
   {design.layers.map((l,index)=>{
    const x=l.x*width/100,y=l.y*height/100,w=l.width*width/100,h=l.height*height/100,f=l.fontSize*width/100;
    const characters=Math.max(3,Math.floor(w/(f*.55))),clipId=`graphic-${instanceId}-${index}`,maskId=`${clipId}-erase`;
@@ -77,18 +86,24 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
      {erasures.map((stroke,i)=><polyline key={i} points={artworkStroke(stroke.points,x,y,w,h)} fill="none" stroke="black" strokeWidth={width*stroke.size/100} strokeLinecap="round" strokeLinejoin="round"/>)}
     </mask></defs>}
     <g opacity={l.opacity/100} mask={erasures.length?`url(#${maskId})`:undefined}>
+     <GraphicFill id={clipId+'-fill'} layer={l} x={x} y={y} w={w} h={h} radius={radius}/>
      {l.kind==='rectangle'&&<rect x={x} y={y} width={w} height={h} rx={radius} fill={l.color}/>}
      {l.kind==='ellipse'&&<ellipse cx={x+w/2} cy={y+h/2} rx={w/2} ry={h/2} fill={l.color}/>}
      <ArtworkElement layer={l} box={{x,y,width:w,height:h}} showPlaceholder={!l.src}/>
      {imageLayer(l.kind)&&safeImage(l.src)&&<>
-      <defs><clipPath id={clipId}><rect x={image.x} y={image.y} width={image.width} height={image.height} rx={radius}/></clipPath></defs>
+      <defs><clipPath id={clipId}>
+       {l.maskShape==='circle'?<ellipse cx={image.x+image.width/2} cy={image.y+image.height/2} rx={image.width/2} ry={image.height/2}/>:
+        l.maskShape==='arch'?<path d={`M${image.x} ${image.y+image.height}V${image.y+image.height*.34}C${image.x} ${image.y-image.height*.1} ${image.x+image.width} ${image.y-image.height*.1} ${image.x+image.width} ${image.y+image.height*.34}V${image.y+image.height}Z`}/>:
+        l.maskShape==='angled'?<polygon points={`${image.x+image.width*.11},${image.y} ${image.x+image.width},${image.y} ${image.x+image.width*.89},${image.y+image.height} ${image.x},${image.y+image.height}`}/>:
+        <rect x={image.x} y={image.y} width={image.width} height={image.height} rx={radius}/>}
+      </clipPath></defs>
       <image href={l.src} x={image.x-image.width*(zoom-1)*crop.x/100} y={image.y-image.height*(zoom-1)*crop.y/100}
-       width={image.width*zoom} height={image.height*zoom} preserveAspectRatio={(l.brandSlot==='logo'||l.label==='Business logo')&&zoom===1?'xMidYMid meet':'xMidYMid slice'} clipPath={`url(#${clipId})`}/>
+       width={image.width*zoom} height={image.height*zoom} preserveAspectRatio={(l.imageFit==='contain'||(!l.imageFit&&(l.brandSlot==='logo'||l.label==='Business logo')))?'xMidYMid meet':'xMidYMid slice'} clipPath={`url(#${clipId})`}/>
      </>}
      {l.kind==='path'&&l.points?.length&&<polyline points={artworkStroke(l.points,x,y,w,h)} fill="none" stroke={l.color} strokeWidth={width*(l.strokeSize||.6)/100} strokeLinecap="round" strokeLinejoin="round"/>}
      {l.kind==='text'&&<>
       <defs><clipPath id={clipId}><rect x={x} y={y} width={w} height={Math.max(h,f*1.15*lines.length)}/></clipPath></defs>
-      <text x={x} y={y+f*.8} fill={l.color} fontFamily={fonts[l.font]} fontWeight={l.weight} fontSize={f} clipPath={`url(#${clipId})`}>
+      <text x={x} y={y+f*.8} fill={l.color} fontFamily={graphicFonts[l.font][1]} fontWeight={l.weight} fontSize={f} clipPath={`url(#${clipId})`}>
        {lines.map((line,i)=><tspan key={i} x={x} dy={i?f*1.12:0}>{line}</tspan>)}
       </text>
      </>}
@@ -241,9 +256,15 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   const layer:EditorLayer={id:crypto.randomUUID(),kind,label:labels[kind as keyof typeof labels]||kind,
    x:12,y:18,width:kind==='text'?76:32,height:kind==='text'?12:26,color:colour(kind==='text'?brand.primary:brand.accent,'#563e73'),
    fontSize:6,text:kind==='text'?'Add your text':'',font:'sans',weight:700,opacity:100,src:'',...more};
-  const next={...current.current,layers:[...current.current.layers,layer]};
+  const layers=[...current.current.layers];
+  if(layer.layerRole){
+   const level={background:0,overlay:1,texture:2};
+   const i=layers.findIndex(item=>!item.layerRole||level[item.layerRole]>level[layer.layerRole!]);
+   layers.splice(i===-1?layers.length:i,0,layer);
+  }else layers.push(layer);
+  const next={...current.current,layers};
   if(JSON.stringify(next).length>limit){setMessage('This design has reached the 1.2 MB workspace limit. Remove a large image before adding more.');return;}
-  changeDesign(next);pickLayer(layer.id);setActiveTab('Layers');setMessage('');
+  changeDesign(next);pickLayer(layer.id);setActiveTab(layer.layerRole?'Background':'Layers');setMessage('');
  };
  function removeSelection(){
   if(!unlocked||readOnly)return;
@@ -268,7 +289,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   try{
    const src=await makeImage(file);
    if(id)patchLayer(id,{src,crop:undefined,erasures:undefined});
-   else{setTool('select');add('image',{label:file.name.slice(0,80),src,width:55,height:50});}
+   else{setTool('select');if(activeTab==='Background')add('image',{label:'Background photo',src,x:0,y:0,width:100,height:100,layerRole:'background'});else add('image',{label:file.name.slice(0,80),src,width:55,height:50});}
   }catch(error){setMessage(error instanceof Error?error.message:'Image upload failed.');}
  }
  async function save(){
@@ -298,7 +319,8 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
  const suggested=suggestGraphicTemplates(query,category||undefined);
  function useTemplate(id:string){
   const template=graphicTemplates.find(t=>t.id===id);
-  if(!template||readOnly)return;
+  if(!template)return;
+  if(readOnly){loadDesign(brandedTemplate(template.design,brandLogo));setSelected('');return;}
   if(design.layers.length&&design.title!==template.design.title&&!window.confirm('Start from this template? This replaces the open design.'))return;
   changeDesign(brandedTemplate(template.design,brandLogo));setSelected('');setMessage('');
  }
@@ -509,7 +531,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
      <label>Design category<select value={category} onChange={event=>setCategory(event.target.value as GraphicCategory|'')}><option value="">All categories</option>{graphicCategories.map(item=><option key={item}>{item}</option>)}</select></label>
      {suggested.length===0&&<p>No templates match this search. Try a shorter search or another category.</p>}
      {!readOnly&&<button type="button" className="btn" onClick={()=>{if(!design.layers.length||window.confirm('Replace the open design with a blank canvas?')){update({layers:[],title:'Untitled design'});setSelected('');}}}>Blank canvas</button>}
-     <div className="graphic-templates">{suggested.map(t=><button type="button" key={t.id} disabled={readOnly} title={t.guidance} onClick={()=>useTemplate(t.id)}><div className="graphic-thumbnail"><Board design={t.design}/></div><b>{t.name}</b><small>{t.format}</small></button>)}</div>
+     <div className="graphic-templates">{suggested.map(t=><button type="button" key={t.id} title={t.guidance} onClick={()=>useTemplate(t.id)}><div className="graphic-thumbnail"><Board design={t.design}/></div><b>{t.name}</b><small>{t.format}</small></button>)}</div>
      <a className="graphic-pinterest" href={browserLink} target="_blank" rel="noreferrer">Explore references on Pinterest ↗</a>
     </>}
     {activeTab==='Text'&&<><h3>Add text</h3>{[['Headline',11,700],['Subheading',6,700],['Body copy',4,400]].map(([label,fontSize,weight])=><button type="button" className="btn" key={label} disabled={readOnly} onClick={()=>add('text',{label:String(label),text:String(label),fontSize:Number(fontSize),weight:weight===700?700:400})}>{label}</button>)}</>}
@@ -553,13 +575,27 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
     </>}
     {activeTab==='Background'&&<>
      <h3>Background</h3>
-     <label>Canvas colour<input type="color" value={design.background} onChange={event=>update({background:event.target.value})} disabled={readOnly}/></label>
-     <div className="graphic-colour-swatches">{Array.from(new Set(['#ffffff','#f1ece3','#241c2d',colour(brand.primary,'#70558e'),colour(brand.accent,'#d6fa28')])).map(value=><button type="button" key={value} title={value} aria-label={'Use background colour '+value} aria-pressed={design.background===value} style={{background:value}} disabled={readOnly} onClick={()=>update({background:value})}/>)}</div>
+     <label className="check-label"><input type="checkbox" checked={Boolean(design.transparentBackground)} disabled={readOnly} onChange={event=>update({transparentBackground:event.target.checked})}/> Transparent canvas base</label>
+
+     <label>Canvas colour<input type="color" value={design.background} onChange={event=>update({background:event.target.value,transparentBackground:false})} disabled={readOnly}/></label>
+     <div className="graphic-colour-swatches">{Array.from(new Set(['#ffffff','#f1ece3','#241c2d',colour(brand.primary,'#70558e'),colour(brand.accent,'#d6fa28')])).map(value=><button type="button" key={value} title={value} aria-label={'Use background colour '+value} aria-pressed={design.background===value} style={{background:value}} disabled={readOnly} onClick={()=>update({background:value,transparentBackground:false})}/>)}</div>
+     <div className="graphic-actions">
+      <button type="button" className="btn" disabled={readOnly} onClick={()=>requestImage()}>Upload full background</button>
+      <button type="button" className="btn" disabled={readOnly} onClick={()=>add('gradient',{label:'Background filter',layerRole:'overlay',x:0,y:0,width:100,height:100,color:'#1c1234',gradientStart:12,gradientEnd:86})}>Add colour filter</button>
+     </div>
+     <label>Use a stock photo<select aria-label="Use a stock photo as background" disabled={readOnly} value="" onChange={event=>{if(event.target.value)add('image',{label:'Background photo',src:'/assets/'+event.target.value,layerRole:'background',x:0,y:0,width:100,height:100});}}>
+      <option value="">Choose a photo</option>{libraryPhotos.map(([name,file])=><option key={file} value={file}>{name}</option>)}
+     </select></label>
+     <label>Add texture<select aria-label="Add background texture" disabled={readOnly} value="" onChange={event=>{const texture=textureOptions.find(([value])=>value===event.target.value);if(texture)add('texture',{label:texture[1],texture:texture[0],layerRole:'texture',x:0,y:0,width:100,height:100,color:'#ffffff',opacity:28});}}>
+      <option value="">Choose a pattern</option>{textureOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}
+     </select></label>
+     {design.layers.some(layer=>layer.layerRole)&&<ol className="graphic-layers">{design.layers.filter(layer=>layer.layerRole).map(layer=><li key={layer.id}><button type="button" aria-pressed={selected===layer.id} onClick={()=>{chooseTool('select');pickLayer(layer.id);}}>{layer.label}</button></li>)}</ol>}
+
     </>}
     {activeTab==='Layers'&&<><h3>Layers</h3>{!design.layers.length&&<p>Add text, shapes or an image to start.</p>}<ol className="graphic-layers">{[...design.layers].reverse().map(l=><li key={l.id}><button type="button" aria-pressed={selected===l.id} onClick={()=>{chooseTool('select');pickLayer(l.id);}}>{l.label}{l.locked?' · locked':''}</button></li>)}</ol>
      {selection&&<fieldset disabled={readOnly||selection.locked} className="graphic-layer-settings">
       <div className="graphic-actions"><button type="button" className="btn" aria-label="Bring forward" onClick={()=>move(1)}><ArrowUp size={15}/></button><button type="button" className="btn" aria-label="Send backward" onClick={()=>move(-1)}><ArrowDown size={15}/></button><button type="button" className="btn" aria-label="Duplicate layer" onClick={duplicateSelection}><Copy size={15}/></button><button type="button" className="btn" onClick={removeSelection}>Delete</button></div>
-      {selection.kind==='text'&&<><label>Text<textarea rows={3} maxLength={700} value={selection.text} onChange={e=>patchLayer(selection.id,{text:e.target.value})}/></label><div className="graphic-layer-grid"><label>Typeface<select value={selection.font} onChange={e=>patchLayer(selection.id,{font:e.target.value as EditorLayer['font']})}><option value="sans">Sans serif</option><option value="serif">Serif</option><option value="display">Display</option></select></label><label>Weight<select value={selection.weight} onChange={e=>patchLayer(selection.id,{weight:e.target.value==='700'?700:400})}><option value={400}>Regular</option><option value={700}>Bold</option></select></label></div></>}
+      {selection.kind==='text'&&<><label>Text<textarea rows={3} maxLength={700} value={selection.text} onChange={e=>patchLayer(selection.id,{text:e.target.value})}/></label><div className="graphic-layer-grid"><label>Typeface<select value={selection.font} onChange={e=>patchLayer(selection.id,{font:e.target.value as EditorLayer['font']})}>{Object.entries(graphicFonts).map(([value,[label]])=><option key={value} value={value}>{label}</option>)}</select></label><label>Weight<select value={selection.weight} onChange={e=>patchLayer(selection.id,{weight:e.target.value==='700'?700:400})}><option value={400}>Regular</option><option value={700}>Bold</option></select></label></div></>}
       <div className="graphic-layer-grid">{numericLayerFields.filter(([field])=>field!=='fontSize'||selection.kind==='text').map(([key,label,min,max])=><label key={key}>{label} (%)<input key={selection.id+key+selection[key]} type="number" min={min} max={max} step="0.1" defaultValue={Math.round(Number(selection[key])*10)/10} onBlur={e=>{if(Number.isFinite(e.target.valueAsNumber))patchLayer(selection.id,{[key]:bound(e.target.valueAsNumber,min,max)});else e.target.value=String(selection[key]);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label>)}</div>
       {['chart','sheet','form'].includes(selection.kind)&&<label>{selection.kind==='chart'?'One label,number per line':selection.kind==='sheet'?'One comma-separated row per line':'One field name per line'}
        <textarea rows={5} maxLength={1000} value={selection.elementContent??elementContentFor[selection.kind as keyof typeof elementContentFor]} onChange={event=>patchLayer(selection.id,{elementContent:event.target.value})}/>
@@ -600,6 +636,15 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
        onBlur={e=>{if(Number.isFinite(e.target.valueAsNumber))patchLayer(selection.id,{fontSize:bound(e.target.valueAsNumber,1,35)});else e.target.value=String(selection.fontSize);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label>}
      {selection&&<label>Rotate (°)<input key={selection.id+':rotate:'+(selection.rotation||0)} type="number" min={-180} max={180} step={1} defaultValue={selection.rotation||0} disabled={!unlocked} onBlur={event=>{if(Number.isFinite(event.target.valueAsNumber))patchLayer(selection.id,{rotation:bound(event.target.valueAsNumber,-180,180)});}} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}}/></label>}
      {selection&&(selection.kind==='rectangle'||selectedImage)&&<label>Corner radius (%)<input key={selection.id+':radius:'+(selection.radius||0)} type="number" min={0} max={50} step={1} defaultValue={selection.radius||0} disabled={!unlocked} onBlur={event=>{if(Number.isFinite(event.target.valueAsNumber))patchLayer(selection.id,{radius:bound(event.target.valueAsNumber,0,50)});}} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}}/></label>}
+     {selection&&selectedImage&&<label>Photo frame<select aria-label="Photo frame shape" disabled={!unlocked} value={selection.maskShape||'rectangle'} onChange={event=>patchLayer(selection.id,{maskShape:event.target.value as EditorLayer['maskShape']})}>{graphicMasks.map(mask=><option key={mask} value={mask}>{mask}</option>)}</select></label>}
+     {selection&&selectedImage&&<label>Image fit<select disabled={!unlocked} value={selection.imageFit||(selection.brandSlot?'contain':'cover')} onChange={event=>patchLayer(selection.id,{imageFit:event.target.value as EditorLayer['imageFit']})}><option value="cover">Fill the frame</option><option value="contain">Show whole image</option></select></label>}
+     {selection?.kind==='gradient'&&<fieldset className="graphic-crop" disabled={!unlocked}>
+      <legend>Colour filter</legend><label>End colour<input type="color" value={selection.secondaryColor||selection.color} onChange={event=>patchLayer(selection.id,{secondaryColor:event.target.value})}/></label>
+      <label>Direction<select value={selection.gradientDirection||'down'} onChange={event=>patchLayer(selection.id,{gradientDirection:event.target.value as EditorLayer['gradientDirection']})}><option value="down">Top to bottom</option><option value="across">Left to right</option></select></label>
+      {(['gradientStart','gradientEnd'] as const).map((key,i)=><label key={key}>{i===0?'Start opacity':'End opacity'}<input type="range" min="0" max="100" value={selection[key]??100} onChange={event=>patchLayer(selection.id,{[key]:Number(event.target.value)})}/></label>)}
+     </fieldset>}
+     {selection?.kind==='texture'&&<label>Texture<select disabled={!unlocked} value={selection.texture||'grain'} onChange={event=>patchLayer(selection.id,{texture:textureOptions.find(([value])=>value===event.target.value)?.[0]})}>{textureOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
+     {selection&&<label>Layer opacity<input type="range" min="0" max="100" value={selection.opacity} disabled={!unlocked} onChange={event=>patchLayer(selection.id,{opacity:Number(event.target.value)})}/></label>}
      {selection?.src&&selectedImage&&<details className="graphic-bg-removal"><summary>Remove background</summary><label>Tolerance<input type="range" min={10} max={70} value={backgroundTolerance} onChange={event=>setBackgroundTolerance(Number(event.target.value))}/></label><button type="button" className="btn" disabled={busy||!unlocked} onClick={()=>void removeBackground()}>Remove background</button><p>Works best with an edge-connected, even background.</p></details>}
      {tool==='pencil'&&<label>Stroke size<input type="range" min=".2" max="4" step=".1" value={brushSize} onChange={e=>setBrushSize(Number(e.target.value))}/></label>}
      {tool==='eraser'&&<label>Eraser size<input type="range" min=".5" max="12" step=".1" value={eraseSize} onChange={e=>setEraseSize(Number(e.target.value))}/></label>}

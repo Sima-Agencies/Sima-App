@@ -67,3 +67,9 @@
 .graphic-element-group .graphic-photo-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .graphic-photo-library .btn{display:grid;min-width:0;justify-items:start;padding:5px;gap:5px;white-space:normal;text-align:start}
 .graphic-photo-library img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:6px}
+.merchant-pay{margin-block:1rem;padding:12px;border:1px solid var(--line);border-radius:10px}
+.merchant-pay summary{cursor:pointer;font-weight:750}
+.merchant-pay summary svg{vertical-align:middle;margin-inline-end:6px}
+.merchant-pay label{display:grid;gap:6px}
+.merchant-pay input{width:100%;min-width:0}
+.merchant-pay img{display:block;margin-block:10px}
