@@ -1,8 +1,14 @@
+import {editorialCollection} from './editorial-templates';
+import type {graphicFonts} from './graphic-fills';
+
 export type GraphicLayer = {
- id:string; kind:'text'|'rectangle'|'ellipse'|'image'; label:string; x:number; y:number; width:number; height:number;
- color:string; text:string; fontSize:number; font:'sans'|'serif'|'display'; weight:400|700; opacity:number; src:string; brandSlot?:'logo';
+ id:string; kind:'text'|'rectangle'|'ellipse'|'image'|'gradient'|'texture'|'triangle'|'hexagon'|'diamond'|'star'|'mockup'|'line'; label:string; x:number; y:number; width:number; height:number;
+ color:string; text:string; fontSize:number; font:keyof typeof graphicFonts; weight:400|700; opacity:number; src:string; brandSlot?:'logo';
+ rotation?:number; radius?:number;
+ layerRole?:'background'|'overlay'|'texture'; maskShape?:'rectangle'|'circle'|'arch'|'angled'; imageFit?:'cover'|'contain';
+ secondaryColor?:string; gradientDirection?:'across'|'down'; gradientStart?:number; gradientEnd?:number; texture?:'grain'|'grid'|'dots'|'contour'|'confetti';
 };
-export type GraphicDocument = {title:string; width:number; height:number; background:string; layers:GraphicLayer[]};
+export type GraphicDocument = {title:string; width:number; height:number; background:string; transparentBackground?:boolean; layers:GraphicLayer[]};
 export const graphicCategories = [
  'Social media','Business cards','Banners','Company profiles','Presentations','Email signatures','Flyers & posters','Logos','Certificates',
 ] as const;
@@ -334,6 +340,7 @@ for (const entry of graphicTemplates){
 
 graphicTemplates.splice(1,0,...editorialTemplates);
 graphicTemplates.push(...logoTemplates);
+graphicTemplates.unshift(...editorialCollection);
 
 export function suggestGraphicTemplates(query:string,category?:GraphicCategory){
  const words=[...new Set(query.toLowerCase().split(/[^a-z0-9]+/).filter(word=>word.length>2))].slice(0,20);
