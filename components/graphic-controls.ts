@@ -3,10 +3,17 @@ import type { GraphicDocument, GraphicLayer } from './templates';
 export type Point = [number, number];
 export type ErasedStroke = { size: number; points: Point[] };
 export type ImageCrop = { zoom: number; x: number; y: number };
+export const elementKinds = ['triangle','star','diamond','hexagon','line','arrow','chart','sheet','form','frame','mockup','desktop'] as const;
+export type ElementKind = typeof elementKinds[number];
 export type EditorLayer = Omit<GraphicLayer, 'kind'> & {
-  kind: GraphicLayer['kind'] | 'path';
+  kind: GraphicLayer['kind'] | 'path' | ElementKind;
   locked?: boolean;
   crop?: ImageCrop;
+  rotation?: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  radius?: number;
+  elementContent?: string;
   points?: Point[];
   strokeSize?: number;
   erasures?: ErasedStroke[];
@@ -14,7 +21,7 @@ export type EditorLayer = Omit<GraphicLayer, 'kind'> & {
 export type EditorDocument = Omit<GraphicDocument, 'layers'> & { layers: EditorLayer[] };
 export type ResizeEdge = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
 export type Tool = 'select' | 'pencil' | 'eraser' | 'eyedropper';
-export type LayerStyle = Pick<EditorLayer, 'color' | 'fontSize' | 'font' | 'weight' | 'opacity' | 'strokeSize'>;
+export type LayerStyle = Pick<EditorLayer, 'color' | 'fontSize' | 'font' | 'weight' | 'opacity' | 'strokeSize' | 'radius'>;
 export const resizeEdges: ResizeEdge[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 export const imageCropDefault: ImageCrop = { zoom: 100, x: 50, y: 50 };
 
@@ -38,6 +45,11 @@ export function restoreGraphicLayerFeatures(layer: EditorLayer) {
   return {
     locked: layer.locked === true || undefined,
     crop,
+    rotation: numberIn(layer.rotation,-180,180,0),
+    flipX: layer.flipX===true||undefined,
+    flipY: layer.flipY===true||undefined,
+    radius: numberIn(layer.radius,0,50,0),
+    elementContent: typeof layer.elementContent==='string'?layer.elementContent.slice(0,1000):undefined,
     points: layer.kind === 'path' ? limits(layer.points, 0, 100) : undefined,
     strokeSize: layer.kind === 'path' ? numberIn(layer.strokeSize, .2, 12, .6) : undefined,
     erasures: Array.isArray(layer.erasures) ? layer.erasures.slice(0, 24).flatMap(stroke => {
@@ -71,4 +83,15 @@ export function finishedStroke(points: Point[], strokeSize: number) {
   const width = Math.max(1, Math.min(100, Math.max(...xs) + strokeSize) - x);
   const height = Math.max(1, Math.min(100, Math.max(...ys) + strokeSize) - y);
   return { x, y, width, height, points: points.map(([px, py]) => [(px - x) * 100 / width, (py - y) * 100 / height] as Point) };
+}
+
+export function layerTransform(rotation:number,flipX:boolean,flipY:boolean,cx:number,cy:number){
+ return rotation || flipX || flipY ? `translate(${cx} ${cy}) rotate(${rotation}) scale(${flipX?-1:1} ${flipY?-1:1}) translate(${-cx} ${-cy})` : undefined;
+}
+
+// Converts a drag in canvas percentage units to the rotated local axes.
+export function localResizeDelta(dx:number,dy:number,rotation:number,width:number,height:number){
+ const angle=-rotation*Math.PI/180;
+ const x=dx*width,y=dy*height;
+ return [(x*Math.cos(angle)-y*Math.sin(angle))/width,(x*Math.sin(angle)+y*Math.cos(angle))/height] as Point;
 }

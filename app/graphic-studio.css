@@ -51,3 +51,19 @@
  .graphic-tools{order:1;grid-column:1/-1}
  .graphic-library{order:2;grid-column:1/-1}
 }
+
+.graphic-element-group h4,.graphic-library h4{
+ display:flex;align-items:center;gap:5px;margin:11px 0 5px;font-size:12px;
+}
+.graphic-element-group{border-bottom:1px solid var(--graphics-edge);padding-bottom:6px;margin-bottom:9px}
+.graphic-element-group>div{display:flex;flex-wrap:wrap;gap:4px}
+.graphic-library audio{width:100%;min-width:0}
+.graphic-colour-swatches{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.graphic-colour-swatches button{width:26px;height:26px;border:1px solid var(--graphics-edge);border-radius:50%;cursor:pointer}
+.graphic-colour-swatches button[aria-pressed=true]{outline:2px solid var(--graphics-accent);outline-offset:2px}
+.graphic-bg-removal{border:1px solid var(--graphics-edge);border-radius:8px;padding:6px;font-size:10px}
+.graphic-bg-removal summary{cursor:pointer}
+.graphic-bg-removal p{line-height:1.35;margin:3px 0}
+.graphic-element-group .graphic-photo-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.graphic-photo-library .btn{display:grid;min-width:0;justify-items:start;padding:5px;gap:5px;white-space:normal;text-align:start}
+.graphic-photo-library img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:6px}
