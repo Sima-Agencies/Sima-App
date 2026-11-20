@@ -5,6 +5,7 @@ export const invoiceDetailsSchema=z.object({
  colour:z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#064b2c'),font:z.enum(['sans','serif']).default('sans'),
  terms:long.default('Payment is due within 14 days. Please use the invoice number as your payment reference.'),bank:long.default(''),footer:short.default('Thank you for your business.'),reference:short.default(''),
  discount:z.number().min(0).max(100).default(0),taxRate:z.number().min(0).max(100).default(0),
+ signature:z.object({name:short,role:short,image:z.string().max(350000).regex(/^(|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/).default('')}).optional(),
  payments:z.array(z.object({id:short,amount:z.number().positive().max(1e12),date:short,reference:short})).max(100).default([]),
  events:z.array(z.object({at:short,message:short})).max(200).default([]),
  reviewUrl:z.union([z.literal(''),z.string().url().max(1000).refine(v=>/^https?:\/\//.test(v))]).default(''),issuedAt:short.default(''),voided:z.boolean().default(false)
@@ -27,13 +28,27 @@ function fraction(value:number){
  return scale>=0?{n:digits,d:BigInt(10)**BigInt(scale)}:{n:digits*BigInt(10)**BigInt(-scale),d:BigInt(1)};
 }
 function multiplyRounded(a:number,b:number,scale:number){const x=fraction(a),y=fraction(b),n=x.n*y.n*BigInt(scale),d=x.d*y.d;return Number((n*BigInt(2)+d)/(d*BigInt(2)));}
-export function invoiceAmounts(lines:{quantity:number,rate:number}[], details?:Partial<InvoiceDetails>){
- const subtotalCents=lines.reduce((n,l)=>n+multiplyRounded(l.quantity,l.rate,100),0);
- const discountCents=multiplyRounded(subtotalCents/100,details?.discount||0,1);
+type SalesLine={quantity:number;rate:number;discountPercent?:number};
+
+export function salesLineAmounts(line:SalesLine){
+ const grossCents=multiplyRounded(line.quantity,line.rate,100);
+ const discountCents=multiplyRounded(grossCents/100,line.discountPercent||0,1);
+ return {grossCents,discountCents,netCents:grossCents-discountCents};
+}
+
+export function invoiceAmounts(lines:SalesLine[], details?:Partial<InvoiceDetails>){
+ let subtotalCents=0,lineDiscountCents=0;
+ for(const line of lines){
+  const amounts=salesLineAmounts(line);
+  subtotalCents+=amounts.grossCents;
+  lineDiscountCents+=amounts.discountCents;
+ }
+ const documentDiscountCents=multiplyRounded((subtotalCents-lineDiscountCents)/100,details?.discount||0,1);
+ const discountCents=lineDiscountCents+documentDiscountCents;
  const taxCents=multiplyRounded((subtotalCents-discountCents)/100,details?.taxRate||0,1);
  const totalCents=subtotalCents-discountCents+taxCents;
  const paidCents=(details?.payments||[]).reduce((n,p)=>n+multiplyRounded(p.amount,1,100),0);
- return {subtotal:subtotalCents/100,discount:discountCents/100,tax:taxCents/100,total:totalCents/100,paid:paidCents/100,balance:Math.max(0,totalCents-paidCents)/100};
+ return {subtotal:subtotalCents/100,discount:discountCents/100,lineDiscount:lineDiscountCents/100,documentDiscount:documentDiscountCents/100,tax:taxCents/100,total:totalCents/100,paid:paidCents/100,balance:Math.max(0,totalCents-paidCents)/100};
 }
 export function invoiceState(invoice:{status:string,dueDate:string,lines:{quantity:number,rate:number}[],details?:InvoiceDetails}){
  if(invoice.details?.voided)return 'void';

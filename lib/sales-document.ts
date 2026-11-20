@@ -20,5 +20,5 @@ export function quoteAsInvoice(quote:Quote):Invoice {
 export function draftSalesCopy(source:Invoice,number:string):Invoice {
   const details=invoiceDetailsSchema.parse(source.details||{colour:source.brand.primary});
   return {...structuredClone(source),id:crypto.randomUUID(),number,jobId:'',quoteId:'',status:'draft',
-    createdAt:new Date().toISOString(),paidAt:'',details:{...details,issuedAt:'',payments:[],events:[],voided:false}};
+    createdAt:new Date().toISOString(),paidAt:'',details:{...details,issuedAt:'',payments:[],events:[],voided:false,signature:undefined}};
 }
