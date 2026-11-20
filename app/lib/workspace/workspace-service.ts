@@ -136,7 +136,7 @@ function assertInvoiceRules(data: Workspace, previous: Workspace) {
     const next = data.invoices.find(invoice => invoice.id === issued.id);
     if (!next) throw new WorkspaceServiceError('invalid', 'issued_invoice_deleted');
     if (next.status === 'draft') throw new WorkspaceServiceError('invalid', 'issued_invoice_draft');
-    const core = (invoice: typeof issued) => JSON.stringify({ number: invoice.number, lines: invoice.lines, brand: invoice.brand, customer: invoice.customerSnapshot, title: invoice.title, due: invoice.dueDate, notes: invoice.notes, design: { ...invoiceDetailsSchema.parse(invoice.details || { colour: invoice.brand.primary }), payments: [], events: [], voided: false } });
+    const core = (invoice: typeof issued) => JSON.stringify({ number: invoice.number, lines: invoice.lines, brand: invoice.brand, customer: invoice.customerSnapshot, customerId: invoice.customerId, due: invoice.dueDate, notes: invoice.notes, design: { ...invoiceDetailsSchema.parse(invoice.details || { colour: invoice.brand.primary }), payments: [], events: [], voided: false } });
     if (core(next) !== core(issued)) throw new WorkspaceServiceError('invalid', 'issued_invoice_locked');
     if (issued.details?.voided && !next.details?.voided) throw new WorkspaceServiceError('invalid', 'voided_invoice_reactivated');
     if (issued.details?.payments.some(payment => !next.details?.payments.some(item => JSON.stringify(item) === JSON.stringify(payment)))) throw new WorkspaceServiceError('invalid', 'payment_removed');

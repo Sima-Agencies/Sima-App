@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {invoiceAmounts,invoiceDetailsSchema,invoiceState} from '../lib/business-suite.ts';
 const lines=[{quantity:20,rate:180},{quantity:10,rate:95},{quantity:1,rate:150}];
 let a=invoiceAmounts(lines,{payments:[{amount:1000}]});
-assert.deepEqual(a,{subtotal:4700,discount:0,tax:0,total:4700,paid:1000,balance:3700});
+assert.deepEqual(a,{subtotal:4700,discount:0,lineDiscount:0,documentDiscount:0,tax:0,total:4700,paid:1000,balance:3700});
 a=invoiceAmounts([{quantity:3,rate:19.99}],{discount:10,taxRate:15,payments:[{amount:20}]});
-assert.deepEqual(a,{subtotal:59.97,discount:6,tax:8.1,total:62.07,paid:20,balance:42.07});
+assert.deepEqual(a,{subtotal:59.97,discount:6,lineDiscount:0,documentDiscount:6,tax:8.1,total:62.07,paid:20,balance:42.07});
 assert.equal(invoiceAmounts([{quantity:3,rate:.1}]).total,.3);
 assert.equal(invoiceAmounts([{quantity:1.5,rate:.67}]).total,1.01,'Half-cent line rounds correctly without floating-point drift');
 assert.equal(invoiceAmounts([{quantity:1,rate:2.675}]).total,2.68);
@@ -14,4 +14,6 @@ assert.equal(invoiceState({status:'sent',lines,dueDate:'2020-01-01'}),'overdue')
 assert.equal(invoiceState({status:'sent',lines,dueDate:'2099-01-01',details:invoiceDetailsSchema.parse({payments:[{id:'p',amount:1000,date:'2026-10-25',reference:''}]})}),'partially paid');
 assert.equal(invoiceState({status:'paid',lines,dueDate:'',details:invoiceDetailsSchema.parse({voided:true})}),'void');
 assert.equal(invoiceDetailsSchema.safeParse({taxRate:101}).success,false);
+assert.deepEqual(invoiceAmounts([{quantity:2,rate:100,discountPercent:25},{quantity:1,rate:50}],{discount:10,taxRate:15}),{subtotal:250,discount:70,lineDiscount:50,documentDiscount:20,tax:27,total:207,paid:0,balance:207});
+assert.equal(invoiceAmounts([{quantity:1,rate:0.57,discountPercent:50}]).total,0.28);
 console.log('PASS: invoice totals, discount/tax rounding, deposits, zero totals, statuses and input bounds.');

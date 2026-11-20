@@ -57,6 +57,8 @@ function validationMessage(code: string) {
     payments_exceed_total: 'Recorded payments cannot exceed the invoice total.',
     invoice_balance_remaining: 'Record the remaining payment before marking this invoice paid.',
     duplicate_invoice_number: 'Use a unique invoice number.',
+    missing_sales_document_details: 'Add the customer, document title, number and item names before issuing.',
+    missing_sales_signer: 'Add the signer name before issuing a document with a signature image.',
     scan_evidence_changed: 'Existing scan evidence cannot be removed or replaced.',
     scan_file_unavailable: 'Each scan must link to a private file in this business workspace.',
     scan_invoice_unavailable: 'A scan references an unavailable invoice.',
