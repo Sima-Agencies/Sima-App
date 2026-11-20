@@ -6,6 +6,8 @@ import "./phone-app.css";
 import "./workspace-focus.css";
 import "./home-shortcuts.css";
 import "./studio.css";
+import "./sales-studio.css";
+import "./graphic-studio.css";
 
 export const metadata: Metadata = {
   title: "Sima Business Hub — Your business needs a home.",

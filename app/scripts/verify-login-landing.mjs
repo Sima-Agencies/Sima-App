@@ -44,6 +44,11 @@ for(const email of [env.SIMA_MASTER_EMAIL,'owner@example.test']){
   assert.match(response.headers.get('Set-Cookie'),/session=test/);
 }
 
-assert.match(readFileSync('components/sign-in.tsx','utf8'),/window\.location\.replace\(BUSINESS_HOME\)/);
+const invoicePath='/invoice/'+'a'.repeat(72);
+assert.equal(destination.salesReturnPath(invoicePath),invoicePath);
+for(const unsafe of ['https://example.test','//example.test','/admin','/invoice/123','/invoice/'+'a'.repeat(72)+'?extra=1']){
+  assert.equal(destination.salesReturnPath(unsafe),'/business');
+}
+assert.match(readFileSync('components/sign-in.tsx','utf8'),/window\.location\.replace\(returnTo\?salesReturnPath\(returnTo\):BUSINESS_HOME\)/);
 assert.doesNotMatch(readFileSync('app/page.tsx','utf8'),/['"]\/admin['"]/);
 console.log('PASS: new accounts, password users, master administrator and successful Google callbacks land on Business Hub Home.');

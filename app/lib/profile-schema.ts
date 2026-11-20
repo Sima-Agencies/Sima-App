@@ -1,9 +1,20 @@
 import { z } from 'zod';
 const text=(n=200)=>z.string().max(n);
 const web=z.union([z.literal(''),z.string().url().max(1000).refine(v=>/^https?:\/\//.test(v))]);
+// Only Google-owned HTTPS links can appear under Google-labelled actions.
+const googleLink=web.refine(value=>{
+ if(!value)return true;
+ const url=new URL(value);
+ const host=url.hostname.toLowerCase();
+ return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&(
+   host==='g.page'||host==='maps.app.goo.gl'||host==='share.google'||
+   host==='google.com'||host==='www.google.com'||host==='maps.google.com'||
+   host==='search.google.com'||host==='business.google.com'
+ );
+}, 'Use a Google Business Profile, Maps or review link.');
 const image=z.union([z.literal(''),z.literal('/assets/luleka-farming.png'),z.string().max(350000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)]);
 export const publicProfileSchema=z.object({
- slug:z.string().min(3).max(70).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/),name:text(120).min(1),tagline:text(200),bio:text(4000),industry:text(120),location:text(200),email:text(160),phone:text(60),website:web,logo:image,cover:image,
+ slug:z.string().min(3).max(70).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/),name:text(120).min(1),tagline:text(200),bio:text(4000),industry:text(120),location:text(200),email:text(160),phone:text(60),website:web,logo:image,cover:image,googleProfileUrl:googleLink.optional(),googleReviewUrl:googleLink.optional(),
  primary:z.string().regex(/^#[a-fA-F0-9]{6}$/),accent:z.string().regex(/^#[a-fA-F0-9]{6}$/),font:z.enum(['sans','serif']),showBrandKit:z.boolean(),showContacts:z.boolean(),demo:z.boolean().default(false),
  services:z.array(z.object({title:text(120),description:text(500)})).max(12),
  work:z.array(z.object({title:text(120),description:text(500),image,url:web})).max(12),
