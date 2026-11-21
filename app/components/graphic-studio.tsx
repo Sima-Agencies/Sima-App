@@ -21,6 +21,19 @@ const graphicRoles=['background','overlay','texture'] as const;
 const fillColour=(v:unknown)=>typeof v==='string'&&colours.test(v)?v:undefined;
 const colour=(v:unknown,fallback:string)=>typeof v==='string'&&colours.test(v)?v:fallback;
 
+function restoreSourceType(value:EditorLayer['sourceType']):EditorLayer['sourceType']{
+ if(!value||typeof value.src!=='string'||!/^\/assets\/saturday-layer-[0-9]{2}\.webp$/.test(value.src)||
+    typeof value.text!=='string'||!Object.hasOwn(graphicFonts,value.font)||!fillColour(value.color))return;
+ return {src:value.src,text:value.text.slice(0,700),font:value.font,fontSize:numbered(value.fontSize,1,35,6),
+  color:value.color,weight:value.weight===700?700:400};
+}
+
+function useSourceType(layer:EditorLayer){
+ const original=layer.sourceType;
+ return original&&layer.text===original.text&&layer.font===original.font&&
+  layer.fontSize===original.fontSize&&layer.color===original.color&&layer.weight===original.weight;
+}
+
 function restore(raw:string):EditorDocument|null{
  if(!raw||raw.length>limit)return null;
  try{
@@ -35,6 +48,8 @@ function restore(raw:string):EditorDocument|null{
      color:colour(l.color,'#242127'),fontSize:numbered(l.fontSize,1,35,6),font:Object.hasOwn(graphicFonts,l.font)?l.font:'sans',
      weight:l.weight===700?700:400,opacity:numbered(l.opacity,0,100,100),
      layerRole:l.layerRole&&graphicRoles.includes(l.layerRole)?l.layerRole:undefined,
+     sourceType:l.kind==='text'?restoreSourceType(l.sourceType):undefined,textSkew:l.textSkew===undefined?undefined:numbered(l.textSkew,-20,20,0),
+     fadeBottom:l.fadeBottom===undefined?undefined:numbered(l.fadeBottom,0,100,65),blendMode:l.blendMode==='overlay'?'overlay':undefined,
      maskShape:l.maskShape&&graphicMasks.includes(l.maskShape)?l.maskShape:undefined,
      imageFit:l.imageFit==='contain'||l.imageFit==='cover'?l.imageFit:undefined,secondaryColor:fillColour(l.secondaryColor),
      gradientDirection:l.gradientDirection==='across'?'across':undefined,
@@ -74,12 +89,14 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
     for(const word of line.split(/\s+/)){if(current&&(current+' '+word).length>characters){wrapped.push(current);current='';}current+=(current?' ':'')+word;}
     return [...wrapped,current];
    }).slice(0,18);
+   const sourceType=l.kind==='text'&&useSourceType(l)?l.sourceType:undefined;
+   const fittedLines=l.sourceType?l.text.split('\n').slice(0,18):lines;
    const crop=l.crop||imageCropDefault;
    const zoom=crop.zoom/100;
    const image=imageFrame(l.kind,{x,y,width:w,height:h});
    const radius=Math.min(w,h)*(l.radius||0)/100;
    const erasures=[...l.erasures||[],...(erase?.id===l.id?[erase.stroke]:[])];
-   return <g key={l.id} transform={layerTransform(l.rotation||0,!!l.flipX,!!l.flipY,x+w/2,y+h/2)} onPointerDown={onPick?event=>onPick(event,l):undefined} style={onPick&&tool==='select'?{cursor:l.locked?'default':'move'}:undefined}>
+   return <g key={l.id} transform={layerTransform(l.rotation||0,!!l.flipX,!!l.flipY,x+w/2,y+h/2)} onPointerDown={onPick?event=>onPick(event,l):undefined} style={{cursor:onPick&&tool==='select'?(l.locked?'default':'move'):undefined,mixBlendMode:l.blendMode}}>
     {onPick&&tool==='select'&&<rect x={x} y={y} width={w} height={h} fill="transparent" data-editor-only="true"/>}
     {erasures.length>0&&<defs><mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
      <rect width={width} height={height} fill="white"/>
@@ -91,6 +108,14 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
      {l.kind==='ellipse'&&<ellipse cx={x+w/2} cy={y+h/2} rx={w/2} ry={h/2} fill={l.color}/>}
      <ArtworkElement layer={l} box={{x,y,width:w,height:h}} showPlaceholder={!l.src}/>
      {imageLayer(l.kind)&&safeImage(l.src)&&<>
+      {l.fadeBottom!==undefined&&l.fadeBottom<100&&<defs>
+       <linearGradient id={clipId+'-fade-gradient'} x1="0%" x2="0%" y1="0%" y2="100%">
+        <stop offset="0%" stopColor="white"/><stop offset={l.fadeBottom+'%'} stopColor="white"/><stop offset="100%" stopColor="black"/>
+       </linearGradient>
+       <mask id={clipId+'-fade'} maskUnits="userSpaceOnUse" x={image.x} y={image.y} width={image.width} height={image.height}>
+        <rect x={image.x} y={image.y} width={image.width} height={image.height} fill={`url(#${clipId}-fade-gradient)`}/>
+       </mask>
+      </defs>}
       <defs><clipPath id={clipId}>
        {l.maskShape==='circle'?<ellipse cx={image.x+image.width/2} cy={image.y+image.height/2} rx={image.width/2} ry={image.height/2}/>:
         l.maskShape==='arch'?<path d={`M${image.x} ${image.y+image.height}V${image.y+image.height*.34}C${image.x} ${image.y-image.height*.1} ${image.x+image.width} ${image.y-image.height*.1} ${image.x+image.width} ${image.y+image.height*.34}V${image.y+image.height}Z`}/>:
@@ -98,13 +123,16 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
         <rect x={image.x} y={image.y} width={image.width} height={image.height} rx={radius}/>}
       </clipPath></defs>
       <image href={l.src} x={image.x-image.width*(zoom-1)*crop.x/100} y={image.y-image.height*(zoom-1)*crop.y/100}
-       width={image.width*zoom} height={image.height*zoom} preserveAspectRatio={(l.imageFit==='contain'||(!l.imageFit&&(l.brandSlot==='logo'||l.label==='Business logo')))?'xMidYMid meet':'xMidYMid slice'} clipPath={`url(#${clipId})`}/>
+       width={image.width*zoom} height={image.height*zoom} preserveAspectRatio={(l.imageFit==='contain'||(!l.imageFit&&(l.brandSlot==='logo'||l.label==='Business logo')))?'xMidYMid meet':'xMidYMid slice'} clipPath={`url(#${clipId})`} mask={l.fadeBottom!==undefined&&l.fadeBottom<100?`url(#${clipId}-fade)`:undefined}/>
      </>}
      {l.kind==='path'&&l.points?.length&&<polyline points={artworkStroke(l.points,x,y,w,h)} fill="none" stroke={l.color} strokeWidth={width*(l.strokeSize||.6)/100} strokeLinecap="round" strokeLinejoin="round"/>}
-     {l.kind==='text'&&<>
-      <defs><clipPath id={clipId}><rect x={x} y={y} width={w} height={Math.max(h,f*1.15*lines.length)}/></clipPath></defs>
-      <text x={x} y={y+f*.8} fill={l.color} fontFamily={graphicFonts[l.font][1]} fontWeight={l.weight} fontSize={f} clipPath={`url(#${clipId})`}>
-       {lines.map((line,i)=><tspan key={i} x={x} dy={i?f*1.12:0}>{line}</tspan>)}
+     {sourceType&&<image href={sourceType.src} x={x} y={y} width={w} height={h} preserveAspectRatio="none"/>}
+     {l.kind==='text'&&!sourceType&&<>
+      <defs><clipPath id={clipId}><rect x={x} y={y} width={w} height={Math.max(h,f*1.15*fittedLines.length)}/></clipPath></defs>
+      <text x={x} y={y+f*.8} fill={l.color} fontFamily={graphicFonts[l.font][1]} fontWeight={l.weight} fontSize={f} clipPath={`url(#${clipId})`}
+       transform={l.textSkew?`translate(${x} ${y}) skewY(${l.textSkew}) translate(${-x} ${-y})`:undefined}>
+       {fittedLines.map((line,i)=><tspan key={i} x={x} dy={i?f*1.12:0}
+        textLength={l.sourceType&&line?w:undefined} lengthAdjust={l.sourceType?'spacingAndGlyphs':undefined}>{line}</tspan>)}
       </text>
      </>}
     </g>
@@ -129,14 +157,29 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
 async function artworkBlob(svg:SVGSVGElement) {
  const clone=svg.cloneNode(true) as SVGSVGElement;
  clone.querySelectorAll('[data-editor-only]').forEach(n=>n.remove());
+ const assets=new Map<string,Promise<string>>();
  for(const image of clone.querySelectorAll('image')){
   const href=image.getAttribute('href')||'';
-  if(href.startsWith('/assets/')){
-   const response=await fetch(href);if(!response.ok)throw Error('One of your images could not be included.');
-   const blob=await response.blob();
-   image.setAttribute('href',await makeImage(new File([blob],'asset',{type:blob.type})));
+  if(href.startsWith('/assets/')&&safeImage(href)&&!assets.has(href)){
+   assets.set(href,(async()=>{
+    const response=await fetch(href);
+    if(!response.ok)throw Error('One of your images could not be included.');
+    const blob=await response.blob();
+    return new Promise<string>((resolve,reject)=>{
+     const reader=new FileReader();
+     reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(Error('Image could not be embedded.'));
+     reader.onerror=()=>reject(Error('Image could not be embedded.'));
+     reader.readAsDataURL(blob);
+    });
+   })());
   }
  }
+ const embeds=await Promise.all([...assets].map(async ([href,pending])=>[href,await pending] as const));
+ const dataUrls=new Map(embeds);
+ clone.querySelectorAll('image').forEach(image=>{
+  const data=dataUrls.get(image.getAttribute('href')||'');
+  if(data)image.setAttribute('href',data);
+ });
  return new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml;charset=utf-8'});
 }
 
@@ -600,6 +643,10 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
       {['chart','sheet','form'].includes(selection.kind)&&<label>{selection.kind==='chart'?'One label,number per line':selection.kind==='sheet'?'One comma-separated row per line':'One field name per line'}
        <textarea rows={5} maxLength={1000} value={selection.elementContent??elementContentFor[selection.kind as keyof typeof elementContentFor]} onChange={event=>patchLayer(selection.id,{elementContent:event.target.value})}/>
       </label>}
+      {selection.kind==='text'&&selection.sourceType&&<><p className="muted">Original Photoshop lettering is preserved until you edit this text or change its style. Edited lettering uses the selected font if installed, or its closest available fallback.</p>
+       <button type="button" className="btn" onClick={()=>{const original=selection.sourceType;if(original)patchLayer(selection.id,{text:original.text,font:original.font,fontSize:original.fontSize,color:original.color,weight:original.weight});}}>Restore original lettering</button></>}
+      {selectedImage&&<label>Blend mode<select value={selection.blendMode||'normal'} onChange={event=>patchLayer(selection.id,{blendMode:event.target.value==='overlay'?'overlay':undefined})}><option value="normal">Normal</option><option value="overlay">Overlay</option></select></label>}
+      {selectedImage&&selection.fadeBottom!==undefined&&<label>Portrait fade starts at {selection.fadeBottom}%<input type="range" min="0" max="100" value={selection.fadeBottom} onChange={event=>patchLayer(selection.id,{fadeBottom:Number(event.target.value)})}/></label>}
       {selection.kind!=='image'&&<label>Colour<input type="color" value={selection.color} onChange={e=>patchLayer(selection.id,{color:e.target.value})}/></label>}
      </fieldset>}
     </>}

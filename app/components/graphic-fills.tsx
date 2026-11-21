@@ -12,6 +12,10 @@ export const graphicFonts = {
  mono:['Monospace','Courier New, monospace'],
  rounded:['Rounded','Trebuchet MS, Arial, sans-serif'],
  classic:['Classic serif','Palatino Linotype, Georgia, serif'],
+ longshot:['LongShot','LongShot, Long Shot, Impact, Arial Narrow, sans-serif'],
+ montserrat:['Montserrat','Montserrat, DM Sans, Arial, sans-serif'],
+ millanova:['Millanova','Millanova, Brush Script MT, Segoe Script, cursive'],
+ hanson:['Hanson Bold','Hanson, HansonBold, Hanson Bold, Arial Black, sans-serif'],
 } as const;
 
 export function GraphicFill({id,layer,x,y,w,h,radius}:{
