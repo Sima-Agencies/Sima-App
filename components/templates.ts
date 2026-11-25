@@ -32,6 +32,30 @@ const photo=(label:string,file:string,x:number,y:number,width:number,height:numb
 const logo=(x:number,y:number,width:number,height:number)=>({ ...photo('Workspace logo','graphic-logo-placeholder.png',x,y,width,height),brandSlot:'logo' as const });
 const o=(label:string,x:number,y:number,width:number,height:number,color:string)=>layer('ellipse',label,x,y,width,height,color);
 export const graphicTemplates:GraphicTemplate[]=[
+
+ template('market-harvest-box','Saturday harvest box','Social media','Instagram portrait','#f9f1d9','farm market produce vegetables retail food promotion preorder photo',
+  'A seasonal retail offer with the price, order deadline and collection point already in place.',[
+    photo('Market produce','graphic-garden.webp',0,0,100,51),r('Order panel',0,48,100,52,'#153b30'),
+    t('Market name','MABONENG GROWERS',7,52,85,3.2,'#d6fa28'),t('Offer','The Saturday\nharvest box',7,63,91,8.4,'#fff9e7','display'),
+    t('Price and contents','R185  ·  6 seasonal picks',7,81,87,4.2,'#d6fa28'),
+    t('Pickup','Order by Friday, 16:00  /  Pick up in Maboneng',7,91,87,3,'#fff9e7','sans',400),
+  ]),
+ template('bread-coffee-opening','Neighbourhood bakery opening','Flyers & posters','Flyer / A5','#fbefdc','bakery food coffee small business shop opening launch flyer food photo',
+  'A welcome flyer with a real opening offer, date and location.',[
+    photo('Bakery photograph','graphic-bakery.webp',0,0,100,56),r('Info panel',0,54,100,46,'#fbefdc'),r('Accent',7,60,12,1,'#a13e28'),
+    t('Business','CORNER LOAF BAKERY',7,63,87,3.2,'#a13e28'),t('Headline','The ovens\nare on.',7,71,86,9,'#532c23','display'),
+    t('Date and offer','Sat 5 Dec  ·  08:00–13:00  ·  First coffee on us',7,87,90,3.4,'#532c23'),
+    t('Location','The Corner Yard  /  Melville, Johannesburg',7,94,88,2.8,'#532c23','sans',400),
+  ]),
+ template('local-studio-services','Creative studio capabilities','Company profiles','Company profile / A4','#f5f3f0','agency portfolio capabilities case study brand identity website photo company profile',
+  'A practical capability sheet with defined services, example scope and a contact line.',[
+    r('Side banner',0,0,28,100,'#39234f'),photo('Studio work','creative-work.jpg',28,0,72,35),
+    t('Studio name','FIELDWORK\nSTUDIO',5,10,20,3.6,'#e4fa65','display'),t('Headline','Brands built\nto go live.',33,40,63,7.5,'#39234f','display'),
+    t('Services','Identity  /  Websites  /  Launch campaigns',33,60,62,3.2,'#39234f'),
+    t('Project example','RECENT WORK\nBrand identity and a four-page website\nfor a local tour operator.',33,71,63,3.2,'#39234f','sans',400),
+    t('Contact','Johannesburg · hello@fieldwork.example',33,91,63,2.8,'#39234f'),
+  ]),
+
  {id:'introduction',category:'Social media',name:'Bold introduction',format:'Instagram portrait',tags:'social instagram people brand bio team introduction',guidance:'A strong type-led opening, graphic accents and a position for your own portrait.',
   design:{title:'Bold introduction',width:1080,height:1350,background:'#f1ece3',layers:[
    o('Portrait backing',53,37,49,48,'#dfbbff'),r('Footer panel',0,85,100,15,'#242127'),r('Title rule',9,26,19,1,'#563e73'),

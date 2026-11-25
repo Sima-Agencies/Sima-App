@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {SalesExamples} from './sales-examples';
 import {ArrowUpRight,Copy,Plus,Share2} from 'lucide-react';
 import {invoiceAmounts} from '../lib/business-suite';
 import {money,type Workspace} from '../lib/workspace';
@@ -28,6 +29,7 @@ export function SalesDocumentList({data,kind,readOnly,onNew,onOpen}:Props) {
       <div><h3>{title}</h3><p>{kind==='receipt'?'Receipts for invoices you have marked paid.':'Find, open and share your saved documents.'}</p></div>
       {!readOnly&&kind!=='receipt'&&<div className="button-row"><button className="btn primary" onClick={()=>onNew()}><Plus size={16}/>New {kind==='quote'?'quotation':'invoice'}</button>{kind==='quote'&&<button className="btn" onClick={()=>onNew(true)}>New pro forma</button>}</div>}
     </header>
+    {kind!=='receipt'&&<SalesExamples quotation={kind==='quote'}/>}
     {documents.length>0&&<div className="sales-register-filters">
       <label>Search <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Number, title or customer"/></label>
       {kind!=='receipt'&&<label>Status <select value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{[...new Set(documents.map(doc=>doc.status))].map(state=><option value={state} key={state}>{state}</option>)}</select></label>}

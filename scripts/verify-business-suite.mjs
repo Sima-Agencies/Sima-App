@@ -16,4 +16,5 @@ assert.equal(invoiceState({status:'paid',lines,dueDate:'',details:invoiceDetails
 assert.equal(invoiceDetailsSchema.safeParse({taxRate:101}).success,false);
 assert.deepEqual(invoiceAmounts([{quantity:2,rate:100,discountPercent:25},{quantity:1,rate:50}],{discount:10,taxRate:15}),{subtotal:250,discount:70,lineDiscount:50,documentDiscount:20,tax:27,total:207,paid:0,balance:207});
 assert.equal(invoiceAmounts([{quantity:1,rate:0.57,discountPercent:50}]).total,0.28);
+assert.equal(invoiceAmounts([{quantity:1,rate:100},{quantity:1,rate:100,taxTreatment:'exempt'},{quantity:1,rate:200,taxTreatment:'zero'}],{discount:10,taxRate:15}).tax,13.5);
 console.log('PASS: invoice totals, discount/tax rounding, deposits, zero totals, statuses and input bounds.');
