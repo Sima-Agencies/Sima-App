@@ -1,19 +1,50 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BriefcaseBusiness, Link2, ScanLine, SearchCheck, Star, Palette } from 'lucide-react';
 import { invoiceAmounts } from '../lib/business-suite';
 import { monthlyCashTrend } from '../lib/business-visuals';
 import { jobReadiness } from '../lib/job-workflow';
+import { defaultTenderKeywords } from '../lib/tenders';
 import { money, type Workspace } from '../lib/workspace';
 import { CustomizableBlock } from './workspace-layout';
 
 const shortcuts = [
   { id: 'jobs', title: 'Job cards', description: 'Quote to handover', icon: BriefcaseBusiness, view: 'jobs', tab: undefined },
-  { id: 'tenders', title: 'Tender Notifier', description: 'Find open opportunities', icon: SearchCheck, view: 'growth', tab: 'Tender Notifier' },
+  { id: 'tenders', title: 'Tenders', description: 'Find open opportunities', icon: SearchCheck, view: 'growth', tab: 'Tenders' },
   { id: 'scan', title: 'Scan documents', description: 'Capture or upload', icon: ScanLine, view: 'finance', tab: 'Scan documents' },
   { id: 'clients', title: 'Client pages', description: 'Share review links', icon: Link2, view: 'projects', tab: 'Sima projects' },
   { id: 'design', title: 'Design templates', description: 'Start from a design', icon: Palette, view: 'create', tab: 'Graphics' },
 ] as const;
+
+type TenderSummary = { open: number; closing: number; checkedAt: string; partial: boolean; unavailable: boolean };
+
+function HomeTenders({ keywords, province, onOpen }: { keywords: string; province: string; onOpen: () => void }) {
+  const [summary, setSummary] = useState<TenderSummary | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const view = window.matchMedia('(max-width: 1100px), (hover: none) and (max-width: 1366px)');
+    let controller: AbortController | undefined;
+    function load() {
+      if (!view.matches || controller) return;
+      controller = new AbortController();
+      const signal = controller.signal;
+      const params = new URLSearchParams({ summary: '1', q: keywords, province });
+      fetch('/api/tenders?' + params, { signal }).then(async response => {
+        if (!response.ok) throw Error('Tender summary unavailable');
+        const value = await response.json() as TenderSummary;
+        if (!signal.aborted) setSummary(value);
+      }).catch(() => { if (!signal.aborted) setFailed(true); });
+    }
+    load();
+    view.addEventListener('change', load);
+    return () => { view.removeEventListener('change', load); controller?.abort(); };
+  }, [keywords, province]);
+  return <button type="button" className="sima-home-tenders panel" onClick={onOpen}>
+    <span className="sima-tender-icon"><SearchCheck size={22}/></span>
+    <span className="sima-tender-copy"><b>Tenders</b><small>{failed ? 'Saved feed unavailable' : summary?.unavailable ? 'Showing the last saved feed' : summary?.partial ? 'Saved feed · partial coverage' : summary ? 'From the saved feed' : 'Checking the saved feed…'}</small></span>
+    {summary?.checkedAt && <span className="sima-tender-stats"><span><b>{summary.open}</b><small>open</small></span><i aria-hidden style={{height: summary.open ? Math.max(12, summary.closing / summary.open * 100) + '%' : '12%'}}/><span><b>{summary.closing}</b><small>due in 7 days</small></span></span>}
+  </button>;
+}
 
 export function HomeDashboard({ data, brandCount, onOpen, onJob }: {
   data: Workspace; brandCount: number;
@@ -70,17 +101,17 @@ export function HomeDashboard({ data, brandCount, onOpen, onJob }: {
         </CustomizableBlock>)}
     </section>
     <div className="sima-home-middle">
-      <CustomizableBlock className="sima-home-pipeline panel" id="home.job-pipeline" title="Where every job stands" view="jobs">
-        {title => <><header><div><small>JOB PIPELINE</small><h3>{title}</h3></div><button className="text-btn" onClick={() => onOpen('jobs')}>All jobs</button></header>
+      <CustomizableBlock className="sima-home-pipeline sima-card-link panel" id="home.job-pipeline" title="Where every job stands" view="jobs">
+        {title => <><header><div><small>JOB PIPELINE</small><h3>{title}</h3></div><button className="text-btn sima-card-destination" onClick={() => onOpen('jobs')}>All jobs</button></header>
           {stages.map(({ label, count }, index) => <div className="sima-pipeline-row" key={label}><span>{label}</span><div><i data-stage={index} style={{ width: (count / stageMax * 100) + '%' }}/></div><b>{count}</b></div>)}
         </>}
       </CustomizableBlock>
-      <CustomizableBlock className="sima-home-chart panel" id="home.cash-flow" title="Income and expenses" view="finance" tab="Overview">
-        {title => <><header><div><small>MONEY IN MOTION</small><h3>{title}</h3></div><button className="text-btn" onClick={() => onOpen('finance', 'Overview')}>Finance</button></header>
+      <CustomizableBlock className="sima-home-chart sima-card-link panel" id="home.cash-flow" title="Income and expenses" view="finance" tab="Overview">
+        {title => <><header><div><small>MONEY IN MOTION</small><h3>{title}</h3></div><button className="text-btn sima-card-destination" onClick={() => onOpen('finance', 'Overview')}>Finance</button></header>
           <div className="sima-chart-key"><span>Receipts</span><span>Expenses</span><small>Last six months · ZAR</small></div>
           <div className="sima-chart-main">
             <div className="sima-chart-scale" aria-hidden>{[1, .75, .5, .25, 0].map(tick => <span key={tick}>{Math.round(tick * top).toLocaleString('en-ZA', { notation: 'compact' })}</span>)}</div>
-            <div className="sima-chart-bars">{months.map((item, index) => <button key={item.key} aria-pressed={index === monthIndex} aria-label={item.label + ': receipts ' + money(item.receipts) + ', expenses ' + money(item.expenses)} onFocus={() => setMonthIndex(index)} onClick={() => setMonthIndex(index)}><i style={{ height: item.receipts / top * 100 + '%' }}/><i style={{ height: item.expenses / top * 100 + '%' }}/><small>{item.label}</small></button>)}</div>
+            <div className="sima-chart-bars">{months.map((item, index) => <button key={item.key} aria-pressed={index === monthIndex} aria-label={item.label + ': receipts ' + money(item.receipts) + ', expenses ' + money(item.expenses)} onFocus={() => setMonthIndex(index)} onClick={() => onOpen('finance', 'Overview')}><i style={{ height: item.receipts / top * 100 + '%' }}/><i style={{ height: item.expenses / top * 100 + '%' }}/><small>{item.label}</small></button>)}</div>
           </div>
           <p className="sima-chart-summary" aria-live="polite">{month.label} <b>{money(month.receipts)}</b> received · <b>{money(month.expenses)}</b> expenses</p>
         </>}
@@ -90,16 +121,17 @@ export function HomeDashboard({ data, brandCount, onOpen, onJob }: {
       <section className="panel sima-home-next"><header><div><small>NEXT STEPS</small><h3>Waiting on someone</h3></div></header>
         {next.length ? next.map(item => <div key={item.name}><span><b>{item.name}</b><small>{item.detail}</small></span><button className="btn" onClick={item.open}>{item.action}</button></div>) : <p>No urgent follow-ups recorded.</p>}
       </section>
-      <section className="panel sima-home-receivables"><header><div><small>GET PAID</small><h3>Receivables</h3></div><button className="text-btn" onClick={() => onOpen('create', 'Invoices')}>Invoices</button></header>
+      <section className="panel sima-home-receivables sima-card-link"><header><div><small>GET PAID</small><h3>Receivables</h3></div><button className="text-btn sima-card-destination" onClick={() => onOpen('create', 'Invoices')}>Invoices</button></header>
         <div className="sima-receivable-body"><div className="sima-receivable-ring" style={{ background: billed ? `conic-gradient(#60477f ${collected}%, #e0a185 0 ${Math.min(100, collected + percentage(totals.open))}%, #251a35 0)` : 'var(--surface-soft)' }}><span><b>{collected}%</b><small>collected</small></span></div>
           <dl>{[['Paid', totals.paid], ['Open', totals.open], ['Overdue', totals.overdue]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{percentage(Number(value))}%</dd></div>)}</dl></div>
       </section>
-      <CustomizableBlock id="home.profile" title="Business profile" view="profile" className="sima-home-profile">
+      <CustomizableBlock id="home.profile" title="Business profile" view="profile" className="sima-home-profile sima-card-link">
         {title => <><div><div className="sima-profile-ring" style={{ background: `conic-gradient(#d3fb20 ${profile}%, #ffffff30 0)` }}><b>{profile}%</b></div><span><h3>{title}</h3><small>{brandCount} of 6 details complete</small></span></div>
-          <button className="btn" onClick={() => onOpen('profile')}>{profile === 100 ? 'Open profile' : 'Finish profile'}</button>
+          <button className="btn sima-card-destination" onClick={() => onOpen('profile')}>{profile === 100 ? 'Open profile' : 'Finish profile'}</button>
         </>}
       </CustomizableBlock>
     </div>
+    <HomeTenders keywords={data.tenderPreferences.keywords || defaultTenderKeywords(data)} province={data.tenderPreferences.province} onOpen={() => onOpen('growth', 'Tenders')}/>
     <section className="panel sima-home-google"><Star size={22}/><div><b>Show your Google reviews to clients</b><small>Connect your Maps or review link in Business profile.</small></div><button className="btn" onClick={() => onOpen('profile')}>Connect Google Business Profile</button></section>
   </div>;
 }

@@ -6,13 +6,13 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
   {label:'Overview',description:'Understand the money coming in and going out.'},
   {label:'Scan documents',description:'Capture a receipt, supplier invoice or payment proof.'},
   {label:'Products & stock',description:'Set up the items you sell and track stock.'},
-  {label:'Point of sale',description:'Record a sale and prepare a receipt.'},
   {label:'Banking',description:'Review imported transactions and match payments.'},
   {label:'Tax filings',description:'Prepare a period, track evidence and record a confirmed SARS filing.'},
   {label:'Expenses & purchases',description:'Keep purchases and other financial records together.'},
   {label:'Analysis & pricing',description:'Review receivables or work out a selling price.'}
  ],
  crm:[
+  {label:'Point of sale',description:'Record a sale and prepare a receipt.'},
   {label:'Pipeline',description:'See customers, leads and the next conversation.'},
   {label:'Enquiries',description:'Capture new interest through a shareable form.'},
   {label:'Sales insights',description:'See which leads and customers are moving.'},
@@ -25,7 +25,7 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
   {label:'Daily records',description:'Keep meetings and operating notes in one place.'}
  ],
  growth:[
-  {label:'Tender Notifier',description:'Find relevant tenders, prepare applications and track closing dates.'},
+  {label:'Tenders',description:'Find relevant tenders, prepare applications and track closing dates.'},
   {label:'Opportunities',description:'Find relevant support and take the first step.'},
   {label:'Market questions',description:'Explore customer questions and content ideas.'},
   {label:'Saved opportunities',description:'Track the applications and leads you are pursuing.'}

@@ -12,10 +12,27 @@ export type SignedDocument=z.infer<typeof signedDocumentSchema>;
 export type MailBrief=z.infer<typeof mailBriefSchema>;
 export type Campaign=z.infer<typeof campaignSchema>;
 
-export function checkoutItems(cart:{productId:string,quantity:number}[],products:Product[],movements:StockMovement[]){
+export type PosCartLine = { productId: string; quantity: number; unitPrice?: number; customName?: string };
+
+export function checkoutItems(cart:PosCartLine[],products:Product[],movements:StockMovement[]){
  if(!cart.length||cart.length>40)throw Error('Add between 1 and 40 items.');
  const seen=new Set<string>();
- return cart.map(row=>{if(seen.has(row.productId))throw Error('An item appears twice in this sale.');seen.add(row.productId);const product=products.find(p=>p.id===row.productId&&p.active);if(!product)throw Error('Choose an active catalogue item.');if(!Number.isFinite(row.quantity)||row.quantity<=0||row.quantity>100000)throw Error('Enter a valid quantity.');const tracked=stockTracked(product,movements);if(tracked&&stockOnHand(product,movements)<row.quantity)throw Error('Not enough stock for '+product.name+'.');return {productId:product.id,name:product.name,sku:product.sku,quantity:row.quantity,unitPrice:product.price,total:Math.round(row.quantity*product.price*100)/100,tracked};});
+ return cart.map(row=>{
+  if(seen.has(row.productId))throw Error('An item appears twice in this sale.');
+  seen.add(row.productId);
+  if(!Number.isFinite(row.quantity)||row.quantity<=0||row.quantity>100000)throw Error('Enter a valid quantity.');
+  const custom=row.customName?.trim();
+  const product=products.find(item=>item.id===row.productId&&item.active);
+  if(!product&&(!custom||custom.length>160||!row.productId.startsWith('manual-')))throw Error('Choose a saved item or enter a name for a one-off sale.');
+  const unitPrice=row.unitPrice??product?.price;
+  if(unitPrice===undefined||!Number.isFinite(unitPrice)||unitPrice<0||unitPrice>1e9)throw Error('Enter a valid price in rand.');
+  const name=product?.name||custom!;
+  const tracked=Boolean(product&&stockTracked(product,movements));
+  if(product&&tracked&&stockOnHand(product,movements)<row.quantity)throw Error('Not enough stock for '+name+'.');
+  const total=Math.round(row.quantity*unitPrice*100)/100;
+  if(total>1e12)throw Error('The line total exceeds the supported amount.');
+  return {productId:row.productId,name,sku:product?.sku||'',quantity:row.quantity,unitPrice,total,tracked};
+ });
 }
 
 export function summariseImportedEmail(raw:string){

@@ -11,3 +11,7 @@ assert.equal(areaFor('growth'),'grow');assert.equal(areaFor('connections'),'busi
 assert.equal(areaFor('create','Invoices'),'manage');assert.equal(areaFor('assets'),'build');
 assert.equal(areaFor('compliance'),'compliance');
 console.log('PASS: six areas retain every legacy view; finance documents, identity, files and integrations have unambiguous homes.');
+
+const {normalizeWorkspaceDestination}=await import('../lib/workspace-navigation.ts');
+assert.deepEqual(normalizeWorkspaceDestination('finance','Point of sale'),{view:'crm',tab:'Point of sale'});
+assert.deepEqual(normalizeWorkspaceDestination('growth','Tender Notifier'),{view:'growth',tab:'Tenders'});

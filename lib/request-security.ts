@@ -1,7 +1,7 @@
 export function isSameOrigin(request:Request) {
   return request.headers.get('origin') === new URL(request.url).origin;
 }
-export async function readBoundedBytes(request:Request,maxBytes:number){
+export async function readBoundedBytes(request:Pick<Request,'headers'|'body'>,maxBytes:number){
  if(Number(request.headers.get('content-length')||0)>maxBytes||!request.body)throw Error('payload_too_large');
  const reader=request.body.getReader(),chunks:Uint8Array[]=[];let size=0;
  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw Error('payload_too_large');}chunks.push(value);}}finally{reader.releaseLock();}

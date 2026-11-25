@@ -42,10 +42,10 @@ export function viewLabel(view:WorkspaceView){return ({home:'Home',manage:'Manag
 // the existing workspace schema remain intact for saved links and records.
 export const coreNavigation=[
  {id:'create',label:'Create',description:'Designs, documents and your brand.',view:'create',items:[{view:'create',tab:'Graphics',label:'Design templates'},{view:'brand',label:'Brand kit & design'},{view:'assets',label:'Files & assets'},{view:'website',label:'Web, domain & SEO'}]},
- {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Scan documents',label:'Scan documents'},{view:'create',tab:'Quotations',label:'Quotations'},{view:'create',tab:'Invoices',label:'Invoices'},{view:'create',tab:'Receipts',label:'Receipts'},{view:'finance',tab:'Products & stock',label:'Products & stock'},{view:'finance',tab:'Point of sale',label:'Point of sale'},{view:'finance',tab:'Banking',label:'Banking'},{view:'finance',tab:'Tax filings',label:'Tax filings'},{view:'performance',label:'Financial performance'}]},
- {id:'sales',label:'Sales',description:'Customers, leads and follow-ups.',view:'crm',items:[{view:'crm',label:'CRM & pipeline'},{view:'crm',tab:'Sales insights',label:'Sales insights'},{view:'crm',tab:'Marketing campaigns',label:'Marketing campaigns'},{view:'create',tab:'Customers',label:'Customer records'},{view:'profile',label:'Shareable business profile'}]},
+ {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Scan documents',label:'Scan documents'},{view:'create',tab:'Quotations',label:'Quotations'},{view:'create',tab:'Invoices',label:'Invoices'},{view:'create',tab:'Receipts',label:'Receipts'},{view:'finance',tab:'Products & stock',label:'Products & stock'},{view:'finance',tab:'Banking',label:'Banking'},{view:'finance',tab:'Tax filings',label:'Tax filings'},{view:'performance',label:'Financial performance'}]},
+ {id:'sales',label:'Sales',description:'Point of sale, customers and follow-ups.',view:'crm',items:[{view:'crm',tab:'Point of sale',label:'Point of sale'},{view:'crm',tab:'Pipeline',label:'CRM & pipeline'},{view:'crm',tab:'Sales insights',label:'Sales insights'},{view:'crm',tab:'Marketing campaigns',label:'Marketing campaigns'},{view:'create',tab:'Customers',label:'Customer records'},{view:'profile',label:'Shareable business profile'}]},
  {id:'operations',label:'Operations',description:'Projects, tasks, people and readiness.',view:'operations',items:[{view:'jobs',label:'Create & manage job cards'},{view:'tasks',label:'My tasks'},{view:'projects',label:'Projects & timeline'},{view:'operations',tab:'Sign documents',label:'Sign documents'},{view:'operations',tab:'Email summaries',label:'Email summaries'},{view:'compliance',label:'Compliance & readiness'},{view:'connections',label:'Integrations'},{view:'automations',label:'Automatic reminders'}]},
- {id:'grow',label:'Grow',description:'Opportunities, partners and support.',view:'growth',items:[{view:'growth',tab:'Opportunities',label:'Opportunities'},{view:'growth',tab:'Tender Notifier',label:'Tender Notifier'},{view:'growth',tab:'Market questions',label:'Market questions'},{view:'advisory',label:'Business advisory'}]},
+ {id:'grow',label:'Grow',description:'Opportunities, partners and support.',view:'growth',items:[{view:'growth',tab:'Opportunities',label:'Opportunities'},{view:'growth',tab:'Tenders',label:'Tenders'},{view:'growth',tab:'Market questions',label:'Market questions'},{view:'advisory',label:'Business advisory'}]},
 ] as const;
 export type CoreArea=typeof coreNavigation[number]['id'];
 export function coreAreaFor(view:WorkspaceView,tab=''):CoreArea|null{
@@ -59,3 +59,10 @@ export function coreAreaFor(view:WorkspaceView,tab=''):CoreArea|null{
  return null;
 }
 
+
+export function normalizeWorkspaceDestination(view:WorkspaceView,tab?:string):{view:WorkspaceView,tab?:string}{
+ if(view==='finance'&&tab==='Point of sale')return {view:'crm',tab};
+ if(view==='finance'&&tab==='Bank review')return {view,tab:'Banking'};
+ if(view==='growth'&&tab==='Tender Notifier')return {view,tab:'Tenders'};
+ return {view,tab};
+}
