@@ -23,7 +23,7 @@ const task=z.object({source:taskSourceSchema.optional(),id,title:text(240),done:
 const job=z.object({id,quoteId:text(100),customerId:text(100),title:text(200),status:z.enum(['planned','in_progress','completed']),tasks:z.array(task).max(50),createdAt:text(40),brief:text(2000).default(''),due:text(40).default(''),deliverables:z.array(z.object({id,title:text(160),url:text(500),approved:z.boolean()})).max(30).default([]),
  linkedTaskIds:z.array(id).max(50).optional(),
  scope:text(2000).optional(),owner:text(100).optional(),teamIds:z.array(id).max(30).optional(),checklist:z.array(z.object({id,title:text(200),done:z.boolean()})).max(50).optional(),documentIds:z.array(id).max(50).optional(),templateId:text(100).optional(),
- reviews:z.array(z.object({fileId:id,decision:z.enum(['approved','changes']),at:text(40),by:text(160),note:text(1000)})).max(100).optional(),
+ reviews:z.array(z.object({fileId:id,fileName:text(160).optional(),managed:z.boolean().optional(),decision:z.enum(['approved','changes']),at:text(40),by:text(160),note:text(1000)})).max(100).optional(),
  deposit:z.object({required:z.boolean(),percent:z.number().min(0).max(100),confirmedAt:text(40),confirmedBy:text(160),method:z.enum(['','payment','manual'])}).optional()});
 const invoice=z.object({details:invoiceDetailsSchema.optional(),id,jobId:text(100),customerId:text(100),quoteId:text(100),number:text(40),title:text(200),lines:z.array(lineSchema).min(1).max(50),notes:text(2000),status:z.enum(['draft','sent','paid']),dueDate:text(40),paidAt:text(40).default(''),createdAt:text(40),customerSnapshot:contact.optional(),brand:brandSchema});
 const design=z.object({id,headline:text(120),body:text(400),cta:text(100),format:z.enum(['social','flyer','card']),createdAt:text(40)});

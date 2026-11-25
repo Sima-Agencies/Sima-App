@@ -85,9 +85,9 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
  </article>;
 }
 
-export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=false,kind='invoice',proforma=false,initialTab='Edit',customerId='',onAccept,onConvert,onReceipt}:{
+export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=false,kind='invoice',proforma=false,initialTab='Edit',customerId='',jobId='',onAccept,onConvert,onReceipt}:{
  data:Workspace;id?:string;onSave:(w:Workspace)=>Promise<boolean>;onClose:()=>void;workspace:string;demo:boolean;
- customerId?:string;readOnly?:boolean;kind?:SalesKind;proforma?:boolean;initialTab?:'Edit'|'Share'|'Duplicate';onAccept?:(id:string)=>void;onConvert?:(id:string)=>void;onReceipt?:(id:string)=>void
+ customerId?:string;jobId?:string;readOnly?:boolean;kind?:SalesKind;proforma?:boolean;initialTab?:'Edit'|'Share'|'Duplicate';onAccept?:(id:string)=>void;onConvert?:(id:string)=>void;onReceipt?:(id:string)=>void
 }){
  const isQuote=kind==='quote', receiptMode=kind==='receipt';
  const [selectedJob,setSelectedJob]=useState('');
@@ -112,7 +112,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
  });
  function newDraft(number:string,selectedCustomer=''):Invoice{
   const customer=data.contacts.find(item=>item.id===selectedCustomer);
-  return {id:crypto.randomUUID(),jobId:'',quoteId:'',customerId:selectedCustomer,customerSnapshot:data.contacts.find(c=>c.id===selectedCustomer),number,title:'',
+  return {id:crypto.randomUUID(),jobId,quoteId:'',customerId:selectedCustomer,customerSnapshot:data.contacts.find(c=>c.id===selectedCustomer),number,title:'',
    lines:[{description:'',quantity:1,rate:0}],notes:customer?.documentNotes||data.salesNotes||'',status:'draft',createdAt:new Date().toISOString(),dueDate:'',paidAt:'',brand:{...data.brand,logo:businessDocumentLogo(data.brand)},
    details:invoiceDetailsSchema.parse({...data.invoiceTemplate,bank:data.businessDetails?.banking||data.invoiceTemplate?.bank||'',
     colour:data.invoiceTemplate?.colour||data.brand.primary,font:data.invoiceTemplate?.font||data.brand.font,reviewUrl:data.publicProfile.publishedUrl||'',
@@ -131,6 +131,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
  const amounts=invoiceAmounts(invoice.lines,details);
  const locked=invoice.status!=='draft'||readOnly||receiptMode;
  const groups=details.groups||[];
+ const jobCustomer=data.jobs.find(item=>item.id===invoice.jobId)?.customerId;
  const currentQuote=data.quotes.find(q=>q.id===invoice.id);
  const titleEditable=!readOnly&&!receiptMode&&!details.voided;
  const documentLabel=isQuote?label.toUpperCase():undefined;
@@ -150,6 +151,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
   setPendingContact(contact);patch({customerId:contact.id,customerSnapshot:contact});setContactMode(null);setMessage('Customer added to this draft. Save to update your records.');
  }
  function selectCustomer(id:string){
+  if(jobCustomer&&id!==jobCustomer){setMessage('This invoice is linked to the job’s customer.');return;}
   const customer=pendingContact?.id===id?pendingContact:data.contacts.find(c=>c.id===id);
   const prior=invoice.customerSnapshot;
   const terms=details.terms===prior?.documentTerms||!details.terms||details.terms===data.invoiceTemplate?.terms
@@ -309,10 +311,10 @@ Thank you.`;}
     dates:<><label>Document date<input type="date" value={(details.issuedAt||invoice.createdAt).slice(0,10)} onChange={event=>detail({issuedAt:event.target.value})}/></label>
      <label>{isQuote?'Valid until':'Due date'}<input type="date" value={invoice.dueDate} onChange={event=>patch({dueDate:event.target.value})}/></label>
      <label>Customer or PO reference<input maxLength={200} value={details.reference} onChange={event=>detail({reference:event.target.value})}/></label></>,
-    customer:<><label>Customer<select value={invoice.customerId} onChange={event=>selectCustomer(event.target.value)}>
+    customer:<><label>Customer<select value={invoice.customerId} disabled={Boolean(jobCustomer)} onChange={event=>selectCustomer(event.target.value)}>
      <option value="">Select customer</option>{data.contacts.filter(c=>c.id!==pendingContact?.id).map(c=><option key={c.id} value={c.id}>{c.company||c.name}</option>)}{pendingContact&&<option value={pendingContact.id}>{pendingContact.company||pendingContact.name}</option>}
     </select></label>{invoice.customerSnapshot&&<CustomerBlock customer={invoice.customerSnapshot}/>}
-    <div className="button-row"><button type="button" className="btn" onClick={()=>startContact('add')}><Plus size={15}/>Add customer</button>{invoice.customerSnapshot&&<button type="button" className="text-btn" onClick={()=>startContact('edit')}>Edit customer</button>}</div>
+    <div className="button-row">{!jobCustomer&&<button type="button" className="btn" onClick={()=>startContact('add')}><Plus size={15}/>Add customer</button>}{invoice.customerSnapshot&&<button type="button" className="text-btn" onClick={()=>startContact('edit')}>Edit customer</button>}</div>
     {contactMode&&<div className="sale-contact-editor">
      <label>Business name<input value={contactDraft.company} maxLength={160} onChange={event=>setContactDraft({...contactDraft,company:event.target.value})}/></label>
      <label>Contact name<input value={contactDraft.name} maxLength={120} onChange={event=>setContactDraft({...contactDraft,name:event.target.value})}/></label>

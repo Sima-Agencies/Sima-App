@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { JobTemplates } from './job-templates';
 import { jobReadiness, recordDepositManually, setDepositRequired, startWork, type Job } from '../lib/job-workflow';
-import type { Workspace } from '../lib/workspace';
+import { money, type Workspace } from '../lib/workspace';
 
 const groups = ['Review', 'Web', 'Print', 'Social', 'Editable originals'];
 const whatsapp = (url: string) => 'https://wa.me/?text=' + encodeURIComponent(url);
@@ -26,6 +26,10 @@ export function JobCardControls({ job, data, workspace, role, name, demo, save, 
   const [busy, setBusy] = useState(false);
   const editable = ['owner', 'editor'].includes(role);
   const readiness = jobReadiness(data, job);
+  const stage = job.status === 'completed' ? 5 : job.tasks.some(task => task.stage === 'review') ? 4 : job.status === 'in_progress' ? 3 : readiness.state === 'awaiting_deposit' ? 2 : 1;
+  const confirmDeposit = () => {
+    if (window.confirm('Record that the required deposit has been received?')) void update(() => recordDepositManually(data, job.id, { name, role }));
+  };
   const endpoint = '?workspace=' + encodeURIComponent(workspace);
   const docs = [
     ...data.quotes.filter(item => item.id === job.quoteId || job.documentIds?.includes(item.id)).map(item => ({ ...item, kind: 'quote' as const })),
@@ -74,11 +78,23 @@ export function JobCardControls({ job, data, workspace, role, name, demo, save, 
     target.searchParams.set('job', job.id);
     return target.href;
   }
-  return <details className="panel job-controls">
+  return <>
+    <ol className="panel project-progress" aria-label="Job progress">{['Quote approved','Job card created','Deposit','Work in progress','Client review','Final handover'].map((label,index)=><li key={label} aria-current={index===stage?'step':undefined}><i>{index<stage&&(index!==0||job.quoteId)?'✓':index+1}</i>{label}</li>)}</ol>
+    {job.status!=='completed'&&<section className="project-next-action">
+      <div><small>NEXT ACTION</small><strong>{readiness.state==='awaiting_deposit'?'Confirm the '+job.deposit?.percent+'% deposit to start work':stage===4?'Review client feedback':stage===3?'Continue delivering this job':'Prepare the work'}</strong>
+      {readiness.state==='awaiting_deposit'&&readiness.due>0&&<small>{money(readiness.due)} needed · {money(readiness.paid)} recorded</small>}</div>
+      {editable&&readiness.state==='awaiting_deposit'?<button className="btn" onClick={confirmDeposit}>Record deposit</button>:editable&&job.status==='planned'&&<button className="btn" onClick={()=>update(()=>startWork(data,job.id))}>Start work</button>}
+    </section>}
+    <div className="project-actions">{!demo&&<button className="btn" onClick={()=>window.open(whatsapp(teamUrl()),'_blank','noopener,noreferrer')}>Share with team</button>}
+     {editable&&!demo&&<button className="btn" onClick={event=>{
+       const details=event.currentTarget.parentElement?.nextElementSibling;
+       if(details instanceof HTMLDetailsElement){details.open=true;const sharing=details.querySelector('details[data-client-sharing]');if(sharing instanceof HTMLDetailsElement){sharing.open=true;sharing.scrollIntoView({block:'nearest'});}}
+     }}>Share with client</button>}</div>
+    <details className="panel job-controls">
     <summary>Job details & sharing {readiness.state === 'awaiting_deposit' && ' · Awaiting deposit'}</summary>
     <div className="project-actions">
       {docs.map(doc => <button className="btn" key={doc.id} onClick={() => onOpen(doc)}>{doc.number}</button>)}
-      {!demo && <button className="btn" onClick={() => window.open(whatsapp(teamUrl()), '_blank', 'noopener,noreferrer')}>Share with team</button>}
+
     </div>
     {job.owner && <p>Owner: {data.members.find(member => member.id === job.owner)?.name || 'Unassigned'}</p>}
     <details><summary>Linked tasks ({links.length})</summary>
@@ -100,7 +116,7 @@ export function JobCardControls({ job, data, workspace, role, name, demo, save, 
       </div>
     </details>}
     {!!job.reviews?.length && <details><summary>Review history ({job.reviews.length})</summary>{job.reviews.map(review => <p key={review.fileId}>{review.by} · {review.decision === 'approved' ? 'Approved' : 'Changes requested'} · {review.at.slice(0, 10)}{review.note ? ' · ' + review.note : ''}</p>)}</details>}
-    {editable && !demo && <details onToggle={async event => {
+    {editable && !demo && <details data-client-sharing onToggle={async event => {
       if (!event.currentTarget.open) return;
       try {
         const response = await fetch('/api/vault' + endpoint);
@@ -126,5 +142,5 @@ export function JobCardControls({ job, data, workspace, role, name, demo, save, 
       </div>
     </details>}
     <p role="status">{message}</p>
-  </details>;
+    </details></>;
 }

@@ -8,6 +8,7 @@ import "./home-shortcuts.css";
 import "./studio.css";
 import "./sales-studio.css";
 import "./graphic-studio.css";
+import "./job-handover.css";
 
 export const metadata: Metadata = {
   title: "Sima Business Hub — Your business needs a home.",

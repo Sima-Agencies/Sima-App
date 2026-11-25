@@ -23,7 +23,7 @@ async function mutate(request: Request, revoke: boolean) {
     const access = admin ? { key: query.get('workspace') || '', demo: false, role: 'owner' } : await resolveWorkspace(request, user);
     if (admin && (!access.key || access.key.includes(':demo:'))) throw Error('Select a live client workspace.');
     if (access.demo || !['owner', 'editor'].includes(access.role)) return Response.json({ error: 'Project sharing requires an editable workspace.' }, { status: 403 });
-    const config = projectShareInput.parse(await readBoundedJson(request, 12000));
+    const config = { ...projectShareInput.parse(await readBoundedJson(request, 12000)), managed: admin };
     const db = getDb();
     const key = projectShareKey(config.jobId);
     const [account] = await db.select().from(hubAccounts).where(eq(hubAccounts.workspaceId, access.key)).limit(1);

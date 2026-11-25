@@ -53,5 +53,40 @@ export function sampleSalesDocuments(): Workspace['invoices'] {
       ],
       details: invoiceDetailsSchema.parse({ template: 'editorial', logoPosition: 'right', typeface: 'serif', colour: '#15594d' }),
     },
+    {
+      id: 'example-catering', jobId: '', quoteId: '', customerId: 'example-customer-4',
+      number: 'SAMPLE-INV-4056', title: 'Workshop catering and venue setup', status: 'sent',
+      dueDate: '2026-12-04', paidAt: '', createdAt: '2026-11-23T09:00:00Z',
+      brand: { ...brand, business: 'Maroela Kitchen & Events', primary: '#80432e', accent: '#f7ca87', email: 'bookings@maroela.example' },
+      customerSnapshot: { id: 'example-customer-4', company: 'Northbank Skills Centre', name: 'Lebogang Molefe', email: 'events@northbank.example', phone: '', address: 'Centurion, Gauteng' },
+      notes: 'Illustrative invoice for a two-day session. No payment is requested.',
+      lines: [
+        { description: 'Lunch and refreshments', detail: 'Twenty-four delegates per day. Includes vegetarian options.', quantity: 48, rate: 185, unit: 'guest' },
+        { description: 'Buffet setup and service', detail: 'Crockery, table linen and two servers.', quantity: 2, rate: 1150, unit: 'day' },
+        { description: 'Delivery and collection', quantity: 1, rate: 650, unit: 'trip' },
+      ],
+      details: invoiceDetailsSchema.parse({
+        template: 'classic', colour: '#80432e', logoPosition: 'left', taxRate: 15, issuedAt: '2026-11-23',
+        reference: 'PO-NORTH-062', terms: 'Final guest count fixed three working days before the event.',
+      }),
+    },
+    {
+      id: 'example-installation', jobId: '', quoteId: '', customerId: 'example-customer-5',
+      number: 'SAMPLE-INV-5064', title: 'Backup power installation', status: 'sent',
+      dueDate: '2026-12-09', paidAt: '', createdAt: '2026-11-24T10:00:00Z',
+      brand: { ...brand, business: 'Cobalt Electrical Services', primary: '#224466', accent: '#e7b547', email: 'accounts@cobalt.example' },
+      customerSnapshot: { id: 'example-customer-5', name: 'Asanda Hlatshwayo', company: 'Mabaso Printworks', email: 'accounts@mabaso.example', phone: '', address: 'Randburg, Johannesburg' },
+      notes: 'Illustrative invoice. The deposit and amounts are examples.',
+      lines: [
+        { description: '5 kW inverter and battery', detail: 'Inverter, lithium battery and mounting hardware.', quantity: 1, rate: 28900, unit: 'kit', groupId: 'equipment' },
+        { description: 'Install and commission', detail: 'Load test, changeover demonstration and handover.', quantity: 6, rate: 650, unit: 'hour', groupId: 'labour' },
+      ],
+      details: invoiceDetailsSchema.parse({
+        template: 'ledger', colour: '#224466', logoPosition: 'inline', typeface: 'mono',
+        groups: [{ id: 'equipment', name: 'Equipment' }, { id: 'labour', name: 'Labour' }],
+        issuedAt: '2026-11-24', reference: 'COB-JOB-2608', terms: 'Balance due 15 days after commissioning.',
+        payments: [{ id: 'sample-installation-deposit', amount: 10000, date: '2026-11-24', reference: 'Illustrative deposit' }],
+      }),
+    },
   ];
 }

@@ -149,3 +149,19 @@ export function startWork(data: Workspace, jobId: string): Workspace {
   if (jobReadiness(data, job).state === 'awaiting_deposit') throw Error('Awaiting deposit. Confirm the deposit before starting work.');
   return { ...data, jobs: data.jobs.map(j => j.id === jobId ? { ...j, status: j.status === 'completed' ? j.status : 'in_progress' as const } : j) };
 }
+
+export function duplicateJob(job: Job, uid: () => string = () => crypto.randomUUID(), at = new Date().toISOString()): Job {
+  const taskIds = new Map(job.tasks.map(task => [task.id, uid()]));
+  return {
+    id: uid(), title: (job.title.slice(0, 193) + ' (copy)'), quoteId: '', customerId: job.customerId,
+    createdAt: at, status: 'planned', brief: job.brief, scope: job.scope, owner: job.owner, teamIds: job.teamIds,
+    due: '', deliverables: [], templateId: job.templateId,
+    checklist: job.checklist?.map(item => ({ ...item, id: uid(), done: false })),
+    tasks: job.tasks.map(task => ({
+      id: taskIds.get(task.id)!, title: task.title, assignee: task.assignee, priority: task.priority,
+      start: '', due: '', done: false, stage: 'todo',
+      parentTaskId: task.parentTaskId ? taskIds.get(task.parentTaskId) : undefined,
+      dependsOnTaskIds: task.dependsOnTaskIds?.flatMap(id => taskIds.get(id) || []),
+    })),
+  };
+}

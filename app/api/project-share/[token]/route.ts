@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { getChatGPTUser } from '../../../chatgpt-auth';
-import { canReviewProject, projectDecision, readProjectShare } from '../../../../lib/project-share';
+import { canReviewProject, deliveredProjectFiles, projectDecision, readProjectShare } from '../../../../lib/project-share';
 import { isSameOrigin, readBoundedJson } from '../../../../lib/request-security';
 import { workspaceRepository } from '../../../../lib/workspace/workspace-repository';
 import { makeZip } from '../../../../lib/zip';
@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: Context) {
   if (!share || !env.BUCKET) return new Response('File unavailable.', { status: 404, headers });
   const query = new URL(request.url).searchParams;
   if (query.get('kit') === '1') {
-    const final = share.files.filter(file => file.group !== 'Review');
+    const final = deliveredProjectFiles(share.files, share.job);
     if (!final.length || final.reduce((sum, file) => sum + file.size, 0) > 20000000) {
       return new Response('Download the available files individually.', { status: 422, headers });
     }
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: Context) {
       if (!file) return Response.json({ error: 'This version is unavailable for review.' }, { status: 404 });
       if (share.job.reviews?.some(review => review.fileId === file.id)) return Response.json({ ok: true });
       const at = new Date().toISOString();
-      const review = { ...decision, at, by: user.email.slice(0, 160) };
+      const review = { ...decision, fileName: file.name, managed: share.config.managed === true || share.data.clientProjects.some(project => project.id === share.job.id), at, by: user.email.slice(0, 160) };
       const versionTaskId = 'project-revision-' + file.id;
       if (decision.decision === 'changes') {
         if (share.job.tasks.length >= 50) return Response.json({ error: 'The project team needs to make space for another task.' }, { status: 409 });

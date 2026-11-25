@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {emptyWorkspace,workspaceSchema} from '../lib/workspace.ts';
-import {acceptQuote,documentSent,convertProformaToInvoice,findJobForDocument,jobReadiness,setDepositRequired,recordDepositManually,startWork} from '../lib/job-workflow.ts';
+import {acceptQuote,documentSent,convertProformaToInvoice,findJobForDocument,jobReadiness,setDepositRequired,recordDepositManually,startWork,duplicateJob} from '../lib/job-workflow.ts';
 let n=0;const uid=()=>'id'+(++n);
 const brand={...emptyWorkspace().brand,business:'SIMA Digital Agencies'};
 const lines=[{description:'Brand Identity Package',quantity:1,rate:10000}];
@@ -49,4 +49,20 @@ assert.equal(findJobForDocument(amb,{kind:'proforma',id:'p2'}).state,'ambiguous'
 let ask=documentSent(amb,{kind:'proforma',id:'p2'},{uid});assert.equal(ask.outcome,'choose');assert.equal(ask.candidates.length,2);
 assert.equal(documentSent(amb,{kind:'proforma',id:'p2'},{chosenJobId:'other'}).jobId,'other');
 assert.equal(documentSent(amb,{kind:'proforma',id:'p2'},{forceNew:true,uid}).data.jobs.length,3);
+const original = structuredClone(s.data.jobs[0]);
+original.tasks[1].parentTaskId = original.tasks[0].id;
+original.tasks[1].dependsOnTaskIds = [original.tasks[0].id, 'unrelated-task'];
+original.tasks[0].done = true;
+original.tasks[0].stage = 'done';
+original.checklist = [{ id: 'approval', title: 'Review final files', done: true }];
+const copied = workspaceSchema.parse({ ...emptyWorkspace(), jobs: [duplicateJob(original, uid)] }).jobs[0];
+assert.notEqual(copied.id, original.id);
+assert.equal(copied.customerId, original.customerId);
+assert.equal(copied.quoteId, '');
+assert.equal(copied.deposit, undefined);
+assert.equal(copied.tasks[0].stage, 'todo');
+assert.equal(copied.tasks[1].parentTaskId, copied.tasks[0].id);
+assert.deepEqual(copied.tasks[1].dependsOnTaskIds, [copied.tasks[0].id]);
+assert.equal(copied.checklist[0].done, false);
+assert.equal(original.tasks[0].done, true);
 console.log('job workflow checks passed');

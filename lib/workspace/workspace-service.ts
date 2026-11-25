@@ -100,7 +100,12 @@ export const workspaceService = {
         }
       }
       for (const invoice of data.invoices) {
-        if (invoice.status !== 'sent' || previous.invoices.some(item => item.id === invoice.id && item.status !== 'draft')) continue;
+        const prior = previous.invoices.find(item => item.id === invoice.id);
+        if (invoice.jobId && (prior?.jobId !== invoice.jobId || prior?.customerId !== invoice.customerId)) {
+          const job = data.jobs.find(item => item.id === invoice.jobId);
+          if (!job || (job.customerId && invoice.customerId !== job.customerId)) throw Error('Use the customer associated with the linked job.');
+        }
+        if (invoice.status !== 'sent' || (prior && prior.status !== 'draft')) continue;
         const ref = { kind: 'invoice' as const, id: invoice.id };
         if (data.quotes.some(item => item.id === invoice.quoteId && item.documentType !== 'proforma') && findJobForDocument(data, ref).state === 'none') continue;
         const result = documentSent(data, ref);

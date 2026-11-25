@@ -14,6 +14,7 @@ export const projectShareInput = z.object({
   files: z.array(z.object({ id: z.string().min(1).max(100), group: z.enum(projectGroups) })).max(30),
   email: z.union([z.literal(''), z.string().email().max(160)]),
   note: z.string().max(1000),
+  managed: z.boolean().optional(),
   documents: z.array(z.string().regex(/^[a-f0-9-]{72}$/)).max(10).default([]),
 });
 export const projectDecision = z.object({
@@ -52,4 +53,12 @@ export async function readProjectShare(token: string) {
 
 export function canReviewProject(config: { email: string }, user: { email: string; emailVerified?: boolean } | null) {
   return !!(config.email && user?.emailVerified === true && user.email.toLowerCase() === config.email.toLowerCase());
+}
+
+export function deliveredProjectFiles<T extends { id: string; group: string; category: string }>(files: T[], job: Workspace['jobs'][number]) {
+  return files.flatMap(file => {
+    if (file.group !== 'Review') return [file];
+    if (!job.reviews?.some(review => review.fileId === file.id && review.decision === 'approved')) return [];
+    return [{ ...file, group: ['Web', 'Print', 'Social', 'Editable originals'].includes(file.category) ? file.category : 'Approved' }];
+  });
 }
