@@ -110,3 +110,6 @@ html[data-theme='dark'] .focused-workspace .finance-overview .section-heading h2
 @media(max-width:760px){.sale-studio .b44-studio-footer{padding:8px 11px}.sale-studio .b44-studio-footer>span{font-size:10px}.sale-studio .b44-studio-footer .btn{padding:7px 9px;font-size:9px}}
 /* Full-screen document workflows must sit above the floating mobile app controls. */
 @media screen{.studio-backdrop,.document-backdrop{z-index:150}}
+html[data-theme='dark'] .table-scroll th{background:#352a40;color:#e2d8e9;border-color:#51415e}
+html[data-theme='dark'] .table-scroll td{color:#d5c9de;border-color:#473950}
+html[data-theme='dark'] .table-scroll td>b,html[data-theme='dark'] .table-scroll td>strong{color:#f7f2f9}
