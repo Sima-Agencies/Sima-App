@@ -108,3 +108,5 @@ html[data-theme='dark'] .focused-workspace .finance-overview .section-heading h2
 .sale-studio .b44-studio-footer>div{display:flex;gap:7px}
 .sale-studio .b44-studio-footer .btn{min-height:33px;padding:7px 12px;font-size:10px}
 @media(max-width:760px){.sale-studio .b44-studio-footer{padding:8px 11px}.sale-studio .b44-studio-footer>span{font-size:10px}.sale-studio .b44-studio-footer .btn{padding:7px 9px;font-size:9px}}
+/* Full-screen document workflows must sit above the floating mobile app controls. */
+@media screen{.studio-backdrop,.document-backdrop{z-index:150}}
