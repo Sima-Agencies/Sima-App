@@ -24,7 +24,7 @@
 .b44-home{display:grid;gap:17px;min-width:0}
 .b44-home :is(h2,h3,h4,p){margin-block:0}
 .b44-home button{cursor:pointer}
-.b44-home-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:-63px;position:relative;z-index:2;min-height:48px}
+.b44-home-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;position:relative;z-index:2;min-height:40px}
 .b44-home-actions .btn{min-height:35px;padding:7px 12px;font-size:11px}
 .b44-home .panel{border:1px solid var(--line);background:var(--surface,#fff);box-shadow:0 7px 18px #2819340b}
 .b44-shortcuts{padding:16px 18px}

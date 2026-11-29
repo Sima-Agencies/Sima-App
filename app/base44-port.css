@@ -76,7 +76,7 @@
 @media(max-width:430px){.sima-home-focus{flex-direction:column;align-items:flex-start}.sima-home-focus>div{max-width:100%}.notifier-step-heading{flex-direction:column}.notifier-state{align-self:flex-start}}
 .focused-workspace .content:has(>.b44-area-intro)>.page-heading{display:none}
 .b44-area-intro{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:170px;border-radius:20px;background:#513b68;color:#fff;margin-bottom:15px}
-.b44-area-photo{position:absolute;z-index:-1;inset:0 0 0 38%;background-position:center right;background-size:cover;background-repeat:no-repeat}
+.b44-area-photo{position:absolute;z-index:0;inset:0 0 0 38%;background-position:center right;background-size:cover;background-repeat:no-repeat}
 .b44-area-copy{position:relative;z-index:1;padding:20px 24px;max-width:69%}
 .b44-area-copy .eyebrow{display:flex;align-items:center;gap:6px;color:#d6fa28;font-size:9px;letter-spacing:.13em}
 .b44-area-copy h1{font:750 clamp(21px,2.25vw,30px)/1.16 Manrope,'DM Sans',sans-serif;letter-spacing:-.035em;margin:7px 0;color:#fff}
@@ -113,3 +113,4 @@ html[data-theme='dark'] .focused-workspace .finance-overview .section-heading h2
 html[data-theme='dark'] .table-scroll th{background:#352a40;color:#e2d8e9;border-color:#51415e}
 html[data-theme='dark'] .table-scroll td{color:#d5c9de;border-color:#473950}
 html[data-theme='dark'] .table-scroll td>b,html[data-theme='dark'] .table-scroll td>strong{color:#f7f2f9}
+@media(min-width:901px) and (max-width:1350px){.focused-workspace .topbar .top-right>.btn.small:last-child{display:none}}
