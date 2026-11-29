@@ -114,3 +114,55 @@ html[data-theme='dark'] .table-scroll th{background:#352a40;color:#e2d8e9;border
 html[data-theme='dark'] .table-scroll td{color:#d5c9de;border-color:#473950}
 html[data-theme='dark'] .table-scroll td>b,html[data-theme='dark'] .table-scroll td>strong{color:#f7f2f9}
 @media(min-width:901px) and (max-width:1350px){.focused-workspace .topbar .top-right>.btn.small:last-child{display:none}}
+/* Keep the first useful control within reach on smaller screens. */
+@media(max-width:760px){
+ .b44-area-intro{min-height:132px;margin-bottom:11px}
+ .b44-area-copy{padding:14px 17px;max-width:88%}
+ .b44-area-copy .eyebrow{font-size:11px}
+ .b44-area-copy h1{font-size:21px;margin:4px 0}
+ .b44-area-copy p{font-size:12px;line-height:1.4}
+ .b44-area-actions{margin-top:9px}
+ .b44-area-actions .btn{min-height:36px;padding:7px 11px;font-size:12px}
+ .b44-area-actions .btn.ghost{display:none}
+ .focused-workspace .b44-guided.guided-sections{padding:11px 13px 8px;margin-bottom:12px}
+ .b44-guided .guided-purpose h2{font-size:18px;margin-bottom:0}
+ .b44-guided .guided-purpose p{display:none}
+ .b44-guided-steps{margin-top:8px;padding-top:8px}
+ .b44-guided-steps button{min-height:34px;padding:6px 10px 6px 6px;font-size:11px}
+}
+@media(max-width:430px){
+ .b44-area-intro{min-height:140px}
+ .b44-area-copy{max-width:100%;padding:13px 15px}
+ .b44-area-copy h1{font-size:20px}
+}
+.sales-leads-hub{display:grid;gap:14px}
+.sales-leads-heading{padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+.sales-leads-heading h2{font:750 24px/1.2 Manrope,'DM Sans',sans-serif;letter-spacing:-.03em;color:var(--heading,var(--ink));margin:5px 0}
+.sales-leads-heading p{color:var(--muted);font-size:13px;margin:0}
+.sales-leads-hub>.view-tabs{margin-bottom:0}
+.sales-leads-hub>.view-tabs button{display:inline-flex;align-items:center;gap:7px}
+.lead-tab-count{display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:99px;background:#d6fa28;color:#293514;font-size:11px;font-weight:800}
+.sales-leads-hub .notifier-intro{display:none}
+.notifier-contact{display:flex;flex-wrap:wrap;gap:7px 13px;margin:0 0 12px;font-size:12px;color:var(--muted)}
+.notifier-contact a{display:inline-flex;align-items:center;gap:5px;overflow-wrap:anywhere;color:var(--brand-link,#70558e)}
+.notifier-contact span{font-style:italic}
+@media(max-width:760px){.sales-leads-heading{padding:15px}.sales-leads-heading h2{font-size:21px}.sales-leads-hub{gap:10px}}
+.cash-radar{padding:18px 20px;display:grid;gap:14px}
+.cash-radar header{display:flex;justify-content:space-between;gap:18px;align-items:end}
+.cash-radar header h3{font:750 17px/1.25 Manrope,'DM Sans',sans-serif;letter-spacing:-.025em;color:var(--heading,var(--ink));margin:4px 0 0}
+.cash-radar header p{max-width:45ch;color:var(--muted);font-size:12px;margin:0}
+.cash-radar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cash-radar-grid button{display:flex;text-align:left;align-items:flex-start;gap:9px;min-width:0;border:1px solid var(--line);border-radius:13px;background:var(--surface-soft,#faf8fc);color:var(--brand-link,#70558e);padding:12px;cursor:pointer}
+.cash-radar-grid button:hover{border-color:#a989bd;transform:translateY(-1px)}
+.cash-radar-grid button>span{flex:1;min-width:0}
+.cash-radar-grid button b{display:block;color:var(--heading,var(--ink));font:750 17px/1.2 Manrope,'DM Sans',sans-serif}
+.cash-radar-grid button small{display:block;color:var(--muted);font-size:11px;line-height:1.35;margin-top:5px}
+.cash-radar-grid button>svg:last-child{flex:none;color:var(--muted)}
+.cash-radar-followup{display:flex;flex-wrap:wrap;gap:8px 18px;border-top:1px solid var(--line);padding-top:11px;font-size:12px;color:var(--muted)}
+.cash-radar-followup b{color:var(--heading,var(--ink))}
+.cash-radar.compact{margin:0;padding:14px 16px;gap:10px}
+.cash-radar.compact .cash-radar-grid button{background:transparent;border:0;border-left:2px solid #d6fa28;border-radius:0;padding:3px 7px}
+.cash-radar.compact .cash-radar-grid button>svg:first-child{display:none}
+.cash-radar.compact .cash-radar-grid button b{font-size:15px}
+@media(max-width:900px){.cash-radar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.cash-radar{padding:14px}.cash-radar header{display:block}.cash-radar-grid{gap:7px}.cash-radar-grid button{padding:8px;gap:5px}.cash-radar-grid button b{font-size:14px}.cash-radar-grid button small{font-size:10px}.cash-radar-grid button>svg:first-child{display:none}.cash-radar.compact .cash-radar-grid button b{font-size:14px}}

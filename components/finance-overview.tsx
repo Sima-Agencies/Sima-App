@@ -4,6 +4,7 @@ import {WorkspaceMetrics} from './workspace-metrics';
 import type {Workspace} from '../lib/workspace';
 import {money} from '../lib/workspace';
 import {BusinessTrendChart} from './business-trend-chart';
+import {CashFlowRadar} from './cash-flow-radar';
 import {financialSummary,priceFromMargin} from '../lib/connected-work';
 import {
  ReceiptText,
@@ -14,6 +15,7 @@ import {
  CheckCircle2,
  Calendar,
  FileText,
+ ScanLine,
  ArrowUpRight
 } from 'lucide-react';
 
@@ -95,18 +97,22 @@ export function FinanceOverview({data,onOpen,onNewInvoice,mode='overview'}:{data
       <Plus size={16}/> Create invoice
      </button>
      <button className="btn" onClick={()=>onOpen?.('create','Quotations')} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}>
-      <FileText size={15}/> Create quotation
+      <FileText size={15}/> Quotations
      </button>
+     <button className="btn" onClick={()=>onOpen?.('create','Invoices')}><FileText size={15}/> Invoices</button>
+     <button className="btn" onClick={()=>onOpen?.('finance','Scan documents')}><ScanLine size={15}/> Documents</button>
+     <button className="btn" onClick={()=>onOpen?.('finance','Expenses & purchases')}><ArrowDownRight size={15}/> Expenses</button>
 
     </div>
    </div>
 
    <WorkspaceMetrics label="Financial summary" items={[
-    {label:'Recorded receipts',value:money(totals.paid),description:'Customer payments recorded',icon:ReceiptText,tone:'lilac',onClick:()=>onOpen?.('create','Receipts')},
+    {label:'Recorded receipts',value:money(totals.paid),description:'Customer payments recorded',icon:ReceiptText,tone:'lilac',onClick:()=>onOpen?.('create','Invoices')},
     {label:'Outstanding invoices',value:money(totals.outstanding),description:'Remaining on issued invoices',icon:FileText,tone:'peach',onClick:()=>onOpen?.('create','Invoices')},
     {label:'Recorded expenses',value:money(totals.expenses),description:'Business expenses entered',icon:ArrowDownRight,tone:'blue',onClick:()=>onOpen?.('finance','Expenses & purchases')},
     {label:'Net cash movement',value:money(totals.net),description:'Recorded receipts less expenses',icon:TrendingUp,tone:'sage'}
    ]}/>
+   <CashFlowRadar data={data} onOpen={(view,tab)=>onOpen?.(view,tab)}/>
 
    {/* Financial Visual Chart */}
    <section className="panel chart-panel finance-trend-card" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'1px solid #e2dceb'}}>

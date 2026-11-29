@@ -13,10 +13,9 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
  ],
  crm:[
   {label:'Point of sale',description:'Record a sale and prepare a receipt.'},
-  {label:'Pipeline',description:'See customers, leads and the next conversation.'},
-  {label:'Leads Notifier',description:'Find and review potential customers from public listings.'},
+  {label:'Leads',description:'Review your pipeline, find potential customers and prepare a proposal.'},
+  {label:'Customers',description:'Find every customer saved from sales, quotations and invoices.'},
   {label:'Enquiries',description:'Capture new interest through a shareable form.'},
-  {label:'Sales insights',description:'See which leads and customers are moving.'},
   {label:'Marketing campaigns',description:'Prepare a message and plan the follow-up.'}
  ],
  operations:[
@@ -28,7 +27,6 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
  growth:[
   {label:'Tenders',description:'Find relevant tenders, prepare applications and track closing dates.'},
   {label:'Opportunities',description:'Find relevant support and take the first step.'},
-  {label:'Market questions',description:'Explore customer questions and content ideas.'},
   {label:'Saved opportunities',description:'Track the applications and leads you are pursuing.'}
  ],
  compliance:[

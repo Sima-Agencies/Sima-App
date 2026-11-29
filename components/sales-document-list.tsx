@@ -12,7 +12,7 @@ type Props = {
   kind:SalesKind;
   readOnly:boolean;
   onNew:(proforma?:boolean)=>void;
-  onOpen:(id:string, mode?:'Share'|'Duplicate')=>void;
+  onOpen:(id:string, mode?:'Share'|'Duplicate'|'Payments')=>void;
 };
 
 export function SalesDocumentList({data,kind,readOnly,onNew,onOpen}:Props) {
@@ -24,6 +24,13 @@ export function SalesDocumentList({data,kind,readOnly,onNew,onOpen}:Props) {
   const rows=documents.filter(doc=>(!status||doc.status===status)&&
     [doc.number,doc.title,customer(doc)?.name,customer(doc)?.company].some(value=>value?.toLowerCase().includes(search)))
     .sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  const paymentStatus=(doc:typeof documents[number])=>{
+    if(doc.details?.voided)return 'void';
+    if(doc.status==='paid')return 'paid';
+    const amounts=invoiceAmounts(doc.lines,doc.details);
+    if(kind==='invoice'&&amounts.paid>0&&amounts.balance>0)return 'part paid';
+    return doc.status==='sent'?'issued':doc.status;
+  };
   return <section className="panel sales-register">
     <header className="section-heading">
       <div><h3>{title}</h3><p>{kind==='receipt'?'Receipts for invoices you have marked paid.':'Find, open and share your saved documents.'}</p></div>
@@ -41,8 +48,8 @@ export function SalesDocumentList({data,kind,readOnly,onNew,onOpen}:Props) {
         <td><button className="text-btn" onClick={()=>onOpen(doc.id)}>{doc.number} <ArrowUpRight size={13}/></button><small>{'documentType' in doc&&doc.documentType==='proforma'?'Pro forma · ':''}{doc.title} · {doc.createdAt.slice(0,10)}</small></td>
         <td>{customer(doc)?.company||customer(doc)?.name||'—'}</td>
         <td>{money(invoiceAmounts(doc.lines,doc.details).total)}</td>
-        <td><span className="badge">{doc.details?.voided?'void':doc.status==='sent'?'issued':doc.status}</span></td>
-        <td><div className="sales-row-actions"><button className="btn small" onClick={()=>onOpen(doc.id,'Share')}><Share2 size={14}/>{doc.status==='draft'?'Share':'Share / resend'}</button>{!readOnly&&kind!=='receipt'&&<button className="btn small" onClick={()=>onOpen(doc.id,'Duplicate')}><Copy size={14}/>Duplicate</button>}</div></td>
+        <td><span className="badge">{paymentStatus(doc)}</span></td>
+        <td><div className="sales-row-actions"><button className="btn small" onClick={()=>onOpen(doc.id,'Share')}><Share2 size={14}/>{doc.status==='draft'?'Share':'Share / resend'}</button>{kind==='invoice'&&invoiceAmounts(doc.lines,doc.details).paid>0&&<button className="btn small" onClick={()=>onOpen(doc.id,'Payments')}>Payment & receipt</button>}{!readOnly&&kind!=='receipt'&&<button className="btn small" onClick={()=>onOpen(doc.id,'Duplicate')}><Copy size={14}/>Duplicate</button>}</div></td>
       </tr>)}</tbody>
     </table></div>:<p className="sales-register-empty">{documents.length?'No documents match your filters.':kind==='receipt'?'Record an invoice payment in full to create a receipt.':'Your saved documents will appear here.'}</p>}
   </section>;
