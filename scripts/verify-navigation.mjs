@@ -15,3 +15,6 @@ console.log('PASS: six areas retain every legacy view; finance documents, identi
 const {normalizeWorkspaceDestination}=await import('../lib/workspace-navigation.ts');
 assert.deepEqual(normalizeWorkspaceDestination('finance','Point of sale'),{view:'crm',tab:'Point of sale'});
 assert.deepEqual(normalizeWorkspaceDestination('growth','Tender Notifier'),{view:'growth',tab:'Tenders'});
+assert.deepEqual(normalizeWorkspaceDestination('create','Invoices'),{view:'finance',tab:'Invoices'});
+assert.deepEqual(normalizeWorkspaceDestination('create','Quotations'),{view:'finance',tab:'Quotations'});
+assert.deepEqual(normalizeWorkspaceDestination('create','Receipts'),{view:'finance',tab:'Invoices'});

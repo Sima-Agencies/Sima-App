@@ -37,7 +37,7 @@ export function viewLabel(view:WorkspaceView){return ({home:'Home',manage:'Manag
 // the existing workspace schema remain intact for saved links and records.
 export const coreNavigation=[
  {id:'create',label:'Create',description:'Designs, documents and your brand.',view:'create',items:[{view:'create',tab:'Graphics',label:'Design templates'},{view:'brand',label:'Brand kit & design'},{view:'assets',label:'Files & assets'},{view:'website',label:'Web, domain & SEO'}]},
- {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'create',tab:'Invoices',label:'Invoices'},{view:'create',tab:'Quotations',label:'Quotations'},{view:'finance',tab:'Scan documents',label:'Documents'},{view:'finance',tab:'Expenses & purchases',label:'Expenses'},{view:'finance',tab:'Products & stock',label:'Products & stock'},{view:'finance',tab:'Banking',label:'Banking'},{view:'finance',tab:'Tax filings',label:'Tax filings'}]},
+ {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Invoices',label:'Invoices'},{view:'finance',tab:'Quotations',label:'Quotations'},{view:'finance',tab:'Scan documents',label:'Documents'},{view:'finance',tab:'Expenses & purchases',label:'Expenses'},{view:'finance',tab:'Products & stock',label:'Products & stock'},{view:'finance',tab:'Banking',label:'Banking'},{view:'finance',tab:'Tax filings',label:'Tax filings'}]},
  {id:'sales',label:'Sales',description:'Point of sale, leads, customers and follow-ups.',view:'crm',items:[{view:'crm',tab:'Point of sale',label:'Point of sale'},{view:'crm',tab:'Leads',label:'Leads'},{view:'crm',tab:'Customers',label:'Customers'},{view:'crm',tab:'Marketing campaigns',label:'Marketing campaigns'}]},
  {id:'operations',label:'Work',description:'Job cards, tasks and timelines.',view:'jobs',items:[{view:'jobs',label:'Job cards'},{view:'operations',tab:'Team & HR',label:'Team & HR'},{view:'operations',tab:'Sign documents',label:'Sign documents'},{view:'operations',tab:'Email summaries',label:'Email summaries'},{view:'operations',tab:'Daily records',label:'Daily records'}]},
  {id:'grow',label:'Tenders',description:'Tenders, opportunities, partners and support.',view:'growth',items:[{view:'growth',tab:'Tenders',label:'Tender feed'},{view:'growth',tab:'Opportunities',label:'Support organisations'},{view:'growth',tab:'Saved opportunities',label:'Saved opportunities'}]},
@@ -61,7 +61,7 @@ export function normalizeWorkspaceDestination(view:WorkspaceView,tab?:string):{v
  if(view==='performance')return {view:'finance',tab:'Overview'};
  if(view==='automations')return {view:'notifications'};
  if(view==='connections')return {view:'profile'};
- if(view==='create'&&tab==='Receipts')return {view:'create',tab:'Invoices'};
+ if(view==='create'&&['Invoices','Quotations','Receipts'].includes(tab||''))return {view:'finance',tab:tab==='Receipts'?'Invoices':tab};
  if(view==='create'&&tab==='Customers')return {view:'crm',tab:'Customers'};
  if(view==='crm'&&['Pipeline','Leads Notifier','Sales insights'].includes(tab||''))return {view:'crm',tab:'Leads'};
  if(view==='growth'&&tab==='Market questions')return {view,tab:'Opportunities'};

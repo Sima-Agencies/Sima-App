@@ -10,7 +10,8 @@ export function mergeLeadMatches(settings:LeadNotifier,prospects:Prospect[],chec
  const fresh=prospects.filter(item=>!seen.has(item.id)).map(item=>({...item,foundAt:checkedAt}));
  for(const item of prospects)seen.add(item.id);
  for(const item of fresh)unread.add(item.id);
- const matches=[...fresh,...settings.matches.filter(item=>!fresh.some(next=>next.id===item.id))].slice(0,60);
+ const latest=new Map(prospects.map(item=>[item.id,item]));
+ const matches=[...fresh,...settings.matches.filter(item=>!fresh.some(next=>next.id===item.id)).map(item=>({...item,...latest.get(item.id),foundAt:item.foundAt}))].slice(0,60);
  const kept=new Set(matches.map(item=>item.id));
  return {...settings,lastCheck:checkedAt,seenIds:[...seen].slice(-400),unreadIds:[...unread].filter(id=>kept.has(id)),matches,newCount:fresh.length};
 }
