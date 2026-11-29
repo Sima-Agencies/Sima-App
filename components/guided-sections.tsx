@@ -14,6 +14,7 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
  crm:[
   {label:'Point of sale',description:'Record a sale and prepare a receipt.'},
   {label:'Pipeline',description:'See customers, leads and the next conversation.'},
+  {label:'Leads Notifier',description:'Find and review potential customers from public listings.'},
   {label:'Enquiries',description:'Capture new interest through a shareable form.'},
   {label:'Sales insights',description:'See which leads and customers are moving.'},
   {label:'Marketing campaigns',description:'Prepare a message and plan the follow-up.'}
@@ -45,5 +46,8 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
 export function GuidedSections({area,selected,onSelect}:{area:string,selected:string,onSelect:(tab:string)=>void}){
  const steps=guidedSections[area];if(!steps)return null;
  const current=Math.max(0,steps.findIndex(x=>x.label===selected));const step=steps[current];
- return <section className="guided-sections compact-guided" aria-label={area+' steps'}><div className="guided-purpose"><h2>{step.label}</h2><p>{step.description}</p></div><div className="guided-controls"><button type="button" className="icon-button" aria-label="Previous section" disabled={current===0} onClick={()=>onSelect(steps[current-1].label)}><ArrowLeft size={18}/></button><label><span>{current+1} / {steps.length}</span><select aria-label="Choose a task" value={selected||steps[0].label} onChange={e=>onSelect(e.target.value)}>{steps.map(item=><option key={item.label}>{item.label}</option>)}</select></label><button type="button" className="btn small" disabled={current===steps.length-1} onClick={()=>onSelect(steps[current+1].label)}>Next<ArrowRight size={16}/></button></div></section>;
+ return <section className="guided-sections compact-guided b44-guided" aria-label={area+' activities'}>
+  <div className="b44-guided-main"><div className="guided-purpose"><span className="eyebrow">{area==='growth'?'TENDERS':area==='operations'?'WORK':area.toUpperCase()} · {current+1} OF {steps.length}</span><h2>{step.label}</h2><p>{step.description}</p></div><div className="guided-controls"><button type="button" className="icon-button" aria-label="Previous activity" disabled={current===0} onClick={()=>onSelect(steps[current-1].label)}><ArrowLeft size={18}/></button><button type="button" className="btn small" disabled={current===steps.length-1} onClick={()=>onSelect(steps[current+1].label)}>Next<ArrowRight size={16}/></button></div></div>
+  <div className="b44-guided-steps" role="tablist" aria-label="Choose an activity">{steps.map((item,index)=><button type="button" role="tab" aria-selected={index===current} className={index===current?'active':''} key={item.label} onClick={()=>onSelect(item.label)}><span>{index+1}</span>{item.label}</button>)}</div>
+ </section>;
 }

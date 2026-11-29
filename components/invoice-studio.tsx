@@ -214,7 +214,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
   if(contactMode){setMessage('Choose Use customer or Cancel before saving.');return;}
   if(!await persist())return;
   if(action==='draft'){onClose();return;}
-  if(action==='continue'){setTab('Share');return;}
+  if(action==='continue'){setTab('Design');return;}
   setInvoice(newDraft(nextSalesNumber([...records,invoice],prefix)));
   setFocusedItem(null);setItemGroup('');setShare('');setTab('Edit');setMessage('Saved. Your next draft is ready.');
  }
@@ -270,9 +270,11 @@ Thank you.`;}
   patch({details:{...details,groups:groups.filter(group=>group.id!==id)},lines:invoice.lines.map(line=>line.groupId===id?{...line,groupId:undefined}:line)});
   if(itemGroup===id)setItemGroup('');
  }
+ const stepTabs=receiptMode?['Edit','Share']:isQuote?['Edit','Design','Terms','Share']:['Edit','Design','Terms','Share','Payments'];
+ const stepIndex=Math.max(0,stepTabs.indexOf(tab));
  return <div className="studio-backdrop sale-studio" role="dialog" aria-modal="true" aria-label={label+' studio'}>
  <header className="studio-toolbar"><div><small>SALES DOCUMENTS</small><h2>{label} <span className="badge">{isQuote?currentQuote?.status||invoice.status:invoiceState(invoice)}</span></h2></div>
- <nav className="studio-tabs" aria-label="Document actions">{(receiptMode?['Edit','Share']:isQuote?['Edit','Design','Terms','Share']:['Edit','Design','Terms','Payments','Share']).map(t=><button key={t} aria-pressed={tab===t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{receiptMode&&t==='Edit'?'Receipt':t}</button>)}</nav>
+ <nav className="studio-tabs b44-studio-steps" aria-label="Document steps">{stepTabs.map((t,index)=><button key={t} aria-pressed={tab===t} className={tab===t?'active':''} onClick={()=>setTab(t)}><span>{index+1}</span>{t==='Edit'?'Details':t==='Design'?'Choose design':t==='Share'?'Review & send':t}</button>)}</nav>
  <div className="studio-actions"><button className="btn" onClick={()=>window.print()}><Download size={16}/>Print / PDF</button><button className="icon-button" aria-label="Close document" onClick={onClose}><X/></button></div></header>
  {message&&<p role="status" className="suite-notice sale-notice">{message}</p>}
  <div className={'studio-layout '+(tab==='Edit'?'sale-edit-layout':'sale-settings-layout')}>
@@ -396,5 +398,5 @@ Thank you.`;}
   </div>}
   <div className="sale-print-preview print-target"><InvoicePaper invoice={invoice} profileUrl={data.publicProfile.publishedUrl} documentLabel={documentLabel}/></div>
  </div>:<div className="studio-preview print-target"><InvoicePaper invoice={invoice} profileUrl={data.publicProfile.publishedUrl} receipt={receiptMode} documentLabel={documentLabel}/></div>}
- </div></div>;
+ </div><footer className="b44-studio-footer"><span>Step {stepIndex+1} of {stepTabs.length} · {stepTabs[stepIndex]==='Edit'?'Details':stepTabs[stepIndex]}</span><div><button className="btn" type="button" disabled={stepIndex===0||busy} onClick={()=>setTab(stepTabs[stepIndex-1])}>Back</button><button className="btn lime" type="button" disabled={stepIndex===stepTabs.length-1||busy} onClick={async()=>{if(!locked&&['Edit','Design','Terms'].includes(tab)&&!await persist())return;setTab(stepTabs[stepIndex+1]);}}>Save & next</button></div></footer></div>;
 }

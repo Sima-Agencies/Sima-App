@@ -17,7 +17,7 @@ import {
  ArrowUpRight
 } from 'lucide-react';
 
-export function FinanceOverview({data,onOpen,mode='overview'}:{data:Workspace,mode?:'overview'|'pricing',onOpen?:(view:string,tab?:string)=>void}){
+export function FinanceOverview({data,onOpen,onNewInvoice,mode='overview'}:{data:Workspace,mode?:'overview'|'pricing',onOpen?:(view:string,tab?:string)=>void,onNewInvoice?:()=>void}){
  const totals=financialSummary(data);
  const [cost,setCost]=useState(0);
  const [margin,setMargin]=useState(30);
@@ -85,13 +85,13 @@ export function FinanceOverview({data,onOpen,mode='overview'}:{data:Workspace,mo
  return (
   <div className="finance-overview" style={{display:'flex',flexDirection:'column',gap:'20px'}}>
    {/* Action Bar */}
-   <div className="section-heading" style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
+   <div className="section-heading finance-title" style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
     <div>
      <span className="eyebrow" style={{color:'#746791'}}>FINANCIAL CONTROL & CASH FLOW</span>
      <h2 style={{margin:'2px 0',fontSize:'24px',color:'#30283b'}}>Your Money, In Focus</h2>
     </div>
     <div style={{display:'flex',gap:'10px',flexWrap:'wrap'}}>
-     <button className="btn primary" onClick={()=>onOpen?.('create','Invoices')} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}>
+     <button className="btn lime" onClick={()=>onNewInvoice?onNewInvoice():onOpen?.('create','Invoices')} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}>
       <Plus size={16}/> Create invoice
      </button>
      <button className="btn" onClick={()=>onOpen?.('create','Quotations')} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}>
@@ -109,7 +109,7 @@ export function FinanceOverview({data,onOpen,mode='overview'}:{data:Workspace,mo
    ]}/>
 
    {/* Financial Visual Chart */}
-   <section className="panel chart-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'1px solid #e2dceb'}}>
+   <section className="panel chart-panel finance-trend-card" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'1px solid #e2dceb'}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'16px'}}>
      <div>
       <span className="eyebrow" style={{color:'#746791'}}>CASH TIMELINE</span>
