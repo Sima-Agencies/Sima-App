@@ -1,10 +1,22 @@
 import {getChatGPTUser} from '../../chatgpt-auth';
 import {isSameOrigin} from '../../../lib/request-security';
 import {readTenderFeed,refreshTenderFeed} from '../../../lib/tender-feed-service';
+import {isOpenTender,matchTender} from '../../../lib/tenders';
 import {resolveWorkspace} from '../../../lib/workspace-access';
 export const dynamic='force-dynamic';
-export async function GET(){
- try{return Response.json(await readTenderFeed()||{notices:[],checkedAt:'',scanned:0,partial:false,windowFrom:''},{headers:{'Cache-Control':'public, max-age=60'}});}
+export async function GET(request:Request){
+ try{
+  const feed=await readTenderFeed();
+  const params=new URL(request.url).searchParams;
+  const headers={'Cache-Control':'public, max-age=60'};
+  if(params.get('summary')==='1'){
+   const now=Date.now();
+   const open=feed.notices.filter(notice=>isOpenTender(notice,now)&&matchTender(notice,(params.get('q')||'').slice(0,600),(params.get('province')||'').slice(0,100)).matches);
+   const closing=open.filter(notice=>Date.parse(notice.closesAt)<=now+7*86400000).length;
+   return Response.json({open:open.length,closing,checkedAt:feed.checkedAt,partial:feed.partial,unavailable:Boolean(feed.error)},{headers});
+  }
+  return Response.json(feed,{headers});
+ }
  catch{return Response.json({error:'The tender feed could not be loaded.'},{status:503});}
 }
 export async function POST(request:Request){

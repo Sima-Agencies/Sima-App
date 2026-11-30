@@ -42,6 +42,14 @@ assert.equal(crmSummary([{...deal,stage:'Won'}]).winRate,100);
 assert.equal(crmDealSchema.safeParse({...deal,value:-1}).success,false);
 const follow=crmFollowUp(crmData,deal);assert.equal(crmData.jobs.length,0);assert.equal(follow.jobs[0].tasks[0].source.id,deal.id);assert.equal(crmFollowUp(follow,deal),follow);
 assert.equal(workspaceSchema.parse(follow).jobs[0].tasks[0].source.category,'crm');
+const crmRules={...crmData,automationSettings:{enabled:['crm-follow-up'],history:[]}};
+const crmAuto=applyInternalAutomations(crmRules,'2026-11-10','2026-11-10T09:00:00Z',()=>crypto.randomUUID());
+assert.equal(crmAuto.jobs[0].tasks[0].source.id,'lead-1');
+assert.equal(crmAuto.jobs[0].tasks[0].source.view,'crm');
+assert.equal(workspaceSchema.parse(crmAuto).jobs[0].tasks.length,1);
+assert.equal(applyInternalAutomations(crmAuto,'2026-11-10','2026-11-10T10:00:00Z',()=>crypto.randomUUID()),crmAuto,'Same follow-up date is not duplicated');
+const nextFollowUp={...crmAuto,crmDeals:[{...deal,nextFollowUp:'2026-11-12'}]};
+assert.equal(applyInternalAutomations(nextFollowUp,'2026-11-12','2026-11-12T09:00:00Z',()=>crypto.randomUUID()).jobs[0].tasks.length,2,'A new follow-up date creates its own linked task');
 assert.equal(workspaceSchema.parse(emptyWorkspace()).crmDeals,undefined);
 console.log('PASS: CRM backward compatibility, pipeline metrics, invalid-value rejection and linked follow-up duplicate prevention.');
 

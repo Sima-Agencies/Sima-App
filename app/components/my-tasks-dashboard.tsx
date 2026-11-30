@@ -36,6 +36,7 @@ interface MyTasksDashboardProps {
   onAddTasks: (projectId:string,tasks:Omit<Task,'id'>[])=>Promise<boolean>;
   onOpenSource?: (source: NonNullable<Task['source']>) => void;
   onOpenProject: (projectId: string) => void;
+  onMakeJob?: (task: TaskWithContext) => void;
   onNotify: (msg: string) => void;
   saving?: boolean;
 }
@@ -46,6 +47,7 @@ export function MyTasksDashboard({
   onAddTask,
   onAddTasks,
   onOpenProject,
+  onMakeJob,
   onOpenSource,
   preview=false,
   onNotify,
@@ -629,6 +631,8 @@ export function MyTasksDashboard({
                         <ArrowUpRight size={11} />
                       </button>
 
+                      {data.jobs.filter(job=>job.linkedTaskIds?.includes(task.id)).map(job=><button key={job.id} className="text-btn" onClick={()=>onOpenProject(job.id)}>Job card: {job.title}</button>)}
+                      {onMakeJob&&!data.jobs.some(job=>job.linkedTaskIds?.includes(task.id))&&<button className="text-btn" disabled={saving} onClick={()=>onMakeJob(task)}>Create linked job card</button>}
                       {/* Due date indicator */}
                       <span>•</span>
                       {renderDueBadge(urgency, task.due)}

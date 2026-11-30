@@ -1,3 +1,4 @@
+import { acceptQuote, documentSent, findJobForDocument, jobReadiness } from '../job-workflow';
 import { isSimaAdmin } from '../admin';
 import { applyInternalAutomations } from '../business-signals';
 import { invoiceAmounts, invoiceDetailsSchema } from '../business-suite';
@@ -50,7 +51,7 @@ export const workspaceService = {
     if (!['owner', 'editor'].includes(access.role)) throw new WorkspaceServiceError('forbidden');
     const [row] = await workspaceRepository.findById(access.key);
     const previous = row ? workspaceSchema.parse(JSON.parse(row.data)) : access.demo ? lulekaDemo() : emptyWorkspace();
-    const data = mergeProtectedFields(input, previous);
+    let data = mergeProtectedFields(input, previous);
     if (!hasFinancialScans) data.financialScans = previous.financialScans;
     // Older clients do not know these additive collections. A missing field must not erase saved records.
     if (providedFields && !providedFields.has('bankTransactions')) data.bankTransactions = previous.bankTransactions;
@@ -86,6 +87,49 @@ export const workspaceService = {
     assertManagementRecords(data, previous, fileIds);
     assertInvoiceRules(data, previous);
     const updatedAt = new Date().toISOString();
+    try {
+      for (const quote of data.quotes) {
+        const prior = previous.quotes.find(item => item.id === quote.id);
+        if (quote.documentType !== 'proforma' && quote.status === 'accepted' && prior?.status !== 'accepted') {
+          data = acceptQuote(data, quote.id).data;
+        }
+        if (quote.documentType === 'proforma' && quote.status === 'sent' && prior?.status !== 'sent') {
+          const result = documentSent(data, { kind: 'proforma', id: quote.id });
+          if (result.outcome === 'choose') throw Error('Multiple jobs match this proforma. Link it to one job before marking it as sent.');
+          data = result.data;
+        }
+      }
+      for (const invoice of data.invoices) {
+        const prior = previous.invoices.find(item => item.id === invoice.id);
+        if (invoice.jobId && (prior?.jobId !== invoice.jobId || prior?.customerId !== invoice.customerId)) {
+          const job = data.jobs.find(item => item.id === invoice.jobId);
+          if (!job || (job.customerId && invoice.customerId !== job.customerId)) throw Error('Use the customer associated with the linked job.');
+        }
+        if (invoice.status !== 'sent' || (prior && prior.status !== 'draft')) continue;
+        const ref = { kind: 'invoice' as const, id: invoice.id };
+        if (data.quotes.some(item => item.id === invoice.quoteId && item.documentType !== 'proforma') && findJobForDocument(data, ref).state === 'none') continue;
+        const result = documentSent(data, ref);
+        if (result.outcome === 'choose') throw Error('Multiple jobs match this invoice. Select its job before marking it as sent.');
+        data = result.data;
+      }
+      for (const job of data.jobs) {
+        const prior = previous.jobs.find(item => item.id === job.id);
+        if (prior?.deposit?.required && (!job.deposit?.required || job.deposit.percent !== prior.deposit.percent)) {
+          if (prior.status !== 'planned' || prior.deposit.confirmedAt) throw Error('A confirmed or active deposit requirement cannot be removed.');
+        }
+        if (job.deposit?.confirmedAt && job.deposit.confirmedAt !== prior?.deposit?.confirmedAt) {
+          if (!job.deposit.required || !Number.isFinite(Date.parse(job.deposit.confirmedAt))) throw Error('Invalid deposit confirmation.');
+          job.deposit = { ...job.deposit, confirmedAt: updatedAt, confirmedBy: user.displayName.slice(0, 160), method: 'manual' };
+        } else if (prior?.deposit?.confirmedAt && JSON.stringify(job.deposit) !== JSON.stringify(prior.deposit)) {
+          throw Error('A recorded deposit cannot be changed.');
+        }
+        if (prior?.status !== job.status && job.status !== 'planned' && jobReadiness(data, job).state === 'awaiting_deposit') {
+          throw Error('Confirm the deposit before starting work.');
+        }
+      }
+    } catch (error) {
+      throw new WorkspaceServiceError('invalid', error instanceof Error ? error.message : 'Unable to update job.');
+    }
     const automated = applyInternalAutomations(data, todayInSouthAfrica(), updatedAt, () => crypto.randomUUID());
     const [saved] = await workspaceRepository.save(access.key, revision, JSON.stringify(automated), updatedAt);
     if (!saved) throw new WorkspaceServiceError('conflict');
@@ -96,6 +140,9 @@ export const workspaceService = {
 function mergeProtectedFields(input: Workspace, previous: Workspace): Workspace {
   const data = { ...input, clientProjects: previous.clientProjects };
   // Keep private and additive fields that older clients may not send.
+  if (data.salesItems === undefined) data.salesItems = previous.salesItems;
+  if (data.salesNotes === undefined) data.salesNotes = previous.salesNotes;
+  if (data.jobTemplates === undefined) data.jobTemplates = previous.jobTemplates;
   if (data.studioDesign === undefined) data.studioDesign = previous.studioDesign;
   if (data.graphicDesign === undefined) data.graphicDesign = previous.graphicDesign;
   if (data.crmDeals === undefined) data.crmDeals = previous.crmDeals;
@@ -103,9 +150,12 @@ function mergeProtectedFields(input: Workspace, previous: Workspace): Workspace 
   if (data.operatingRecords === undefined) data.operatingRecords = previous.operatingRecords;
   if (data.businessDetails === undefined) data.businessDetails = previous.businessDetails;
   if (data.automationSettings === undefined) data.automationSettings = previous.automationSettings;
-  for (const job of data.jobs) for (const task of job.tasks) {
+  for (const job of data.jobs) {
+    job.reviews = previous.jobs.find(item => item.id === job.id)?.reviews;
+    for (const task of job.tasks) {
     const oldTask = previous.jobs.find(item => item.id === job.id)?.tasks.find(item => item.id === task.id);
     if (task.source === undefined && oldTask?.source) task.source = oldTask.source;
+    }
   }
   return data;
 }
