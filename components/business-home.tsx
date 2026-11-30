@@ -56,7 +56,8 @@ export function WorkspaceSearch({data,onOpen}:{data:Workspace,onOpen:(view:strin
   ...data.compliance.map(c=>({label:c.title,description:c.category,view:'compliance',source:'Compliance'})),
   ...data.creations.map(c=>({label:c.title,description:c.kind,view:'assets',tab:'Creations',source:'Creation'}))
  ];
- const results=query.trim()?records.filter(r=>(r.label+' '+r.description).toLowerCase().includes(query.toLowerCase())).slice(0,40):[];
+ const term=query.trim().toLocaleLowerCase();
+ const results=term?records.filter(r=>(r.label+' '+r.description+' '+r.source).toLocaleLowerCase().includes(term)).sort((a,b)=>Number(a.source==='Tool')-Number(b.source==='Tool')).slice(0,40):[];
  return <section className="panel form-panel"><label className="field"><span><Search size={16}/> Search this workspace</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a tool, task, invoice or project…"/></label><p>Results use records you can access in this workspace. Search uploaded files inside Assets; connected mailbox search is not enabled.</p>{results.map((r,i)=><button key={i} className="activity-row" onClick={()=>onOpen(r.view,'tab'in r&&typeof r.tab==='string'?r.tab:undefined)}><span><b>{r.label}</b><small>{r.source} · {r.description}</small></span><ArrowUpRight size={16}/></button>)}{query&&!results.length&&<p>No matching records.</p>}</section>;
 }
 export function BusinessNotifications({data,onOpen}:{data:Workspace,onOpen:(view:string,tab?:string)=>void}){
