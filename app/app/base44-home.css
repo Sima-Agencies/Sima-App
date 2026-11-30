@@ -68,6 +68,23 @@
 .b44-tender-track i:nth-child(2){background:#baa7cc}.b44-tender-track i:nth-child(3){background:#d6fa28}
 .b44-tender-board footer{display:flex;justify-content:space-between;gap:4px;margin-top:auto;color:var(--muted);font-size:9px}
 .b44-tender-board footer span:first-child{color:#d5a475}.b44-tender-board footer span:nth-child(2){color:#a68abb}.b44-tender-board footer span:last-child{color:#91b526}
+.b44-lead-board{display:none;text-align:left;min-height:190px;padding:18px;color:var(--ink);flex-direction:column;gap:12px}
+.b44-lead-board header{display:flex;justify-content:space-between;align-items:flex-start;color:var(--muted)}
+.b44-lead-board header>span{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:750;letter-spacing:.1em}
+.b44-lead-board header small{font-size:11px;font-weight:400;letter-spacing:0}
+.b44-lead-board-action{color:#70558e;font-weight:750;font-size:13px;margin-top:auto}
+.focused-workspace .sidebar-pinned-features{border-top:1px solid #ffffff2e;margin-top:12px;padding:12px 2px;display:grid;gap:4px}
+.focused-workspace .sidebar-pinned-features .eyebrow{color:#cbbbd8;font-size:10px;letter-spacing:.12em;padding:0 12px 5px}
+.focused-workspace .sidebar .sidebar-pinned-features button{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:7px 12px;background:#ffffff10;color:#fff;border:0;border-radius:9px;text-align:left;font-size:12px}
+.focused-workspace .sidebar .sidebar-pinned-features button:hover{background:#ffffff25}
+.invoice-register-overview{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.5fr);gap:15px;margin:16px 0}
+.invoice-register-stats{display:grid;gap:8px}
+.invoice-register-stats article,.invoice-register-chart{border:1px solid var(--line);background:var(--surface,#fff);border-radius:14px;padding:13px 16px}
+.invoice-register-stats small{display:block;color:var(--muted);font-size:13px}
+.invoice-register-stats strong{display:block;color:var(--heading,var(--ink));font:750 22px Manrope,'DM Sans',sans-serif;margin-top:5px}
+.invoice-register-chart h4{font-size:15px;margin:0 0 10px;color:var(--heading,var(--ink))}
+.invoice-register-chart>div{height:210px;min-width:0}
+.customer-statement{padding:17px}.customer-statement .section-heading{margin-bottom:12px}.customer-statement h4{font-size:18px;margin:4px 0}.customer-statement p{margin:0;color:var(--muted)}
 .b44-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .b44-kpi{padding:16px 17px;min-width:0;text-align:left;min-height:118px;color:var(--ink)}
 .b44-kpi>span{display:flex;align-items:start;justify-content:space-between;gap:4px;font-size:11px;color:var(--muted)}
@@ -149,4 +166,6 @@
 [data-theme='dark'] .b44-kpi.sage small{background:#334734;color:#e2f4df}
 @media(max-width:1100px){.b44-home-actions{margin-top:0;justify-content:flex-start}.b44-hero-grid,.b44-main-grid{grid-template-columns:1fr}.b44-pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.b44-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.b44-home{gap:12px}.b44-home-actions{gap:5px}.b44-home-actions .btn{font-size:10px;padding:7px 9px}.b44-shortcuts{padding:14px}.b44-shortcut-grid button{padding:9px;min-height:65px}.b44-next-board{min-height:188px}.b44-next-board-copy{max-width:85%;padding:19px}.b44-tender-board{min-height:190px}.b44-main-grid,.b44-ready-grid,.b44-pulse-grid{grid-template-columns:1fr}.b44-chart,.b44-priorities{min-height:0;padding:17px}.b44-chart-plot{height:210px}.b44-kpi{min-height:99px;padding:12px}.b44-kpi strong{font-size:20px}.b44-insight{flex-wrap:wrap}.b44-insight p{flex-basis:100%;order:3}.b44-insight .btn{order:4}}
+@media(max-width:700px){.b44-hero-grid>.b44-tender-board{display:none}.b44-hero-grid>.b44-lead-board{display:flex}.b44-ready-grid>.b44-leads{display:none}}
+@media(max-width:700px){.invoice-register-overview{grid-template-columns:1fr}.invoice-register-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.invoice-register-stats article{min-width:0;padding:11px}.invoice-register-stats strong{font-size:17px}.invoice-register-chart>div{height:185px}}
 @media(max-width:430px){.b44-next-board-photo{background:linear-gradient(90deg,#513b68 0%,#513b68ed 46%,#513b6866 100%),url('/assets/creative-studio-home.png') center right/cover no-repeat}.b44-next-board-copy{max-width:100%}.b44-shortcut-grid{gap:6px}.b44-shortcut-grid button b{font-size:11px}.b44-chart-legend{font-size:9px}.b44-priorities li em{display:none}}
