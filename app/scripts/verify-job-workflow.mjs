@@ -1,15 +1,26 @@
 import assert from 'node:assert/strict';
 import {emptyWorkspace,workspaceSchema} from '../lib/workspace.ts';
+import {crmDealSchema} from '../lib/crm.ts';
 import {acceptQuote,documentSent,convertProformaToInvoice,findJobForDocument,jobReadiness,setDepositRequired,recordDepositManually,startWork,duplicateJob} from '../lib/job-workflow.ts';
 let n=0;const uid=()=>'id'+(++n);
 const brand={...emptyWorkspace().brand,business:'SIMA Digital Agencies'};
 const lines=[{description:'Brand Identity Package',quantity:1,rate:10000}];
 const base=(o={})=>({id:'q1',customerId:'c1',number:'QUO-0001',title:'Brand identity',lines,notes:'Logo and kit',status:'sent',createdAt:'2026-11-01',brand,...o});
-let w=workspaceSchema.parse({...emptyWorkspace(),quotes:[base(),base({id:'p1',number:'PRO-0001',documentType:'proforma',title:'Website refresh'})]});
+let w=workspaceSchema.parse({...emptyWorkspace(),quotes:[base(),base({id:'p1',number:'PRO-0001',documentType:'proforma',title:'Website refresh'})],crmDeals:[
+ crmDealSchema.parse({id:'deal1',title:'Brand identity',contactId:'c1',quoteId:'q1',stage:'Proposal',value:9000,nextFollowUp:'2026-11-30',createdAt:'2026-11-01'}),
+ crmDealSchema.parse({id:'other-deal',title:'Separate sale',contactId:'c2',quoteId:'another',stage:'Proposal',createdAt:'2026-11-01'}),
+]});
 
 // 1 Accept once, repeat, retry: one job
 let r=acceptQuote(w,'q1',uid);assert.equal(r.created,true);assert.equal(r.data.jobs.length,1);assert.equal(r.data.quotes[0].status,'accepted');
+assert.equal(r.data.crmDeals[0].stage,'Won');
+assert.equal(r.data.crmDeals[0].projectId,r.jobId);
+assert.equal(r.data.crmDeals[0].value,10000);
+assert.equal(r.data.crmDeals[0].nextFollowUp,'');
+assert.equal(r.data.crmDeals[0].activities.length,1);
+assert.equal(r.data.crmDeals[1].stage,'Proposal','unrelated deals stay open');
 let again=acceptQuote(r.data,'q1',uid);assert.equal(again.created,false);assert.equal(again.data.jobs.length,1);assert.equal(again.jobId,r.jobId);
+assert.equal(again.data.crmDeals[0].activities.length,1,'repeated acceptance does not duplicate sales history');
 assert.equal(workspaceSchema.parse(again.data).jobs[0].documentIds[0],'q1','round-trips the schema');
 assert.throws(()=>acceptQuote(w,'p1',uid),/proforma/);
 assert.equal(w.jobs.length,0,'input is not mutated');

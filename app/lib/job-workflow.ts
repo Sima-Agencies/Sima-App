@@ -49,6 +49,25 @@ function newJob(data: Workspace, base: { quoteId: string; customerId: string; ti
   };
 }
 
+function closeLinkedDeal(data: Workspace, quote: Quote, jobId: string, uid: () => string, at: string): Workspace {
+  if (!data.crmDeals?.some(deal => deal.quoteId === quote.id && (!deal.contactId || deal.contactId === quote.customerId))) return data;
+  return { ...data, crmDeals: data.crmDeals.map(deal => {
+    if (deal.quoteId !== quote.id || (deal.contactId && deal.contactId !== quote.customerId)) return deal;
+    const alreadyWon = deal.stage === 'Won';
+    return {
+      ...deal,
+      stage: 'Won' as const,
+      projectId: jobId,
+      value: invoiceAmounts(quote.lines, quote.details).total,
+      nextFollowUp: '',
+      activities: alreadyWon || deal.activities.length >= 200 ? deal.activities : [
+        ...deal.activities,
+        { id: uid(), kind: 'Stage change' as const, body: `Quotation ${quote.number} accepted. Job card created or linked.`, at },
+      ],
+    };
+  }) };
+}
+
 /** Quote accepted -> exactly one job. Repeated acceptance, retries and double clicks are no-ops. */
 export function acceptQuote(data: Workspace, quoteId: string, uid: () => string = () => crypto.randomUUID(), at = new Date().toISOString(), tasks = defaultJobTasks): { data: Workspace; jobId: string; created: boolean } {
   const quote = quoteOf(data, quoteId);
@@ -58,11 +77,12 @@ export function acceptQuote(data: Workspace, quoteId: string, uid: () => string 
   if (lookup.state === 'ambiguous') throw Error('More than one job matches this quote. Choose the job to link.');
   const quotes = data.quotes.map(q => q.id === quoteId ? { ...q, status: 'accepted' as const } : q);
   if (lookup.state === 'found') {
-    return { data: { ...data, quotes, jobs: data.jobs.map(j => j.id === lookup.job.id ? linkDocument(j, quoteId) : j) }, jobId: lookup.job.id, created: false };
+    const next = { ...data, quotes, jobs: data.jobs.map(j => j.id === lookup.job.id ? linkDocument(j, quoteId) : j) };
+    return { data: closeLinkedDeal(next, quote, lookup.job.id, uid, at), jobId: lookup.job.id, created: false };
   }
   if (data.jobs.length >= MAX_JOBS) throw Error('Project limit reached.');
   const job = linkDocument(newJob(data, { quoteId, customerId: quote.customerId, title: quote.title, brief: quote.notes }, uid, at, tasks), quoteId);
-  return { data: { ...data, quotes, jobs: [...data.jobs, job] }, jobId: job.id, created: true };
+  return { data: closeLinkedDeal({ ...data, quotes, jobs: [...data.jobs, job] }, quote, job.id, uid, at), jobId: job.id, created: true };
 }
 
 export type SentResult =
