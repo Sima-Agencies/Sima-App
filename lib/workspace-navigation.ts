@@ -37,10 +37,10 @@ export function viewLabel(view:WorkspaceView){return ({home:'Home',manage:'Manag
 // the existing workspace schema remain intact for saved links and records.
 export const coreNavigation=[
  {id:'create',label:'Create',description:'Designs, documents and your brand.',view:'create',items:[{view:'create',tab:'Graphics',label:'Design templates'},{view:'brand',label:'Brand kit & design'},{view:'assets',label:'Files & assets'},{view:'website',label:'Web, domain & SEO'}]},
- {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Invoices',label:'Invoices'},{view:'finance',tab:'Quotations',label:'Quotations'},{view:'finance',tab:'Scan documents',label:'Documents'},{view:'finance',tab:'Expenses & purchases',label:'Expenses'},{view:'finance',tab:'Products & stock',label:'Products & stock'},{view:'finance',tab:'Banking',label:'Banking'},{view:'finance',tab:'Tax filings',label:'Tax filings'}]},
- {id:'sales',label:'Sales',description:'Point of sale, leads, customers and follow-ups.',view:'crm',items:[{view:'crm',tab:'Point of sale',label:'Point of sale'},{view:'crm',tab:'Leads',label:'Leads'},{view:'crm',tab:'Customers',label:'Customers'},{view:'crm',tab:'Marketing campaigns',label:'Marketing campaigns'}]},
- {id:'operations',label:'Work',description:'Job cards, tasks and timelines.',view:'jobs',items:[{view:'jobs',label:'Job cards'},{view:'operations',tab:'Team & HR',label:'Team & HR'},{view:'operations',tab:'Sign documents',label:'Sign documents'},{view:'operations',tab:'Email summaries',label:'Email summaries'},{view:'operations',tab:'Daily records',label:'Daily records'}]},
- {id:'grow',label:'Tenders',description:'Tenders, opportunities, partners and support.',view:'growth',items:[{view:'growth',tab:'Tenders',label:'Tender feed'},{view:'growth',tab:'Opportunities',label:'Support organisations'},{view:'growth',tab:'Saved opportunities',label:'Saved opportunities'}]},
+ {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Invoices',label:'Invoices'},{view:'finance',tab:'Quotations',label:'Quotations'},{view:'finance',tab:'Scan documents',label:'Documents & signing'},{view:'finance',tab:'Expenses & purchases',label:'Expenses'},{view:'finance',tab:'Tax filings',label:'Tax filings'}]},
+ {id:'sales',label:'Sales',description:'Find leads, serve customers and take bookings.',view:'crm',items:[{view:'crm',tab:'Leads',label:'Leads & customers'},{view:'crm',tab:'Bookings',label:'Bookings'},{view:'crm',tab:'Point of sale',label:'Point of sale'}]},
+ {id:'operations',label:'Work',description:'Job cards, tasks and timelines.',view:'jobs',items:[{view:'jobs',label:'Job cards'},{view:'operations',tab:'Email summaries',label:'Email reader'},{view:'operations',tab:'Daily records',label:'Daily records'}]},
+ {id:'grow',label:'Tenders',description:'Tenders, compliance and business support.',view:'growth',items:[{view:'growth',tab:'Tenders',label:'Tender feed'},{view:'growth',tab:'Opportunities',label:'Support organisations'},{view:'compliance',label:'Compliance'}]},
 ] as const;
 export type CoreArea=typeof coreNavigation[number]['id'];
 export function coreAreaFor(view:WorkspaceView,tab=''):CoreArea|null{
@@ -50,13 +50,18 @@ export function coreAreaFor(view:WorkspaceView,tab=''):CoreArea|null{
  if(['finance','performance'].includes(view))return 'finance';
  if(view==='crm')return 'sales';
  if(['operations','manage','tasks','jobs','projects'].includes(view))return 'operations';
- if(['growth','advisory'].includes(view))return 'grow';
+ if(['growth','advisory','compliance'].includes(view))return 'grow';
  return null;
 }
 
 
 export function normalizeWorkspaceDestination(view:WorkspaceView,tab?:string):{view:WorkspaceView,tab?:string}{
  if(view==='finance'&&tab==='Point of sale')return {view:'crm',tab};
+ if(view==='finance'&&tab==='Products & stock')return {view:'crm',tab:'Point of sale'};
+ if(view==='operations'&&tab==='Sign documents')return {view:'finance',tab:'Scan documents'};
+ if(view==='operations'&&tab==='Team & HR')return {view:'jobs'};
+ if(view==='crm'&&tab==='Marketing campaigns')return {view:'crm',tab:'Leads'};
+ if(view==='growth'&&tab==='Saved opportunities')return {view:'growth',tab:'Tenders'};
  if(view==='finance'&&tab==='Bank review')return {view,tab:'Banking'};
  if(view==='performance')return {view:'finance',tab:'Overview'};
  if(view==='automations')return {view:'notifications'};

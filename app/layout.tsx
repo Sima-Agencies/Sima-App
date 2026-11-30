@@ -11,6 +11,7 @@ import "./graphic-studio.css";
 import "./job-handover.css";
 import "./base44-port.css";
 import "./base44-home.css";
+import "./booking.css";
 
 export const metadata: Metadata = {
   title: "Sima Business Hub — Your business needs a home.",

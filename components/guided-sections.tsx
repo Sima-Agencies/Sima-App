@@ -7,29 +7,22 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
   {label:'Invoices',description:'Find saved invoices, record payments and send receipts.'},
   {label:'Quotations',description:'Prepare a price and move accepted work forward.'},
   {label:'Scan documents',description:'Capture a receipt, supplier invoice or payment proof.'},
-  {label:'Products & stock',description:'Set up the items you sell and track stock.'},
-  {label:'Banking',description:'Review imported transactions and match payments.'},
   {label:'Tax filings',description:'Prepare a period, track evidence and record a confirmed SARS filing.'},
   {label:'Expenses & purchases',description:'Keep purchases and other financial records together.'},
   {label:'Analysis & pricing',description:'Review receivables or work out a selling price.'}
  ],
  crm:[
-  {label:'Point of sale',description:'Record a sale and prepare a receipt.'},
-  {label:'Leads',description:'Review your pipeline, find potential customers and prepare a proposal.'},
-  {label:'Customers',description:'Find every customer saved from sales, quotations and invoices.'},
-  {label:'Enquiries',description:'Capture new interest through a shareable form.'},
-  {label:'Marketing campaigns',description:'Prepare a message and plan the follow-up.'}
+  {label:'Leads',description:'Find potential customers, manage contacts and prepare a proposal.'},
+  {label:'Bookings',description:'Set your hours and share a link for clients to book.'},
+  {label:'Point of sale',description:'Record a sale and manage the items you sell.'}
  ],
  operations:[
-  {label:'Team & HR',description:'Organise the people behind your work.'},
-  {label:'Sign documents',description:'Review and record an electronic acknowledgement.'},
-  {label:'Email summaries',description:'Turn one email into a reviewed next action.'},
+  {label:'Email summaries',description:'Turn an email into reviewed notes, tasks and follow-ups.'},
   {label:'Daily records',description:'Keep meetings and operating notes in one place.'}
  ],
  growth:[
   {label:'Tenders',description:'Find relevant tenders, prepare applications and track closing dates.'},
-  {label:'Opportunities',description:'Find relevant support and take the first step.'},
-  {label:'Saved opportunities',description:'Track the applications and leads you are pursuing.'}
+  {label:'Opportunities',description:'Find relevant support and take the first step.'}
  ],
  compliance:[
   {label:'Readiness',description:'See what is recorded, missing and due for review.'},
