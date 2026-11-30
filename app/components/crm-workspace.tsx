@@ -28,19 +28,24 @@ export function CrmWorkspace({
  save,
  readOnly,
  onOpen,
- onCreateDocument
+ onCreateDocument,
+ onAddCustomer,
+ onEditCustomer
 }:{
  data:Workspace,
  save:(w:Workspace)=>Promise<boolean>,
  readOnly:boolean,
  onOpen:(view:string,tab?:string)=>void,
- onCreateDocument?:(kind:'quote'|'invoice',customerId:string)=>void
+ onCreateDocument?:(kind:'quote'|'invoice',customerId:string)=>void,
+ onAddCustomer?:()=>void,
+ onEditCustomer?:(id:string)=>void
 }){
  const [edit,setEdit]=useState<CrmDeal|null>(null);
  const [query,setQuery]=useState('');
  const [pipelineStage,setPipelineStage]=useState<string>(crmStages[0]);
  const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'|'Add lead'>('Pipeline');
  const [selectedContactId,setSelectedContactId]=useState<string>('');
+ const [showStatement,setShowStatement]=useState(false);
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
  const [activity,setActivity]=useState('');
@@ -181,10 +186,14 @@ export function CrmWorkspace({
          </p>
         </div>
         <div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
+         <button className="btn small" onClick={()=>setShowStatement(value=>!value)}>{showStatement?'Hide statement':'View statement'}</button>
+         {onEditCustomer&&<button className="btn small" onClick={()=>onEditCustomer(selectedContact.id)}>Edit client</button>}
          <button className="btn small" onClick={()=>onCreateDocument?onCreateDocument('quote',selectedContact.id):onOpen('create','Quotations')}>+ New Quote for Client</button>
          <button className="btn small" onClick={()=>onCreateDocument?onCreateDocument('invoice',selectedContact.id):onOpen('create','Invoices')}>+ New Invoice for Client</button>
         </div>
        </div>
+
+       {showStatement&&<section className="panel customer-statement"><div className="section-heading"><div><span className="eyebrow">CUSTOMER STATEMENT</span><h4>{selectedContact.company||selectedContact.name}</h4><p>Issued invoices and recorded payments in this workspace.</p></div><button className="btn small" onClick={()=>{const rows=[['Invoice','Date','Total ZAR','Paid ZAR','Balance ZAR'],...contactInvoices.filter(i=>i.status!=='draft'&&!i.details?.voided).map(i=>{const amounts=invoiceAmounts(i.lines,i.details);return [i.number,i.createdAt.slice(0,10),String(amounts.total),String(i.status==='paid'&&!i.details?.payments?.length?amounts.total:amounts.paid),String(i.status==='paid'?0:amounts.balance)]})];const csv=rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='customer-statement-'+selectedContact.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}>Download statement</button></div><div className="table-scroll"><table><thead><tr><th>Invoice</th><th>Issued</th><th>Total</th><th>Paid</th><th>Outstanding</th></tr></thead><tbody>{contactInvoices.filter(i=>i.status!=='draft'&&!i.details?.voided).map(i=>{const amounts=invoiceAmounts(i.lines,i.details);return <tr key={i.id}><td>{i.number}</td><td>{i.createdAt.slice(0,10)}</td><td>{money(amounts.total)}</td><td>{money(i.status==='paid'&&!i.details?.payments?.length?amounts.total:amounts.paid)}</td><td>{money(i.status==='paid'?0:amounts.balance)}</td></tr>})}</tbody></table></div>{!contactInvoices.some(i=>i.status!=='draft'&&!i.details?.voided)&&<p>No issued invoices for this customer yet.</p>}</section>}
 
        {/* Step-by-step connected journey cards */}
        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(280px, 1fr))',gap:'16px'}}>
@@ -288,7 +297,7 @@ export function CrmWorkspace({
        <h3>Saved Customer Contacts</h3>
        <p style={{margin:0,fontSize:'13px',color:'#6b7280'}}>Shared across quotes, invoices, and delivery projects.</p>
       </div>
-      <button className="btn primary" onClick={()=>onOpen('create','Customers')}>
+      <button className="btn primary" onClick={()=>onAddCustomer?onAddCustomer():onOpen('create','Customers')}>
        <Plus size={15}/> Manage & add contacts
       </button>
      </div>
@@ -317,6 +326,7 @@ export function CrmWorkspace({
          >
           View history ↗
          </button>
+         {onEditCustomer&&<button className="btn small" disabled={readOnly} onClick={()=>onEditCustomer(c.id)}>Edit</button>}
         </div>
        </div>
       ))}

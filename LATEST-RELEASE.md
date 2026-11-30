@@ -1,15 +1,19 @@
-# Sima Business Hub — live Site source
+# SIMA Business Hub — live Site source
 
-**Release 68 · 30 November 2026**
+**Release 69 · 30 November 2026**
 
 - Live app: https://app.simaagencies.co.za/
 - Public demo: https://app.simaagencies.co.za/demo
-- Source: [`app/`](app/), matched file for file to the deployed Sites source commit `8b94aee394368193af9fc3060d2aa6ff37767107`.
+- Source: [`app/`](app/), matched file for file to the deployed Sites source commit `bf49a6266c42ea29b844f43befc1539247e04e8c`.
 
-This update brings the Base44-inspired Home, guided area journeys, finance and sales screens, job cards, tender workspace, brand starter, camera scanning, POS, tax preparation, lead discovery from public map listings, internal follow-up tasks, and expanded workspace search. Invoice searches now show individual saved invoices before tool links. Release 67 added an optional project-approval follow-up rule: a pending client proof creates one linked internal task for its version, and an approved proof creates none. Release 68 connects an accepted quotation to its linked Sales deal: the deal moves to Won, records the accepted amount and linked job card, and clears its obsolete follow-up date without duplicating history on retries. The existing cPanel release in `cpanel/` is separate.
+This release adds a shareable client booking calendar under Sales. Owners set working days, hours, services, appointment length and notice; clients select an available time and provide their details. Confirmed bookings block the slot and appear on the owner's calendar. The public demo shows the journey without accepting real appointments.
 
-Checks on the deployed source: TypeScript, unit suite, production build, and public-demo browser checks of Leads, invoice search/navigation, and the approval alert. The quote-to-Sales transition is covered by the unit suite; a signed-in customer acceptance was not exercised against production. The public demo uses fictional records.
+Navigation now groups Leads and customers, Bookings and Point of Sale under Sales. Documents and signing sit together in Finance, products and stock are inside Point of Sale, and Compliance is under Tenders. Work keeps Job cards, Email reader and Daily records. Home and sidebar shortcuts can be personalised on the current device. Mobile Home places the Lead Notifier below the main board in place of the duplicate tender card.
 
-External WhatsApp, Facebook, LinkedIn, OneDrive, live bank feeds, and government filing connections require service accounts or approved API access. Lead discovery currently uses public business listings; it does not scrape social networks. Internal automations create tasks when the workspace is opened or saved, or when checks are run; they do not send unattended external messages. Payment and proof-of-payment verification are not equivalent to bank confirmation. AI requires configured credentials and an authenticated workspace to verify end to end.
+The Leads search now checks a wider area of public OpenStreetMap business listings and prefers records with a phone or email. With daily checks enabled, it refreshes when an editable workspace opens. Users can review, call, email, add a prospect to Sales and start a proposal. Job cards can select or add a client and service, record dates and notes, and create a linked timeline task. Customers have downloadable statements; invoices have a six-month chart and actions for editing, sharing, duplicating, and recording payments.
+
+Checks: TypeScript, unit suite, booking rules and production build. Release 69 was published on Sites and its custom domain was confirmed. The public demo Bookings route was checked in the live browser.
+
+Live Gmail, Outlook, WhatsApp, Facebook, LinkedIn, OneDrive, bank and government connections need provider access and are not claimed as active. OpenStreetMap lead listings can omit contact details or be temporarily unavailable. The Email reader imports selected .eml files or pasted messages; it does not automatically read inboxes. Booking confirmations appear in the app, without an external email or WhatsApp message.
 
 The live site is published through Sites; a GitHub push alone does not deploy it. This branch mirrors the deployed source for review and future development.

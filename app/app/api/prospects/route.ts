@@ -24,13 +24,13 @@ export async function GET(request:Request){
  requests.set(userKey,[...recent,now]);if(requests.size>500)requests.clear();
  const [lat,lon]=prospectCities[city as keyof typeof prospectCities],{tag,value}=prospectTypes[type as keyof typeof prospectTypes];
  const category=value==='.+'?`["${tag}"]`:`["${tag}"~"^(${value})$"]`;
- const query=`[out:json][timeout:8];nwr(around:2000,${lat},${lon})["name"]${category};out center 30;`;
- for(const endpoint of ['https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter']){
+ const query=`[out:json][timeout:20];nwr(around:10000,${lat},${lon})["name"]${category};out center 140;`;
+ for(const endpoint of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter']){
   try{
-   const response=await fetch(endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8',Accept:'application/json'},body:new URLSearchParams({data:query})});
+   const response=await fetch(endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(25000),headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8',Accept:'application/json'},body:new URLSearchParams({data:query})});
    if(!response.ok)throw Error('Provider unavailable');
    const body=await response.json() as {elements?:Record<string,unknown>[]};
-   const seen=new Set<string>();const items=(body.elements||[]).map(mapProspect).filter(item=>{if(!item||seen.has(item.name.toLowerCase()))return false;seen.add(item.name.toLowerCase());return true}).slice(0,40);
+   const seen=new Set<string>();const items=(body.elements||[]).map(mapProspect).filter(item=>{if(!item||seen.has(item.name.toLowerCase()))return false;seen.add(item.name.toLowerCase());return true}).sort((a,b)=>Number(Boolean(b!.phone||b!.email))-Number(Boolean(a!.phone||a!.email))).slice(0,60);
    if(cache.size>100)cache.clear();cache.set(key,{at:now,items});
    return Response.json({prospects:items,source:'OpenStreetMap contributors',searchedAt:new Date(now).toISOString()});
   }catch{/* Try the next public listing provider. */}
