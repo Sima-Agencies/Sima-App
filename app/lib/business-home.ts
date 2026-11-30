@@ -12,9 +12,9 @@ export const businessDetailsSchema=z.object({
 export type BusinessDetails=z.infer<typeof businessDetailsSchema>;
 export const emptyBusinessDetails=()=>businessDetailsSchema.parse({});
 export const automationSettingsSchema=z.object({
- enabled:z.array(z.enum(['quote-follow-up','invoice-overdue','compliance-renewal','domain-renewal','crm-follow-up'])).max(5).default([]),
- history:z.array(z.object({id:z.string().max(150),at:z.string().max(40),message:z.string().max(300),sourceId:z.string().max(100)})).max(500).default([])
+ enabled:z.array(z.enum(['quote-follow-up','invoice-overdue','compliance-renewal','domain-renewal','crm-follow-up','approval-follow-up'])).max(6).default([]),
+ history:z.array(z.object({id:z.string().max(150),at:z.string().max(40),message:z.string().max(300),sourceId:z.string().max(200)})).max(500).default([])
 });
-export const taskSourceSchema=z.object({category:z.enum(['quote','invoice','compliance','domain','record','crm']),id:z.string().max(100),view:z.enum(['finance','compliance','website','operations','growth','crm']),rule:z.string().max(100)});
+export const taskSourceSchema=z.object({category:z.enum(['quote','invoice','compliance','domain','record','crm','approval']),id:z.string().max(200),view:z.enum(['finance','compliance','website','operations','growth','crm','projects']),rule:z.string().max(100)});
 export const primaryNavigation=[['home','Home','Your business command centre.'],['manage','Manage','Customers, money and work in progress.'],['build','Build','Create, organise and reuse business assets.'],['compliance','Compliance','Compliance records and readiness.'],['growth','Grow','Funding, incubators and market access.'],['profile','My Business','Identity, public profile, connected apps and settings.']] as const;
 export type PrimaryView=typeof primaryNavigation[number][0];
