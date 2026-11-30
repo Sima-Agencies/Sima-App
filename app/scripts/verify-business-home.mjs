@@ -15,6 +15,23 @@ assert.equal(workspaceSchema.parse(next).automationSettings.history.length,1);
 assert.ok(!('businessDetails' in publicProfileSchema.shape));
 console.log('PASS: legacy workspace compatibility, opt-in automation, source links, duplicate prevention, non-mutating updates and public-profile separation.');
 
+const {lulekaDemo}=await import('../lib/luleka-demo.ts');
+const approvalWorkspace=lulekaDemo();
+approvalWorkspace.automationSettings={enabled:['approval-follow-up'],history:[]};
+const approvalAction=applyInternalAutomations(approvalWorkspace,'2026-11-30','2026-11-30T09:00:00Z',()=>crypto.randomUUID());
+const approvalTasks=approvalAction.jobs.find(job=>job.id==='sima-automation-actions').tasks;
+assert.equal(approvalTasks.length,1);
+assert.equal(approvalTasks[0].source.category,'approval');
+assert.equal(approvalTasks[0].source.id,approvalWorkspace.clientProjects[0].id);
+assert.equal(approvalTasks[0].source.view,'projects');
+assert.equal(workspaceSchema.parse(approvalAction).automationSettings.history.length,1);
+assert.equal(applyInternalAutomations(approvalAction,'2026-11-30','2026-11-30T10:00:00Z',()=>crypto.randomUUID()),approvalAction,'The same pending proof is not duplicated');
+const revised={...approvalAction,clientProjects:approvalAction.clientProjects.map(project=>({...project,proofs:project.proofs.map(proof=>({...proof,version:2}))}))};
+assert.equal(applyInternalAutomations(revised,'2026-11-30','2026-11-30T11:00:00Z',()=>crypto.randomUUID()).jobs.find(job=>job.id==='sima-automation-actions').tasks.length,2,'A new proof version gets a new task');
+const reviewed={...approvalWorkspace,clientProjects:approvalWorkspace.clientProjects.map(project=>({...project,proofs:project.proofs.map(proof=>({...proof,status:'approved'}))}))};
+assert.equal(applyInternalAutomations(reviewed,'2026-11-30','2026-11-30T09:00:00Z',()=>crypto.randomUUID()),reviewed,'Approved proofs need no reminder');
+console.log('PASS: pending project proofs create source-linked review tasks without duplicates or reminders for approved proofs.');
+
 const {operatingRecordSchema}=await import('../lib/business-records.ts');
 assert.equal(operatingRecordSchema.safeParse({id:'1',kind:'expense',title:'Seeds',amount:-1,createdAt:'2026-10-30'}).success,false);
 assert.equal(operatingRecordSchema.safeParse({id:'1',kind:'opportunity',title:'Support',url:'javascript:alert(1)',createdAt:'2026-10-30'}).success,false);
