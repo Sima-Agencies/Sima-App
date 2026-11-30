@@ -30,7 +30,7 @@ export function TenderWorkspace({data,save,workspace,readOnly,onOpen,onCreatePro
     vm.setEditor({...editor,draft});return true;
   }
   return <section className="tender-workspace tender-search-workspace">
-    <header className="tender-heading"><div><h2>Tender Notifier</h2><p>Find open bids, check the original documents and prepare your response.</p></div><a className="btn" href="https://www.etenders.gov.za/home/opportunities" target="_blank" rel="noreferrer">Open eTenders <ArrowUpRight size={15}/></a></header>
+    <header className="tender-heading"><div><h2>Tenders</h2><p>Find open bids, check the original documents and prepare your response.</p></div><a className="btn" href="https://www.etenders.gov.za/home/opportunities" target="_blank" rel="noreferrer">Open eTenders <ArrowUpRight size={15}/></a></header>
     <nav className="view-tabs" aria-label="Tender workspace">{(['Discover','My applications','Alert settings'] as const).map(tab=><button key={tab} disabled={vm.busy} aria-current={vm.tab===tab?'page':undefined} className={vm.tab===tab?'active':''} onClick={()=>{vm.setTab(tab);vm.setMessage('');}}>{tab}{tab==='My applications'&&data.tenderApplications.length>0?' ('+data.tenderApplications.length+')':''}</button>)}</nav>
     {vm.message&&<p role="status" className="suite-notice">{vm.message}</p>}
     {vm.tab==='Discover'&&<>

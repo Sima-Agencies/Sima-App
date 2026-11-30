@@ -31,7 +31,7 @@ function fraction(value:number){
  return scale>=0?{n:digits,d:BigInt(10)**BigInt(scale)}:{n:digits*BigInt(10)**BigInt(-scale),d:BigInt(1)};
 }
 function multiplyRounded(a:number,b:number,scale:number){const x=fraction(a),y=fraction(b),n=x.n*y.n*BigInt(scale),d=x.d*y.d;return Number((n*BigInt(2)+d)/(d*BigInt(2)));}
-type SalesLine={quantity:number;rate:number;discountPercent?:number};
+type SalesLine={quantity:number;rate:number;discountPercent?:number;taxTreatment?:'inherit'|'zero'|'exempt'};
 
 export function salesLineAmounts(line:SalesLine){
  const grossCents=multiplyRounded(line.quantity,line.rate,100);
@@ -40,15 +40,18 @@ export function salesLineAmounts(line:SalesLine){
 }
 
 export function invoiceAmounts(lines:SalesLine[], details?:Partial<InvoiceDetails>){
- let subtotalCents=0,lineDiscountCents=0;
+ let subtotalCents=0,lineDiscountCents=0,taxableCents=0;
  for(const line of lines){
   const amounts=salesLineAmounts(line);
   subtotalCents+=amounts.grossCents;
   lineDiscountCents+=amounts.discountCents;
+  if(!line.taxTreatment||line.taxTreatment==='inherit')taxableCents+=amounts.netCents;
  }
  const documentDiscountCents=multiplyRounded((subtotalCents-lineDiscountCents)/100,details?.discount||0,1);
  const discountCents=lineDiscountCents+documentDiscountCents;
- const taxCents=multiplyRounded((subtotalCents-discountCents)/100,details?.taxRate||0,1);
+ const netCents=subtotalCents-lineDiscountCents;
+ const taxableDiscount=netCents?multiplyRounded(documentDiscountCents/100,taxableCents/netCents,100):0;
+ const taxCents=multiplyRounded((taxableCents-taxableDiscount)/100,details?.taxRate||0,1);
  const totalCents=subtotalCents-discountCents+taxCents;
  const paidCents=(details?.payments||[]).reduce((n,p)=>n+multiplyRounded(p.amount,1,100),0);
  return {subtotal:subtotalCents/100,discount:discountCents/100,lineDiscount:lineDiscountCents/100,documentDiscount:documentDiscountCents/100,tax:taxCents/100,total:totalCents/100,paid:paidCents/100,balance:Math.max(0,totalCents-paidCents)/100};

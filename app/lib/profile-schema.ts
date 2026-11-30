@@ -1,16 +1,11 @@
 import { z } from 'zod';
+import {googleListingUrl,googlePlaceId} from './google-business.ts';
 const text=(n=200)=>z.string().max(n);
 const web=z.union([z.literal(''),z.string().url().max(1000).refine(v=>/^https?:\/\//.test(v))]);
 // Only Google-owned HTTPS links can appear under Google-labelled actions.
 const googleLink=web.refine(value=>{
  if(!value)return true;
- const url=new URL(value);
- const host=url.hostname.toLowerCase();
- return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&(
-   host==='g.page'||host==='maps.app.goo.gl'||host==='share.google'||
-   host==='google.com'||host==='www.google.com'||host==='maps.google.com'||
-   host==='search.google.com'||host==='business.google.com'
- );
+ try{googleListingUrl(value);return true}catch{return false}
 }, 'Use a Google Business Profile, Maps or review link.');
 const image=z.union([z.literal(''),z.literal('/assets/luleka-farming.png'),z.string().max(350000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)]);
 export const publicProfileSchema=z.object({
@@ -21,5 +16,5 @@ export const publicProfileSchema=z.object({
  social:z.object({facebook:web,instagram:web,linkedin:web,youtube:web}),
 });
 export type PublicProfile=z.infer<typeof publicProfileSchema>;
-export const profileDraftSchema=publicProfileSchema.partial().extend({publishedUrl:web.default(''),publishedAt:text(50).default('')});
+export const profileDraftSchema=publicProfileSchema.partial().extend({publishedUrl:web.default(''),publishedAt:text(50).default(''),googlePlaceId:z.union([z.literal(''),googlePlaceId]).optional()});
 export function demoPublicProfile():PublicProfile{return publicProfileSchema.parse({slug:'luleka-farming-demo',name:'Luleka Farming',tagline:'Growing good things, together.',bio:'A demonstration business showcasing how SMMEs can introduce their services, share their work and collect feedback with Sima Business Hub. This is a fictional example, not an operating supplier.',industry:'Agriculture',location:'South Africa · demonstration',email:'',phone:'',website:'',logo:'/assets/luleka-farming.png',cover:'',primary:'#064b2c',accent:'#e9b400',font:'sans',showBrandKit:true,showContacts:false,demo:true,services:[{title:'Fresh produce',description:'Seasonal vegetable boxes for households and local retailers.'},{title:'Poultry & eggs',description:'Example farm product offering.'},{title:'Local supply',description:'Example repeat supply arrangements for caterers and shops.'}],work:[],social:{facebook:'',instagram:'',linkedin:'',youtube:''}});}

@@ -1,6 +1,7 @@
 import { and,eq } from 'drizzle-orm';
 import { getDb } from '../../../db';
 import { invoiceShares,workspaces,workspaceAccess } from '../../../db/schema';
+import { AcceptSharedQuote } from '../../../components/accept-shared-quote';
 import { InvoicePaper } from '../../../components/invoice-studio';
 import {parseSalesShareKey} from '../../../lib/sales-share';
 import {quoteAsInvoice} from '../../../lib/sales-document';
@@ -13,7 +14,7 @@ export default async function SharedInvoice({params}:{params:Promise<{token:stri
  const unavailable=<main className="paper"><h1>Document unavailable</h1><p>Sign in using the customer email on the document, or request a new copy from the sender.</p></main>;
  if(!/^[a-f0-9-]{72}$/.test(token))return unavailable;
  const db=getDb(),[row]=await db.select().from(invoiceShares).where(eq(invoiceShares.tokenHash,await tokenHash(token))).limit(1);
- if(!row||row.revoked||row.expiresAt<new Date().toISOString())return unavailable;
+ if(!row||/^(project|claim):/.test(row.invoiceId)||row.revoked||row.expiresAt<new Date().toISOString())return unavailable;
  const snapshot=JSON.parse(row.data);
  if(user.emailVerified===false&&user.userId!==row.workspaceId)return unavailable;
  const [grant]=await db.select().from(workspaceAccess).where(and(eq(workspaceAccess.workspaceId,row.workspaceId),eq(workspaceAccess.email,user.email.toLowerCase()))).limit(1);
@@ -25,6 +26,8 @@ export default async function SharedInvoice({params}:{params:Promise<{token:stri
  const quote=data?.quotes.some(q=>q.id===id&&q.status!=='draft')&&savedQuote?.success?savedQuote.data:undefined;
  const current=quote?quoteAsInvoice(quote):kind==='quote'?undefined:data?.invoices.find(i=>i.id===id);
  if(!current||current.status==='draft'||current.details?.voided||(kind==='receipt'&&current.status!=='paid'))return unavailable;
+ const status=data?.quotes.find(item=>item.id===id)?.status;
+ const canAccept=quote&&quote.documentType!=='proforma'&&status==='sent'&&user.emailVerified===true&&quote.customerSnapshot?.email.toLowerCase()===user.email.toLowerCase();
  const documentLabel=quote?(quote.documentType==='proforma'?'PRO FORMA INVOICE':'QUOTATION'):undefined;
- return <main className="shared-sales-document"><p>Secure business document · use Print to save a PDF.</p><InvoicePaper invoice={current} receipt={kind==='receipt'} documentLabel={documentLabel}/></main>;
+ return <main className="shared-sales-document"><p>Secure business document · use Print to save a PDF.</p>{canAccept&&<AcceptSharedQuote token={token}/>} {kind==='quote'&&status==='accepted'&&<p>Quotation accepted.</p>}<InvoicePaper invoice={current} profileUrl={data?.publicProfile.publishedUrl} receipt={kind==='receipt'} documentLabel={documentLabel}/></main>;
 }

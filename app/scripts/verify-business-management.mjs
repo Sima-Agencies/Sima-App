@@ -25,3 +25,12 @@ assert.match(mail.summary,/confirm the order/);
 assert.equal(signedDocumentSchema.safeParse({id:'1',fileId:'2',fileName:'file.pdf',fileSha256:'fake',signatory:'A B',statement:'I agree',signedAt:'today',businessName:'Luleka'}).success,false);
 assert.equal(campaignSchema.safeParse({id:'1',name:'Launch',channel:'email',subject:'Hi',message:'News',contactIds:[],status:'sent_automatically',createdAt:'today'}).success,false);
 console.log('PASS: POS stock and receipts, recorded revenue, legacy workspace defaults, email summaries, signing and campaign bounds.');
+
+const override=checkoutItems([{productId:product.id,quantity:2,unitPrice:7.5}],[product],[])[0];
+assert.equal(override.unitPrice,7.5);
+assert.equal(override.total,15);
+assert.equal(override.tracked,true);
+const oneOff=checkoutItems([{productId:'manual-1',customName:'Haircut',quantity:1,unitPrice:80}],[],[])[0];
+assert.equal(oneOff.total,80);
+assert.equal(oneOff.tracked,false);
+assert.throws(()=>checkoutItems([{productId:'manual-1',customName:'Haircut',quantity:1,unitPrice:-1}],[],[]),/valid price/);

@@ -1,53 +1,137 @@
 'use client';
-import {useState} from 'react';
-import {ArrowUpRight,CalendarDays,ScanLine,FileText,ReceiptText,ShieldCheck,Palette,ShoppingBasket,SearchCheck,BriefcaseBusiness,ArrowRight} from 'lucide-react';
-import type {Workspace} from '../lib/workspace';
-import {money} from '../lib/workspace';
-import {financialSummary} from '../lib/connected-work';
-import {BusinessTrendChart} from './business-trend-chart';
-import {OverviewTaskChecks} from './overview-task-checks';
-import {CustomizableBlock} from './workspace-layout';
+import { useEffect, useState } from 'react';
+import { BriefcaseBusiness, Link2, ScanLine, SearchCheck, Star, Palette } from 'lucide-react';
+import { invoiceAmounts } from '../lib/business-suite';
+import { monthlyCashTrend } from '../lib/business-visuals';
+import { jobReadiness } from '../lib/job-workflow';
+import { defaultTenderKeywords } from '../lib/tenders';
+import { money, type Workspace } from '../lib/workspace';
+import { CustomizableBlock } from './workspace-layout';
 
-type CreateAction='invoice'|'quote'|'customer'|'upload'|'task'|'project'|'flyer'|'profile';
-export function HomeDashboard({data,brandCount,onOpen,onCreate,onTaskChange}:{data:Workspace;brandCount:number;onOpen:(view:string,tab?:string)=>void;onCreate:(action:CreateAction)=>void;onTaskChange?:(project:string,task:string,done:boolean)=>Promise<boolean>}){
- const [section,setSection]=useState('Cash flow');
- const finance=financialSummary(data),today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
- const due=data.jobs.flatMap(job=>job.tasks.filter(task=>!task.done&&task.due&&task.due<=today).map(task=>({...task,project:job.title}))).sort((a,b)=>a.due.localeCompare(b.due));
- const filings=data.taxFilings.filter(f=>f.status!=='filed'&&f.dueDate).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
- const reviews=data.clientProjects.filter(p=>['client','approval'].includes(p.waiting)).length;
- const active=data.jobs.filter(job=>job.status!=='completed');
- const deals=data.crmDeals||[],stages=[{name:'New',match:['New lead','Contacted']},{name:'Qualified',match:['Qualified']},{name:'Proposal',match:['Proposal']},{name:'Won',match:['Won']}];
- const maxStage=Math.max(1,...stages.map(stage=>deals.filter(deal=>stage.match.includes(deal.stage)).length));
- const documented=data.compliance.filter(item=>!!item.fileId).length,readiness=data.compliance.length?Math.round(documented/data.compliance.length*100):0;
- const profilePercent = Math.round(brandCount / 6 * 100);
- const shortcuts = [
-  {id:'tenders', label:'Tenders', description:'Find open bids', icon:SearchCheck, view:'growth', tab:'Tender Notifier'},
-  {id:'scan', label:'Scan documents', description:'Capture or upload', icon:ScanLine, view:'finance', tab:'Scan documents'},
-  {id:'design', label:'Design studio', description:'Design screens and prototypes', icon:Palette, view:'create', tab:'Design studio'},
-  {id:'pos', label:'Point of sale', description:'Record a sale', icon:ShoppingBasket, view:'finance', tab:'Point of sale'},
- ] as const;
- return <div className="home-dashboard focus-home">
-  <section className="home-launchpad" aria-label="Profile and quick actions">
-   <CustomizableBlock id="home.profile" title="Business profile" view="profile" className="home-profile-block">
-    {label=><button type="button" className="home-profile-link" onClick={()=>onOpen('profile')}>
-      <span className="home-profile-ring" aria-hidden="true" style={{backgroundImage:`conic-gradient(var(--home-ring-fill) ${profilePercent}%, var(--home-ring-track) 0)`}}>
-       <strong>{profilePercent}%</strong>
-      </span>
-      <span className="home-entry-copy"><b>{label}</b><small>{brandCount} of 6 details complete</small></span>
-    </button>}
-   </CustomizableBlock>
-   {shortcuts.map(({id,label,description,icon:Icon,view,tab})=>
-     <CustomizableBlock key={id} id={'home.'+id} title={label} view={view} tab={tab} className={'home-entry home-entry-'+id}>
-      {title=><button type="button" className="home-entry-link" onClick={()=>onOpen(view,tab)}>
-       <span className="home-entry-icon"><Icon size={22} aria-hidden="true"/></span>
-       <span className="home-entry-copy"><b>{title}</b><small>{description}</small></span>
-      </button>}
-     </CustomizableBlock>)}
-  </section>
-  <nav className="home-focus-tabs" aria-label="Home views">{['Cash flow','Sales','Priorities','Readiness'].map(item=><button type="button" key={item} aria-pressed={section===item} onClick={()=>setSection(item)}>{item}{item==='Priorities'&&due.length+reviews>0&&<span>{due.length+reviews}</span>}</button>)}</nav>
-  <div className="home-focus-panel" hidden={section!=='Cash flow'}><CustomizableBlock id="home.cash-flow" title="Income and expenses" view="finance" tab="Overview" className="panel home-chart-card">{label=><><div className="home-card-heading"><div><span className="eyebrow">MONEY IN MOTION</span><h3>{label}</h3></div><button className="text-btn" onClick={()=>onOpen('finance','Overview')}>Finance <ArrowUpRight size={15}/></button></div><BusinessTrendChart data={data}/></>}</CustomizableBlock></div>
-  <div className="home-focus-panel" hidden={section!=='Sales'}><CustomizableBlock id="home.sales" title="Sales pipeline" view="crm" tab="Pipeline" className="panel home-summary-card">{label=><><div className="home-card-heading"><div><span className="eyebrow">SALES PIPELINE</span><h3>{label}</h3></div><button className="text-btn" onClick={()=>onOpen('crm','Pipeline')}>Sales <ArrowUpRight size={15}/></button></div><div className="home-pipeline">{stages.map(stage=>{const rows=deals.filter(deal=>stage.match.includes(deal.stage)),value=rows.reduce((sum,deal)=>sum+deal.value,0);return <button key={stage.name} onClick={()=>onOpen('crm','Pipeline')} aria-label={`${stage.name}: ${rows.length} deals worth ${money(value)}`}><span><b>{stage.name}</b><small>{rows.length} · {money(value)}</small></span><span className="home-pipeline-track"><i style={{width:(rows.length?Math.max(10,rows.length/maxStage*100):0)+'%'}}/></span></button>})}</div></>}</CustomizableBlock></div>
-  <div className="home-focus-panel" hidden={section!=='Priorities'}><CustomizableBlock id="home.priorities" title="Your next useful step" view="tasks" className="panel home-today-card">{label=><><div className="home-card-heading"><div><span className="eyebrow">TODAY</span><h3>{label}</h3></div><button className="text-btn" onClick={()=>onOpen('notifications')}>All updates <ArrowUpRight size={15}/></button></div>{filings[0]&&<button className="home-priority-row" onClick={()=>onOpen('finance','Tax filings')}><CalendarDays size={17}/><span><b>{filings[0].type.replaceAll('_',' ')} filing</b><small>{filings[0].dueDate<today?'Overdue':'Due '+filings[0].dueDate}</small></span><ArrowRight size={16}/></button>}{finance.outstanding>0&&<button className="home-priority-row" onClick={()=>onOpen('create','Invoices')}><ReceiptText size={17}/><span><b>Follow up on issued invoices</b><small>{money(finance.outstanding)} still to collect</small></span><ArrowRight size={16}/></button>}{reviews>0&&<button className="home-priority-row" onClick={()=>onOpen('projects','Sima projects')}><FileText size={17}/><span><b>{reviews} SIMA project review{reviews===1?'':'s'}</b><small>Check deliverables and feedback</small></span><ArrowRight size={16}/></button>}<OverviewTaskChecks data={data} onChange={onTaskChange}/>{!due.length&&!filings.length&&!finance.outstanding&&!reviews&&<p className="home-clear">Nothing urgent recorded. Add a task when you’re ready.</p>}<button className="text-btn home-add-task" onClick={()=>onCreate('task')}>Add task <ArrowUpRight size={15}/></button></>}</CustomizableBlock></div>
-  <div className="home-focus-panel home-readiness-panels" hidden={section!=='Readiness'}><CustomizableBlock id="home.readiness" title="Business readiness" view="compliance" tab="Readiness" className="panel home-summary-card">{label=><><div className="home-card-heading"><div><span className="eyebrow">READINESS</span><h3>{label}</h3></div><ShieldCheck size={20}/></div><div className="home-readiness-visual"><div className="home-readiness-ring" style={{background:`conic-gradient(#746791 ${readiness*3.6}deg,#eae3f1 0)`}}><span>{readiness}%</span></div><p><b>{documented} of {data.compliance.length}</b> records with a file.<small>Evidence needs its own review.</small></p></div><button className="text-btn" onClick={()=>onOpen('compliance','Readiness')}>Review documents <ArrowUpRight size={15}/></button></>}</CustomizableBlock><CustomizableBlock id="home.projects" title="Active work" view="projects" className="panel home-summary-card">{label=><><div className="home-card-heading"><div><span className="eyebrow">PROJECTS</span><h3>{label}</h3></div><BriefcaseBusiness size={20}/></div><div className="home-project-list">{active.slice(0,2).map(job=>{const done=job.tasks.filter(task=>task.done).length;return <button key={job.id} onClick={()=>onOpen('projects')}><span><b>{job.title}</b><small>{done} of {job.tasks.length} tasks complete</small></span><span className="home-project-track"><i style={{width:(job.tasks.length?done/job.tasks.length*100:0)+'%'}}/></span></button>})}{!active.length&&<p>No active projects recorded.</p>}</div><button className="text-btn" onClick={()=>onOpen('projects')}>Open projects <ArrowUpRight size={15}/></button></>}</CustomizableBlock></div>
- </div>;
+const shortcuts = [
+  { id: 'jobs', title: 'Job cards', description: 'Quote to handover', icon: BriefcaseBusiness, view: 'jobs', tab: undefined },
+  { id: 'tenders', title: 'Tenders', description: 'Find open opportunities', icon: SearchCheck, view: 'growth', tab: 'Tenders' },
+  { id: 'scan', title: 'Scan documents', description: 'Capture or upload', icon: ScanLine, view: 'finance', tab: 'Scan documents' },
+  { id: 'clients', title: 'Client pages', description: 'Share review links', icon: Link2, view: 'projects', tab: 'Sima projects' },
+  { id: 'design', title: 'Design templates', description: 'Start from a design', icon: Palette, view: 'create', tab: 'Graphics' },
+] as const;
+
+type TenderSummary = { open: number; closing: number; checkedAt: string; partial: boolean; unavailable: boolean };
+
+function HomeTenders({ keywords, province, onOpen }: { keywords: string; province: string; onOpen: () => void }) {
+  const [summary, setSummary] = useState<TenderSummary | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const view = window.matchMedia('(max-width: 1100px), (hover: none) and (max-width: 1366px)');
+    let controller: AbortController | undefined;
+    function load() {
+      if (!view.matches || controller) return;
+      controller = new AbortController();
+      const signal = controller.signal;
+      const params = new URLSearchParams({ summary: '1', q: keywords, province });
+      fetch('/api/tenders?' + params, { signal }).then(async response => {
+        if (!response.ok) throw Error('Tender summary unavailable');
+        const value = await response.json() as TenderSummary;
+        if (!signal.aborted) setSummary(value);
+      }).catch(() => { if (!signal.aborted) setFailed(true); });
+    }
+    load();
+    view.addEventListener('change', load);
+    return () => { view.removeEventListener('change', load); controller?.abort(); };
+  }, [keywords, province]);
+  return <button type="button" className="sima-home-tenders panel" onClick={onOpen}>
+    <span className="sima-tender-icon"><SearchCheck size={22}/></span>
+    <span className="sima-tender-copy"><b>Tenders</b><small>{failed ? 'Saved feed unavailable' : summary?.unavailable ? 'Showing the last saved feed' : summary?.partial ? 'Saved feed · partial coverage' : summary ? 'From the saved feed' : 'Checking the saved feed…'}</small></span>
+    {summary?.checkedAt && <span className="sima-tender-stats"><span><b>{summary.open}</b><small>open</small></span><i aria-hidden style={{height: summary.open ? Math.max(12, summary.closing / summary.open * 100) + '%' : '12%'}}/><span><b>{summary.closing}</b><small>due in 7 days</small></span></span>}
+  </button>;
+}
+
+export function HomeDashboard({ data, brandCount, onOpen, onJob }: {
+  data: Workspace; brandCount: number;
+  onOpen: (view: string, tab?: string) => void; onJob: (id: string) => void;
+}) {
+  const [monthIndex, setMonthIndex] = useState(5);
+  const months = monthlyCashTrend(data);
+  const month = months[monthIndex];
+  const top = Math.max(1, ...months.flatMap(item => [item.receipts, item.expenses]));
+  const waiting = data.jobs.filter(job => job.status === 'planned' && jobReadiness(data, job).state === 'awaiting_deposit');
+  const stages = [
+    { label: 'Quote approved', count: data.quotes.filter(quote => quote.status === 'accepted').length },
+    { label: 'Job created', count: data.jobs.filter(job => job.status === 'planned' && !waiting.includes(job)).length },
+    { label: 'Awaiting deposit', count: waiting.length },
+    { label: 'In progress', count: data.jobs.filter(job => job.status === 'in_progress' && !job.tasks.some(task => task.stage === 'review')).length },
+    { label: 'Client review', count: data.jobs.filter(job => job.status !== 'completed' && job.tasks.some(task => task.stage === 'review')).length },
+    { label: 'Final handover', count: data.jobs.filter(job => job.status === 'completed').length },
+  ];
+  const stageMax = Math.max(1, ...stages.map(stage => stage.count));
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' });
+  const issued = data.invoices.filter(item => item.status !== 'draft' && !item.details?.voided);
+  const totals = issued.reduce((acc, item) => {
+    const amounts = invoiceAmounts(item.lines, item.details);
+    const paid = item.status === 'paid' ? amounts.total : amounts.paid;
+    const balance = Math.max(0, amounts.total - paid);
+    acc.paid += paid;
+    if (item.dueDate && item.dueDate.slice(0, 10) < today) acc.overdue += balance;
+    else acc.open += balance;
+    return acc;
+  }, { paid: 0, open: 0, overdue: 0 });
+  const billed = totals.paid + totals.open + totals.overdue;
+  const percentage = (amount: number) => billed ? Math.round(amount / billed * 100) : 0;
+  const collected = percentage(totals.paid);
+  const profile = Math.round(brandCount / 6 * 100);
+  const work = waiting.slice(0, 3).map(job => ({
+    name: job.title, detail: 'Deposit still outstanding', action: 'Open job', open: () => onJob(job.id),
+  }));
+  const reviews = data.clientProjects.filter(project => project.waiting === 'approval').length;
+  const next = [
+    ...work,
+    ...(reviews ? [{ name: 'Client approvals', detail: reviews + ' ready to review', action: 'Review', open: () => onOpen('projects', 'Sima projects') }] : []),
+    ...(totals.overdue ? [{ name: 'Overdue invoices', detail: money(totals.overdue) + ' outstanding', action: 'View invoices', open: () => onOpen('create', 'Invoices') }] : []),
+  ].slice(0, 3);
+  return <div className="sima-home">
+    <section className="sima-home-focus">
+      <div><span>NEEDS YOU TODAY</span><h3>{waiting.length ? waiting.length + (waiting.length === 1 ? ' job is' : ' jobs are') + ' waiting on a deposit' : reviews ? reviews + (reviews === 1 ? ' client approval is' : ' client approvals are') + ' waiting' : totals.overdue ? 'Follow up on overdue invoices' : 'You’re ready for the next job'}</h3>
+      <p>{waiting.length ? 'Confirm a deposit before starting work.' : totals.overdue ? money(totals.overdue) + ' is overdue.' : 'Keep jobs, approvals and deadlines in view.'}</p></div>
+      <button className="btn" onClick={() => onOpen('jobs')}>Open job cards</button>
+    </section>
+    <section className="sima-home-shortcuts" aria-label="Quick access">
+      {shortcuts.map(({ id, title, description, icon: Icon, view, tab }) =>
+        <CustomizableBlock className="sima-home-tile panel" key={id} id={'home.' + id} title={title} view={view} tab={tab}>
+          {label => <button onClick={() => onOpen(view, tab)}><span><Icon size={19}/></span><div><b>{label}</b><small>{description}</small></div></button>}
+        </CustomizableBlock>)}
+    </section>
+    <div className="sima-home-middle">
+      <CustomizableBlock className="sima-home-pipeline sima-card-link panel" id="home.job-pipeline" title="Where every job stands" view="jobs">
+        {title => <><header><div><small>JOB PIPELINE</small><h3>{title}</h3></div><button className="text-btn sima-card-destination" onClick={() => onOpen('jobs')}>All jobs</button></header>
+          {stages.map(({ label, count }, index) => <div className="sima-pipeline-row" key={label}><span>{label}</span><div><i data-stage={index} style={{ width: (count / stageMax * 100) + '%' }}/></div><b>{count}</b></div>)}
+        </>}
+      </CustomizableBlock>
+      <CustomizableBlock className="sima-home-chart sima-card-link panel" id="home.cash-flow" title="Income and expenses" view="finance" tab="Overview">
+        {title => <><header><div><small>MONEY IN MOTION</small><h3>{title}</h3></div><button className="text-btn sima-card-destination" onClick={() => onOpen('finance', 'Overview')}>Finance</button></header>
+          <div className="sima-chart-key"><span>Receipts</span><span>Expenses</span><small>Last six months · ZAR</small></div>
+          <div className="sima-chart-main">
+            <div className="sima-chart-scale" aria-hidden>{[1, .75, .5, .25, 0].map(tick => <span key={tick}>{Math.round(tick * top).toLocaleString('en-ZA', { notation: 'compact' })}</span>)}</div>
+            <div className="sima-chart-bars">{months.map((item, index) => <button key={item.key} aria-pressed={index === monthIndex} aria-label={item.label + ': receipts ' + money(item.receipts) + ', expenses ' + money(item.expenses)} onFocus={() => setMonthIndex(index)} onClick={() => onOpen('finance', 'Overview')}><i style={{ height: item.receipts / top * 100 + '%' }}/><i style={{ height: item.expenses / top * 100 + '%' }}/><small>{item.label}</small></button>)}</div>
+          </div>
+          <p className="sima-chart-summary" aria-live="polite">{month.label} <b>{money(month.receipts)}</b> received · <b>{money(month.expenses)}</b> expenses</p>
+        </>}
+      </CustomizableBlock>
+    </div>
+    <div className="sima-home-bottom">
+      <section className="panel sima-home-next"><header><div><small>NEXT STEPS</small><h3>Waiting on someone</h3></div></header>
+        {next.length ? next.map(item => <div key={item.name}><span><b>{item.name}</b><small>{item.detail}</small></span><button className="btn" onClick={item.open}>{item.action}</button></div>) : <p>No urgent follow-ups recorded.</p>}
+      </section>
+      <section className="panel sima-home-receivables sima-card-link"><header><div><small>GET PAID</small><h3>Receivables</h3></div><button className="text-btn sima-card-destination" onClick={() => onOpen('create', 'Invoices')}>Invoices</button></header>
+        <div className="sima-receivable-body"><div className="sima-receivable-ring" style={{ background: billed ? `conic-gradient(#60477f ${collected}%, #e0a185 0 ${Math.min(100, collected + percentage(totals.open))}%, #251a35 0)` : 'var(--surface-soft)' }}><span><b>{collected}%</b><small>collected</small></span></div>
+          <dl>{[['Paid', totals.paid], ['Open', totals.open], ['Overdue', totals.overdue]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{percentage(Number(value))}%</dd></div>)}</dl></div>
+      </section>
+      <CustomizableBlock id="home.profile" title="Business profile" view="profile" className="sima-home-profile sima-card-link">
+        {title => <><div><div className="sima-profile-ring" style={{ background: `conic-gradient(#d3fb20 ${profile}%, #ffffff30 0)` }}><b>{profile}%</b></div><span><h3>{title}</h3><small>{brandCount} of 6 details complete</small></span></div>
+          <button className="btn sima-card-destination" onClick={() => onOpen('profile')}>{profile === 100 ? 'Open profile' : 'Finish profile'}</button>
+        </>}
+      </CustomizableBlock>
+    </div>
+    <HomeTenders keywords={data.tenderPreferences.keywords || defaultTenderKeywords(data)} province={data.tenderPreferences.province} onOpen={() => onOpen('growth', 'Tenders')}/>
+    <section className="panel sima-home-google"><Star size={22}/><div><b>Show your Google reviews to clients</b><small>Connect your Maps or review link in Business profile.</small></div><button className="btn" onClick={() => onOpen('profile')}>Connect Google Business Profile</button></section>
+  </div>;
 }

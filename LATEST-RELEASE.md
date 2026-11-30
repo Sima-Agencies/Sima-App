@@ -1,12 +1,15 @@
-# Sima Business Hub - current release
+# Sima Business Hub — live Site source
 
-Release 22 - 7 November 2026
+**Release 66 · 30 November 2026**
 
-Live: https://app.simaagencies.co.za/
-Public demonstration: https://app.simaagencies.co.za/demo
+- Live app: https://app.simaagencies.co.za/
+- Public demo: https://app.simaagencies.co.za/demo
+- Source: [`app/`](app/), matched file for file to the deployed Sites source commit `3a6d3e178e020e0e70abe0830f83cfab88134479`.
 
-Source: `app/`. This release combines the six-area navigation and action-centred Home with the newer GitHub workspace service refactor. The areas are Home, Manage, Build, Protect, Grow and My Business. Create and SIMA Desk remain immediately accessible; all earlier view keys, forms, APIs and stored records are retained. The full expansion brief and feature map are in `app/docs/`.
+This update brings the Base44-inspired Home, guided area journeys, finance and sales screens, job cards, tender workspace, brand starter, camera scanning, POS, tax preparation, lead discovery from public map listings, internal follow-up tasks, and expanded workspace search. Invoice searches now show individual saved invoices before tool links. The existing cPanel release in `cpanel/` is separate.
 
-Validated: TypeScript, production build, existing unit suite, legacy destination preservation and interactive navigation checks. The refactored workspace error constructor was corrected so detailed invoice validation errors compile. No schema migration is included. External provider connections still require authorised credentials.
+Checks on the deployed source: TypeScript, unit suite, production build, and a public-demo browser check of Leads and invoice search/navigation. The public demo uses fictional records.
 
-The original repository and cPanel implementation remain available in their existing locations. `app/` uses the Sites Workers runtime; it should not replace the cPanel application without adapting and testing its runtime bindings.
+External WhatsApp, Facebook, LinkedIn, OneDrive, live bank feeds, and government filing connections require service accounts or approved API access. Lead discovery currently uses public business listings; it does not scrape social networks. Internal automations create tasks when the workspace is opened or saved, or when checks are run; they do not send unattended external messages. Payment and proof-of-payment verification are not equivalent to bank confirmation. AI requires configured credentials and an authenticated workspace to verify end to end.
+
+The live site is published through Sites; a GitHub push alone does not deploy it. This branch mirrors the deployed source for review and future development.
