@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {bookingSettingsSchema,bookingSlots,bookingStartAllowed,endOfSlot} from '../lib/booking.ts';
+import {bookingSettingsSchema,bookingRequestSchema,bookableServices,bookingSlots,bookingStartAllowed,endOfSlot} from '../lib/booking.ts';
+import {emptyWorkspace} from '../lib/workspace.ts';
 
 const settings=bookingSettingsSchema.parse({enabled:true,weekdays:[1,2,3,4,5],openTime:'09:00',closeTime:'11:00',slotMinutes:60,noticeHours:0});
+assert.equal(bookingSettingsSchema.parse({}).enabled,true);
+const workspace=emptyWorkspace();
+workspace.publicProfile.services=[{title:'Strategy session',description:''}];
+workspace.products=[{name:'Logo design',active:true}];
+workspace.quotes=[{lines:[{description:'Website design'}]}];
+workspace.invoices=[{lines:[{description:'Logo design'},{description:'Social media setup'}]}];
+assert.deepEqual(bookableServices(workspace,['Consultation','Logo design']),['Consultation','Logo design','Strategy session','Website design','Social media setup']);
+assert.equal(bookingRequestSchema.safeParse({startAt:'2026-12-01T10:00',name:'Client',email:'client@example.com',service:'Other',otherService:'Custom design',consent:true}).success,true);
+assert.equal(bookingRequestSchema.safeParse({startAt:'2026-12-01T10:00',name:'Client',email:'client@example.com',service:'Other',consent:true}).success,false);
 const now=new Date('2026-11-30T06:00:00.000Z');
 assert.deepEqual(bookingSlots(settings,'2026-11-30',[],now),['2026-11-30T09:00','2026-11-30T10:00']);
 assert.deepEqual(bookingSlots(settings,'2026-11-30',[{startAt:'2026-11-30T09:00',endAt:'2026-11-30T10:00'}],now),['2026-11-30T10:00']);

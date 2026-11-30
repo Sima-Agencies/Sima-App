@@ -1,28 +1,34 @@
 import {z} from 'zod';
+import type {Workspace} from './workspace';
 
 const clockTime=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const bookingSettingsSchema=z.object({
- enabled:z.boolean().default(false),
+ enabled:z.boolean().default(true),
  weekdays:z.array(z.number().int().min(0).max(6)).max(7).default([1,2,3,4,5]),
  openTime:clockTime.default('09:00'),
  closeTime:clockTime.default('17:00'),
  slotMinutes:z.union([z.literal(30),z.literal(60),z.literal(90)]).default(60),
  noticeHours:z.number().int().min(0).max(72).default(2),
  maxDays:z.number().int().min(7).max(120).default(60),
- services:z.array(z.string().trim().min(1).max(100)).min(1).max(20).default(['Consultation']),
+ services:z.array(z.string().trim().min(1).max(100)).min(1).max(50).default(['Consultation']),
 }).refine(value=>minutes(value.closeTime)>minutes(value.openTime),{message:'Closing time must be after opening time.'});
 export type BookingSettings=z.infer<typeof bookingSettingsSchema>;
 export type BusySlot={startAt:string;endAt:string};
+export function bookableServices(workspace:Workspace|undefined,manual:string[]=[]){
+ const names=[...manual,...(workspace?.publicProfile.services||[]).map(item=>item.title),...(workspace?.products||[]).filter(item=>item.active).map(item=>item.name),...(workspace?.quotes||[]).flatMap(item=>item.lines.map(line=>line.description)),...(workspace?.invoices||[]).flatMap(item=>item.lines.map(line=>line.description))];
+ const seen=new Set<string>();return names.map(name=>name.replace(/\s+/g,' ').trim()).filter(name=>{if(!name||name.length>100||seen.has(name.toLocaleLowerCase()))return false;seen.add(name.toLocaleLowerCase());return true}).slice(0,50);
+}
 export const bookingRequestSchema=z.object({
  startAt:z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/),
  name:z.string().trim().min(2).max(120),
  email:z.union([z.literal(''),z.string().trim().email().max(160)]).default(''),
  phone:z.string().trim().max(60).default(''),
  service:z.string().trim().min(1).max(100),
+ otherService:z.string().trim().max(100).default(''),
  notes:z.string().trim().max(1000).default(''),
  consent:z.literal(true),
  website:z.string().max(200).default(''),
-}).refine(value=>Boolean(value.email||value.phone),{message:'Add an email address or phone number.'});
+}).refine(value=>Boolean(value.email||value.phone),{message:'Add an email address or phone number.'}).refine(value=>value.service!=='Other'||Boolean(value.otherService),{message:'Describe the service you need.'});
 
 export function minutes(value:string){const [hours,mins]=value.split(':').map(Number);return hours*60+mins}
 function localDate(value:string){const date=new Date(value+'T12:00:00+02:00');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value?date:null}

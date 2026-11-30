@@ -1,7 +1,8 @@
 import {env} from 'cloudflare:workers';
 import {z} from 'zod';
 import {getChatGPTUser} from '../../chatgpt-auth';
-import {bookingSettingsSchema} from '../../../lib/booking';
+import {bookingSettingsSchema,bookableServices} from '../../../lib/booking';
+import {workspaceSchema} from '../../../lib/workspace';
 import {resolveWorkspace} from '../../../lib/workspace-access';
 import {isSameOrigin,readBoundedJson} from '../../../lib/request-security';
 
@@ -14,7 +15,10 @@ export async function GET(request:Request){
  try{const {key}=await access(request),db=env.DB!;
   const row=await db.prepare('SELECT token,enabled,weekdays,open_time,close_time,slot_minutes,notice_hours,max_days,services FROM sima_booking_schedules WHERE workspace_id=?').bind(key).first<ScheduleRow>();
   const bookings=await db.prepare("SELECT id,start_at AS startAt,end_at AS endAt,name,email,phone,service,notes,status,created_at AS createdAt FROM sima_bookings WHERE workspace_id=? AND start_at>=? ORDER BY start_at LIMIT 300").bind(key,new Date(Date.now()-30*86400000).toISOString().slice(0,10)).all();
-  return Response.json({settings:row?settings(row):bookingSettingsSchema.parse({}),url:row?new URL('/book/'+row.token,request.url).href:'',bookings:bookings.results},{headers:{'Cache-Control':'no-store'}});
+  const saved=await db.prepare('SELECT data FROM sima_workspaces WHERE user_id=?').bind(key).first<{data:string}>();
+  let workspace;try{if(saved)workspace=workspaceSchema.safeParse(JSON.parse(saved.data)).data}catch{/* Keep manual services if an older workspace needs repair. */}
+  const config=row?settings(row):bookingSettingsSchema.parse({});
+  return Response.json({settings:{...config,services:bookableServices(workspace,config.services)},url:row?new URL('/book/'+row.token,request.url).href:'',bookings:bookings.results},{headers:{'Cache-Control':'no-store'}});
  }catch(error){return Response.json({error:error instanceof Error?error.message:'Unable to load bookings.'},{status:403});}
 }
 

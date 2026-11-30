@@ -1,7 +1,18 @@
 import type { PublicProfile } from './profile-schema';
 
-export type WebsiteSuggestions = Partial<Pick<PublicProfile,'name'|'tagline'|'bio'|'location'|'email'|'phone'|'social'>>;
+export type WebsiteSuggestions = Partial<Pick<PublicProfile,'name'|'tagline'|'bio'|'location'|'email'|'phone'|'social'|'services'|'logo'>>;
 export type WebsiteProfilePreview = { source: string; suggestions: WebsiteSuggestions };
+export function websiteLogoSource(scripts:string[]){
+ for(const source of scripts)try{
+  const root=JSON.parse(source) as Record<string,unknown>;
+  const entries=[root,...(Array.isArray(root['@graph'])?root['@graph']:[])];
+  for(const entry of entries){if(!entry||typeof entry!=='object')continue;const logo=(entry as Record<string,unknown>).logo;
+   if(typeof logo==='string')return logo;
+   if(logo&&typeof logo==='object'){const url=(logo as Record<string,unknown>).url;if(typeof url==='string')return url;}
+  }
+ }catch{/* Ignore broken structured data. */}
+ return '';
+}
 
 export function publicWebsiteUrl(value: string): URL {
  const url = new URL(/^https?:\/\//i.test(value.trim())?value.trim():'https://'+value.trim());
@@ -60,9 +71,23 @@ export function websiteSuggestions(meta: Record<string,string>, title: string, h
  const bio=clean(business.description||meta.description||meta['og:description']||meta['twitter:description'],4000);
  const email=clean(business.email,160).replace(/^mailto:/i,'');
  const phone=clean(business.telephone,50);
+ const serviceNames:string[]=[];
+ function collectServices(value:unknown,depth=0){
+  if(!value||depth>5||serviceNames.length>=12)return;
+  if(Array.isArray(value)){value.forEach(item=>collectServices(item,depth+1));return}
+  if(typeof value!=='object')return;
+  const item=value as RecordData;
+  const type=[item['@type']].flat().join(' ');
+  const offered=item.itemOffered&&typeof item.itemOffered==='object'?(item.itemOffered as RecordData).name:'';
+  const name=clean(item.name||offered,120);
+  if(/Service|Product/i.test(type)&&name&&!serviceNames.some(existing=>existing.toLowerCase()===name.toLowerCase()))serviceNames.push(name);
+  for(const key of ['hasOfferCatalog','itemListElement','itemOffered','makesOffer','hasOffer','offers','service'])collectServices(item[key],depth+1);
+ }
+ collectServices(business);
  return {
   ...(name?{name}:{}),...(tagline&&tagline!==name?{tagline}:{}),...(bio?{bio}:{}),...(location?{location}:{}),
   ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?{email}:{}),...(phone?{phone}:{}),
   ...(Object.values(social).some(Boolean)?{social}:{}),
+  ...(serviceNames.length?{services:serviceNames.map(title=>({title,description:''}))}:{}),
  };
 }

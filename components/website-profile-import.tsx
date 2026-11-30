@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { WebsiteProfilePreview, WebsiteSuggestions } from '../lib/website-profile';
 
-const fields = [['name','Business name'],['tagline','Tagline'],['bio','About the business'],['location','Location'],['email','Email'],['phone','Phone'],['social','Social links']] as const;
+const fields = [['name','Business name'],['tagline','Tagline'],['bio','About the business'],['location','Location'],['email','Email'],['phone','Phone'],['social','Social links'],['services','Services'],['logo','Logo']] as const;
 
 export function WebsiteProfileImport({workspace,website,onUse}:{
  workspace:string;website:string;onUse:(suggestions:WebsiteSuggestions,source:string)=>void;
@@ -33,7 +33,7 @@ export function WebsiteProfileImport({workspace,website,onUse}:{
     const value=preview.suggestions[key];if(!value)return null;
     return <label className="check-label" key={key}><input type="checkbox" checked={selected.has(key)} onChange={event=>{
      const next=new Set(selected);if(event.target.checked)next.add(key);else next.delete(key);setSelected(next);
-    }}/><span><b>{label}</b><small>{typeof value==='string'?value:Object.values(value).filter(Boolean).join(' · ')}</small></span></label>;
+    }}/><span><b>{label}</b><small>{key==='logo'?'Image found on your website':key==='services'&&Array.isArray(value)?value.map(item=>item.title).join(' · '):typeof value==='string'?value:Object.values(value).filter(Boolean).join(' · ')}</small></span></label>;
    })}
    <button type="button" className="btn primary" onClick={()=>{
     const chosen=Object.fromEntries(Object.entries(preview.suggestions).filter(([key])=>selected.has(key as keyof WebsiteSuggestions))) as WebsiteSuggestions;

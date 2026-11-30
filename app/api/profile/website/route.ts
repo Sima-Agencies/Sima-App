@@ -4,7 +4,7 @@ import { reserveAIRequest } from '../../../../lib/ai-quota';
 import { getChatGPTUser } from '../../../chatgpt-auth';
 import { resolveWorkspace } from '../../../../lib/workspace-access';
 import { isSameOrigin, readBoundedBytes, readBoundedJson } from '../../../../lib/request-security';
-import { publicDnsAddress, publicWebsiteUrl, websiteSuggestions } from '../../../../lib/website-profile';
+import { publicDnsAddress, publicWebsiteUrl, websiteSuggestions,websiteLogoSource } from '../../../../lib/website-profile';
 
 const noStore = { 'Cache-Control':'no-store' };
 const maxBytes = 1_250_000;
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   const parser=new HTMLRewriter()
    .on('meta',{element(element){
     const key=(element.getAttribute('property')||element.getAttribute('name')||'').toLowerCase();
-    if(['og:site_name','description','og:description','twitter:description'].includes(key)&&!meta[key])meta[key]=(element.getAttribute('content')||'').slice(0,5000);
+    if(['og:site_name','description','og:description','twitter:description','og:logo'].includes(key)&&!meta[key])meta[key]=(element.getAttribute('content')||'').slice(0,5000);
    }})
    .on('title',{text(chunk){if(title.length<500)title+=chunk.text.slice(0,500-title.length);}})
    .on('h1',{text(chunk){if(heading.length<160)heading+=chunk.text.slice(0,160-heading.length);}})
@@ -70,6 +70,18 @@ export async function POST(request: Request) {
    }});
   await parser.transform(new Response(bytes.buffer as ArrayBuffer,{headers:{'Content-Type':'text/html; charset=utf-8'}})).arrayBuffer();
   const suggestions=websiteSuggestions(meta,title,heading,scripts);
+  const logoSource=websiteLogoSource(scripts)||meta['og:logo'];
+  if(logoSource)try{
+   const imageUrl=new URL(logoSource,url);
+   if(imageUrl.protocol==='https:'&&imageUrl.hostname===url.hostname&&!imageUrl.username&&!imageUrl.password&&!imageUrl.port){
+    const logoResponse=await fetch(imageUrl,{redirect:'error',signal:AbortSignal.timeout(5000)});
+    const mime=(logoResponse.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+    if(logoResponse.ok&&['image/png','image/jpeg','image/webp'].includes(mime)){
+     const image=await readBoundedBytes(logoResponse,200000);
+     suggestions.logo=`data:${mime};base64,${btoa(Array.from(image,byte=>String.fromCharCode(byte)).join(''))}`;
+    }else await logoResponse.body?.cancel();
+   }
+  }catch{/* The logo is optional. Keep the text and service suggestions. */}
   if(!Object.keys(suggestions).length)return Response.json({error:'This page did not advertise any profile details. Try the business home page or enter the details manually.'},{status:422,headers:noStore});
   return Response.json({source:url.href,suggestions},{headers:noStore});
  }catch(error){
