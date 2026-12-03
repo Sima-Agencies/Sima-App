@@ -1,0 +1,17 @@
+'use client';
+import {useState} from 'react';
+import type {Workspace} from '../lib/workspace';
+import {importRefrensRecords,type RefrensImportResult} from '../lib/refrens-import';
+
+type Kind='clients'|'invoices'|'quotes';
+export function RefrensImport({data,save,readOnly}:{data:Workspace;save:(next:Workspace)=>Promise<boolean>;readOnly:boolean}){
+ const [files,setFiles]=useState<Partial<Record<Kind,string>>>({}),[result,setResult]=useState<RefrensImportResult|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[reviewed,setReviewed]=useState(false);
+ async function read(kind:Kind,file:File){if(file.size>2_000_000){setMessage('Each CSV must be below 2 MB.');return;}const value=await file.text();setFiles(previous=>({...previous,[kind]:value}));setResult(null);setReviewed(false);setMessage(file.name+' is ready to preview.');}
+ function prepare(){try{if(!files.clients||!files.invoices||!files.quotes)throw Error('Choose all three supplied CSV files.');const preview=importRefrensRecords(data,files.clients,files.invoices,files.quotes);setResult(preview);setReviewed(false);setMessage('Preview prepared. Review the counts and any amount differences before importing.');}catch(error){setResult(null);setMessage(error instanceof Error?error.message:'Unable to read these exports.');}}
+ return <section className="panel form-panel"><span className="eyebrow">SIMA AGENCIES · HISTORICAL RECORDS</span><h2>Import clients, invoices and quotations</h2><p>Choose the three Refrens CSV exports. This adds only missing document numbers, links their customers, and builds a reusable product and service list. Existing records stay in place.</p>
+  <div className="form-grid">{([['clients','Clients.csv'],['invoices','Invoices line items.csv'],['quotes','Quotations line items.csv']] as const).map(([kind,label])=><label key={kind}>{label}<input type="file" accept=".csv,text/csv" disabled={readOnly||busy} onChange={event=>{const file=event.target.files?.[0];if(file)read(kind,file).catch(()=>setMessage('Unable to read '+label+'.'));}}/>{files[kind]&&<small>Ready</small>}</label>)}</div>
+  <button className="btn" disabled={readOnly||busy||!files.clients||!files.invoices||!files.quotes} onClick={prepare}>Preview records</button>
+  {message&&<p role="status">{message}</p>}
+  {result&&<div className="note-card"><h3>Ready to add</h3><p>{result.added.customers} customers · {result.added.invoices} invoices · {result.added.quotations} quotations · {result.added.products} products and services.</p><p>{result.warnings.length} documents have totals that differ from the source due plus paid amount. Their source amounts are retained in document activity for review.</p>{result.warnings.length>0&&<details><summary>Review amount differences</summary><div style={{maxHeight:250,overflowY:'auto'}}>{result.warnings.map(warning=><p key={warning}>{warning}</p>)}</div></details>}<label><input type="checkbox" checked={reviewed} onChange={event=>setReviewed(event.target.checked)}/> I reviewed the import totals and understand that historical payment amounts are imported records, not bank verification.</label><button className="btn primary" disabled={!reviewed||busy||readOnly} onClick={async()=>{setBusy(true);try{if(await save(result.workspace)){setMessage('Historical records imported. Refresh the page to see updated totals.');setResult(null);setFiles({});}else setMessage('Import was not saved. Check the workspace message and retry.');}finally{setBusy(false);}}}>Import into this workspace</button></div>}
+ </section>;
+}

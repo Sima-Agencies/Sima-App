@@ -190,7 +190,21 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
   }else{
    updated.invoices=data.invoices.some(i=>i.id===next.id)?data.invoices.map(i=>i.id===next.id?next:i):[...data.invoices,next];
   }
-  if (next.status==='sent' && (isProforma || !isQuote) && (isQuote ? currentQuote?.status!=='sent' : existing?.status!=='sent' && existing?.status!=='paid')) {
+   if(!titleOnly){
+    const catalogue=new Map((updated.salesItems||[]).map(item=>[item.description.trim().toLowerCase(),item]));
+    const products=new Map(updated.products.map(item=>[item.name.trim().toLowerCase(),item]));
+    for(const line of next.lines.filter(item=>item.description.trim())){
+     const itemKey=line.description.trim().toLowerCase();
+     const reusable={...line,description:line.description.trim(),quantity:1,groupId:undefined,discountPercent:undefined};
+     if(catalogue.has(itemKey)||catalogue.size<200)catalogue.set(itemKey,reusable);
+     const old=products.get(itemKey);
+     if(old)products.set(itemKey,{...old,price:line.rate,description:(line.detail||old.description).slice(0,1000),customerIds:next.customerId?Array.from(new Set([...(old.customerIds||[]),next.customerId])):old.customerIds});
+     else if(products.size<500)products.set(itemKey,{id:crypto.randomUUID(),name:line.description.trim().slice(0,160),sku:'',description:(line.detail||'').slice(0,1000),unit:line.unit?.slice(0,40)||'each',cost:0,price:line.rate,openingStock:0,reorderAt:0,supplierId:'',customerIds:next.customerId?[next.customerId]:[],active:true,createdAt:new Date().toISOString()});
+    }
+    updated.salesItems=Array.from(catalogue.values());updated.products=Array.from(products.values());
+    if(!isQuote){updated.invoiceTemplate=invoiceDetailsSchema.parse({...updated.invoiceTemplate,...next.details,bank:next.details?.bank||'',terms:next.details?.terms||'',payments:[],events:[],issuedAt:'',voided:false});updated.salesNotes=next.notes;}
+   }
+   if (next.status==='sent' && (isProforma || !isQuote) && (isQuote ? currentQuote?.status!=='sent' : existing?.status!=='sent' && existing?.status!=='paid')) {
    const ref={kind:isProforma?'proforma' as const:'invoice' as const,id:next.id};
    if (selectedJob) {
     if(!data.jobs.some(job=>job.id===selectedJob&&job.customerId===next.customerId)){setMessage('Select a job for the same customer.');return false;}
@@ -326,11 +340,11 @@ Thank you.`;}
      <label>Phone<input type="tel" value={contactDraft.phone} maxLength={60} onChange={event=>setContactDraft({...contactDraft,phone:event.target.value})}/></label>
      <div className="button-row"><button type="button" className="btn primary" onClick={applyContact}>Use customer</button><button type="button" className="btn" onClick={()=>setContactMode(null)}>Cancel</button></div>
     </div>}</>,
-    beforeItems:<WorkflowDraft kind="salesDocument" readOnly={demo} context={JSON.stringify({kind:label,business:invoice.brand.business,title:invoice.title,items:invoice.lines.map(line=>line.description),notes:invoice.notes}).slice(0,14000)} onUse={suggestion=>{
-      const suggested=(suggestion.items||'').split(/\r?\n/).map(line=>line.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim().slice(0,300)).filter(Boolean);
+     beforeItems:<WorkflowDraft kind="salesDocument" readOnly={demo} context={JSON.stringify({kind:label,business:invoice.brand.business,customer:invoice.customerSnapshot?.company||invoice.customerSnapshot?.name,title:invoice.title,items:invoice.lines.map(line=>({name:line.description,description:line.detail,quantity:line.quantity,unit:line.unit,priceZAR:line.rate})),terms:details.terms,notes:invoice.notes}).slice(0,14000)} onUse={suggestion=>{
+       const suggested=(suggestion.items||'').split(/\r?\n/).map(text=>{const parts=text.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').split('|').map(part=>part.trim());const description=(parts[0]||'').slice(0,300);const quantity=Number(parts[2]);const rate=Number((parts[3]||'').replace(/[^\d.]/g,''));return description?{...cleanLine,description,detail:(parts[1]||'').slice(0,1800),quantity:Number.isFinite(quantity)&&quantity>0?quantity:1,rate:Number.isFinite(rate)&&rate>=0?rate:0}:null}).filter(line=>line!==null) as Line[];
       const current=invoice.lines.filter(line=>line.description.trim()||line.rate);
-      patch({title:suggestion.title||invoice.title,notes:suggestion.notes||invoice.notes,lines:suggested.length?[...current,...suggested.map(description=>({...cleanLine,description}))].slice(0,50):invoice.lines});
-      setMessage('Draft wording added. Review quantities and prices before issuing.');
+       patch({title:suggestion.title||invoice.title,notes:suggestion.notes||invoice.notes,lines:suggested.length?[...current,...suggested].slice(0,50):invoice.lines});
+       setMessage('Draft items added with available descriptions, quantities and prices. Check every figure before issuing.');
     }}/>,
     items:invoice.lines.map((line,index)=>{
      const search=line.description.trim().toLowerCase();
