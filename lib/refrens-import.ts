@@ -56,7 +56,10 @@ export function importRefrensRecords(current:Workspace,clientsCsv:string,invoice
    const expectedDue=number(first.dueAmount),expectedPaid=number(first.paidAmount),calculated=invoiceAmounts(lines,base).total;
    if(Math.abs(calculated-(expectedDue+expectedPaid))>1)warnings.push(`${docNumber}: calculated ${calculated.toFixed(2)}; export due plus paid ${(expectedDue+expectedPaid).toFixed(2)}. Review before relying on totals.`);
    const title=clean(first.voucherTitle||first.subTitle||group[0].lineItem||`${kind==='invoice'?'Invoice':'Quotation'} ${docNumber}`,200);
-   const brand={...next.brand};const createdAt=date(first.voucherDate)+'T12:00:00.000Z';
+   // The current logo may be a base64 image. Repeating it across hundreds of
+   // historical document snapshots makes the workspace request exceed its
+   // bounded save size. The bundled SIMA logo is a stable public asset.
+   const brand={...next.brand,logo:next.brand.logo.startsWith('data:image/')?'/assets/sima-logo.png':next.brand.logo};const createdAt=date(first.voucherDate)+'T12:00:00.000Z';
    if(kind==='invoice'){
     if(next.invoices.length>=500)throw Error('Invoice limit reached.');
     const paid=Math.min(Math.max(0,expectedPaid),calculated),fullyPaid=first.status==='PAID'&&Math.abs(expectedPaid-calculated)<=1;
