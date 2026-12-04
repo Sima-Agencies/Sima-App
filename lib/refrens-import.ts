@@ -62,9 +62,10 @@ export function importRefrensRecords(current:Workspace,clientsCsv:string,invoice
    const brand={...next.brand,logo:next.brand.logo.startsWith('data:image/')?'/assets/sima-logo.png':next.brand.logo};const createdAt=date(first.voucherDate)+'T12:00:00.000Z';
    if(kind==='invoice'){
     if(next.invoices.length>=500)throw Error('Invoice limit reached.');
-    const paid=Math.min(Math.max(0,expectedPaid),calculated),fullyPaid=first.status==='PAID'&&Math.abs(expectedPaid-calculated)<=1;
-    if(first.status==='PAID'&&!fullyPaid)warnings.push(`${docNumber}: source marks paid, but paid amount does not equal the reconstructed invoice total. Review before marking paid here.`);
+    const paid=Math.min(Math.max(0,expectedPaid),calculated);
     const details=invoiceDetailsSchema.parse({...base,payments:paid>0?[{id:uid(),amount:paid,date:date(first.paymentDate)||date(first.voucherDate),reference:'Imported payment amount from Refrens'}]:[],events:[{at:createdAt,message:'Imported from Refrens. Original status: '+first.status+'. Original paid: R '+expectedPaid.toFixed(2)+'. Original due: R '+expectedDue.toFixed(2)+'.'}]});
+    const fullyPaid=first.status==='PAID'&&invoiceAmounts(lines,details).balance===0;
+    if(first.status==='PAID'&&!fullyPaid)warnings.push(`${docNumber}: source marks paid, but paid amount does not equal the reconstructed invoice total. Review before marking paid here.`);
     next.invoices.push({id:uid(),jobId:'',quoteId:'',customerId:contact.id,number:docNumber,title,lines,notes:clean(first.notes,2000),status:fullyPaid?'paid':'sent',dueDate:date(first.dueDate),paidAt:fullyPaid?date(first.paymentDate)||date(first.voucherDate):'',createdAt,customerSnapshot:{...contact},brand,details});added.invoices++;
    }else{
     if(next.quotes.length>=500)throw Error('Quotation limit reached.');
