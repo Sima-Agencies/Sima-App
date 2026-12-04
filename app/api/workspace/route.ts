@@ -22,7 +22,9 @@ export async function PUT(request: Request) {
   if (!user) return response({ error: 'Sign in before saving.' }, 401);
   if (!isSameOrigin(request)) return response({ error: 'This request must come from your Sima workspace.' }, 403);
   try {
-    const raw = await readBoundedJson(request, 2_000_000);
+    // A workspace can contain hundreds of invoices and their line items. Keep
+    // the request bounded while allowing a complete business history to save.
+    const raw = await readBoundedJson(request, 8_000_000);
     const parsed = z.object({ revision: z.number().int().min(0), data: workspaceSchema }).safeParse(raw);
     if (!parsed.success) return response({ error: 'Some information is invalid or too large. Please review your changes.' }, 400);
     const hasFinancialScans = !!raw && typeof raw === 'object' && 'data' in raw && !!raw.data && typeof raw.data === 'object' && 'financialScans' in raw.data;
