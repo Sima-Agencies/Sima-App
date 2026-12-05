@@ -1,0 +1,34 @@
+.topbar .top-right>.workspace-personality{order:20;margin-left:auto;position:relative}
+.topbar .personality-popover{left:auto;right:0;z-index:250}
+.personality-signout{display:flex!important;width:100%;margin:0 0 14px;justify-content:center}
+.sale-quantity-unit{display:grid;grid-template-columns:minmax(45px,.8fr) minmax(58px,1fr);gap:5px;align-items:start}
+.sales-paper-edit .sale-quantity-unit input{width:100%;min-width:0;margin:0}
+.invoice-paper .paper-item-unit{display:inline;margin-left:.3em;font-size:inherit}
+@media(max-width:900px){
+ .ops-shell .main{min-width:0;max-width:100%;overflow-x:clip}
+ .ops-shell .content{min-width:0;max-width:100%}
+ .ops-shell .ops-menu{display:inline-grid;flex:none;min-width:40px;min-height:40px;z-index:1}
+ .ops-shell .sidebar{width:min(300px,85vw);height:100dvh}
+ .ops-shell .table-scroll,.ops-shell .ops-detail-tabs{max-width:100%;overflow-x:auto}
+}
+@media(max-width:760px){
+ .topbar .top-right>.workspace-personality{margin-left:0;min-width:70px}
+ .focused-workspace .topbar .personality-popover,.topbar .personality-popover{left:auto;right:0;top:calc(100% + 8px);max-width:min(310px,calc(100vw - 24px))}
+ .ops-shell .topbar{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:6px;padding:8px 12px;min-height:58px}
+ .ops-shell .topbar .breadcrumb{flex:1;max-width:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .ops-shell .topbar .top-right{flex:none;gap:4px;flex-wrap:nowrap}
+ .ops-shell .topbar .top-right>.btn,.ops-shell .topbar .top-right>.sync,.ops-shell .topbar .layout-control{display:none!important}
+ .ops-shell .ops-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ops-shell .ops-demo-switch{gap:6px}
+ .ops-shell .ops-demo-switch>span{width:100%}
+ .sale-studio .sale-edit-layout{padding:8px}
+ .sale-studio .studio-preview,.sale-studio .sale-live-paper{width:100%;max-width:100%;min-width:0;overflow-x:hidden;padding:8px}
+ .sale-studio .invoice-paper,.shared-sales-document .invoice-paper{min-width:0!important;width:100%;max-width:100%;min-height:0;padding:16px!important}
+ .sale-studio .sales-paper-table,.shared-sales-document .sales-paper-table{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ .sale-studio .sales-paper-table table,.shared-sales-document .sales-paper-table table{min-width:520px}
+ .sale-studio .studio-toolbar{gap:8px}
+ .sale-studio .studio-tabs{overflow-x:auto;flex-wrap:nowrap}
+ .sale-studio .studio-tabs button{flex:none}
+}
+@media(max-width:400px){.ops-shell .ops-kpis{grid-template-columns:1fr}}
+@media print{.sale-studio .invoice-paper,.shared-sales-document .invoice-paper{min-width:0!important;max-width:none!important;width:100%!important;padding:16mm!important}.sale-studio .sales-paper-table table,.shared-sales-document .sales-paper-table table{min-width:0}}

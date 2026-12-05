@@ -87,7 +87,7 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
 
 export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=false,kind='invoice',proforma=false,initialTab='Edit',customerId='',jobId='',onAccept,onConvert,onReceipt}:{
  data:Workspace;id?:string;onSave:(w:Workspace)=>Promise<boolean>;onClose:()=>void;workspace:string;demo:boolean;
- customerId?:string;jobId?:string;readOnly?:boolean;kind?:SalesKind;proforma?:boolean;initialTab?:'Edit'|'Share'|'Duplicate'|'Payments';onAccept?:(id:string)=>void;onConvert?:(id:string)=>void;onReceipt?:(id:string)=>void
+ customerId?:string;jobId?:string;readOnly?:boolean;kind?:SalesKind;proforma?:boolean;initialTab?:'Edit'|'Design'|'Share'|'Duplicate'|'Payments';onAccept?:(id:string)=>void;onConvert?:(id:string)=>void;onReceipt?:(id:string)=>void
 }){
  const isQuote=kind==='quote', receiptMode=kind==='receipt';
  const [selectedJob,setSelectedJob]=useState('');
@@ -119,7 +119,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
     terms:customer?.documentTerms||data.invoiceTemplate?.terms||(isQuote?'':undefined),payments:[],events:[],issuedAt:'',voided:false,groups:undefined})};
  }
  const [tab,setTab]=useState<string>(initialTab==='Duplicate'?'Edit':initialTab),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),
-  [share,setShare]=useState(''),[payment,setPayment]=useState(''),[reference,setReference]=useState('');
+  [share,setShare]=useState(''),[payment,setPayment]=useState(()=>initialTab==='Payments'&&existing?String(invoiceAmounts(existing.lines,existing.details).balance):''),[reference,setReference]=useState('');
  const [itemGroup,setItemGroup]=useState('');
  const [contactMode,setContactMode]=useState<'add'|'edit'|null>(null);
  const [contactDraft,setContactDraft]=useState<Contact>({id:'',name:'',company:'',email:'',phone:''});
@@ -369,8 +369,8 @@ Thank you.`;}
         <button type="button" aria-label="Remove item" disabled={invoice.lines.length===1} onClick={()=>patch({lines:invoice.lines.filter((_,i)=>i!==index)})}><X size={15}/></button>
        </div>
       </td>
-      <td><input aria-label={'Quantity '+(index+1)} type="number" min="0.01" max="100000" step="0.01" value={line.quantity||''} onChange={event=>setLine(index,{quantity:Math.max(0,Math.min(100000,Number(event.target.value)))})}/>
-       <input aria-label={'Unit '+(index+1)} value={line.unit||''} maxLength={45} placeholder="Unit" onChange={event=>setLine(index,{unit:event.target.value})}/></td>
+      <td><div className="sale-quantity-unit"><input aria-label={'Quantity '+(index+1)} type="number" min="0.01" max="100000" step="0.01" value={line.quantity||''} onChange={event=>setLine(index,{quantity:Math.max(0,Math.min(100000,Number(event.target.value)))})}/>
+       <input aria-label={'Unit '+(index+1)} value={line.unit||''} maxLength={45} placeholder="Units" onChange={event=>setLine(index,{unit:event.target.value})}/></div></td>
       <td><input aria-label={'Rate in rand '+(index+1)} type="number" min="0" max="100000000" step="0.01" value={line.rate||''} placeholder="0.00" onChange={event=>setLine(index,{rate:Math.max(0,Math.min(100000000,Number(event.target.value)))})}/></td>
       <td><input aria-label={'Discount percent '+(index+1)} type="number" min="0" max="100" step="0.01" value={line.discountPercent||''} placeholder="0%" onChange={event=>setLine(index,{discountPercent:Math.max(0,Math.min(100,Number(event.target.value)))})}/></td>
       <td className="sale-row-total">{money(salesLineAmounts(line).netCents/100)}</td>
