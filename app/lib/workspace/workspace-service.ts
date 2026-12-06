@@ -106,6 +106,8 @@ export const workspaceService = {
           if (!job || (job.customerId && invoice.customerId !== job.customerId)) throw Error('Use the customer associated with the linked job.');
         }
         if (invoice.status !== 'sent' || (prior && prior.status !== 'draft')) continue;
+        // Historical imports record a past issue; they are not a newly sent job handoff.
+        if (invoice.details?.events.some(event => event.message.startsWith('Imported from Refrens.'))) continue;
         const ref = { kind: 'invoice' as const, id: invoice.id };
         if (data.quotes.some(item => item.id === invoice.quoteId && item.documentType !== 'proforma') && findJobForDocument(data, ref).state === 'none') continue;
         const result = documentSent(data, ref);

@@ -60,9 +60,9 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
    {sections.filter(section=>section.items.length||section.id&&controls?.groupRow).map(section=><tbody key={section.id||'ungrouped'}>
     {section.id&&(controls?.groupRow?.(section.id,section.name)??<tr className="sales-group-heading"><th colSpan={5} scope="rowgroup">{section.name||'Item group'}</th></tr>)}
     {section.items.map(({line,index})=><Fragment key={index}>{controls?.items?.[index]??<tr className="sales-line-row">
-     <td>{line.description||'Item description'}{line.detail&&<p className="paper-item-detail">{line.detail}</p>}</td>
-     <td>{line.quantity}{line.unit&&<small className="paper-item-unit">{line.unit}</small>}</td>
-     <td>{money(line.rate)}</td><td>{line.discountPercent?line.discountPercent+'%':'—'}</td><td>{money(salesLineAmounts(line).netCents/100)}</td>
+     <td data-label="Item">{line.description||'Item description'}{line.detail&&<p className="paper-item-detail">{line.detail}</p>}</td>
+     <td data-label="Quantity">{line.quantity}{line.unit&&<small className="paper-item-unit">{line.unit}</small>}</td>
+     <td data-label="Rate">{money(line.rate)}</td><td data-label="Discount">{line.discountPercent?line.discountPercent+'%':'—'}</td><td data-label="Full price">{money(salesLineAmounts(line).netCents/100)}</td>
     </tr>}</Fragment>)}
     {section.id&&section.items.length>0&&<tr className="sales-group-total"><th scope="row" colSpan={4}>Group subtotal</th><td>{money(section.items.reduce((total,{line})=>total+salesLineAmounts(line).netCents,0)/100)}</td></tr>}
    </tbody>)}
@@ -87,7 +87,7 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
 
 export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=false,kind='invoice',proforma=false,initialTab='Edit',customerId='',jobId='',onAccept,onConvert,onReceipt}:{
  data:Workspace;id?:string;onSave:(w:Workspace)=>Promise<boolean>;onClose:()=>void;workspace:string;demo:boolean;
- customerId?:string;jobId?:string;readOnly?:boolean;kind?:SalesKind;proforma?:boolean;initialTab?:'Edit'|'Share'|'Duplicate'|'Payments';onAccept?:(id:string)=>void;onConvert?:(id:string)=>void;onReceipt?:(id:string)=>void
+ customerId?:string;jobId?:string;readOnly?:boolean;kind?:SalesKind;proforma?:boolean;initialTab?:'Edit'|'Design'|'Share'|'Duplicate'|'Payments';onAccept?:(id:string)=>void;onConvert?:(id:string)=>void;onReceipt?:(id:string)=>void
 }){
  const isQuote=kind==='quote', receiptMode=kind==='receipt';
  const [selectedJob,setSelectedJob]=useState('');
@@ -119,7 +119,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
     terms:customer?.documentTerms||data.invoiceTemplate?.terms||(isQuote?'':undefined),payments:[],events:[],issuedAt:'',voided:false,groups:undefined})};
  }
  const [tab,setTab]=useState<string>(initialTab==='Duplicate'?'Edit':initialTab),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),
-  [share,setShare]=useState(''),[payment,setPayment]=useState(''),[reference,setReference]=useState('');
+  [share,setShare]=useState(''),[payment,setPayment]=useState(()=>initialTab==='Payments'&&existing?String(invoiceAmounts(existing.lines,existing.details).balance):''),[reference,setReference]=useState('');
  const [itemGroup,setItemGroup]=useState('');
  const [contactMode,setContactMode]=useState<'add'|'edit'|null>(null);
  const [contactDraft,setContactDraft]=useState<Contact>({id:'',name:'',company:'',email:'',phone:''});
@@ -190,7 +190,21 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
   }else{
    updated.invoices=data.invoices.some(i=>i.id===next.id)?data.invoices.map(i=>i.id===next.id?next:i):[...data.invoices,next];
   }
-  if (next.status==='sent' && (isProforma || !isQuote) && (isQuote ? currentQuote?.status!=='sent' : existing?.status!=='sent' && existing?.status!=='paid')) {
+   if(!titleOnly){
+    const catalogue=new Map((updated.salesItems||[]).map(item=>[item.description.trim().toLowerCase(),item]));
+    const products=new Map(updated.products.map(item=>[item.name.trim().toLowerCase(),item]));
+    for(const line of next.lines.filter(item=>item.description.trim())){
+     const itemKey=line.description.trim().toLowerCase();
+     const reusable={...line,description:line.description.trim(),quantity:1,groupId:undefined,discountPercent:undefined};
+     if(catalogue.has(itemKey)||catalogue.size<200)catalogue.set(itemKey,reusable);
+     const old=products.get(itemKey);
+     if(old)products.set(itemKey,{...old,price:line.rate,description:(line.detail||old.description).slice(0,1000),customerIds:next.customerId?Array.from(new Set([...(old.customerIds||[]),next.customerId])):old.customerIds});
+     else if(products.size<500)products.set(itemKey,{id:crypto.randomUUID(),name:line.description.trim().slice(0,160),sku:'',description:(line.detail||'').slice(0,1000),unit:line.unit?.slice(0,40)||'each',cost:0,price:line.rate,openingStock:0,reorderAt:0,supplierId:'',customerIds:next.customerId?[next.customerId]:[],active:true,createdAt:new Date().toISOString()});
+    }
+    updated.salesItems=Array.from(catalogue.values());updated.products=Array.from(products.values());
+    if(!isQuote){updated.invoiceTemplate=invoiceDetailsSchema.parse({...updated.invoiceTemplate,...next.details,bank:next.details?.bank||'',terms:next.details?.terms||'',payments:[],events:[],issuedAt:'',voided:false});updated.salesNotes=next.notes;}
+   }
+   if (next.status==='sent' && (isProforma || !isQuote) && (isQuote ? currentQuote?.status!=='sent' : existing?.status!=='sent' && existing?.status!=='paid')) {
    const ref={kind:isProforma?'proforma' as const:'invoice' as const,id:next.id};
    if (selectedJob) {
     if(!data.jobs.some(job=>job.id===selectedJob&&job.customerId===next.customerId)){setMessage('Select a job for the same customer.');return false;}
@@ -326,17 +340,17 @@ Thank you.`;}
      <label>Phone<input type="tel" value={contactDraft.phone} maxLength={60} onChange={event=>setContactDraft({...contactDraft,phone:event.target.value})}/></label>
      <div className="button-row"><button type="button" className="btn primary" onClick={applyContact}>Use customer</button><button type="button" className="btn" onClick={()=>setContactMode(null)}>Cancel</button></div>
     </div>}</>,
-    beforeItems:<WorkflowDraft kind="salesDocument" readOnly={demo} context={JSON.stringify({kind:label,business:invoice.brand.business,title:invoice.title,items:invoice.lines.map(line=>line.description),notes:invoice.notes}).slice(0,14000)} onUse={suggestion=>{
-      const suggested=(suggestion.items||'').split(/\r?\n/).map(line=>line.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim().slice(0,300)).filter(Boolean);
+     beforeItems:<WorkflowDraft kind="salesDocument" readOnly={demo} context={JSON.stringify({kind:label,business:invoice.brand.business,customer:invoice.customerSnapshot?.company||invoice.customerSnapshot?.name,title:invoice.title,items:invoice.lines.map(line=>({name:line.description,description:line.detail,quantity:line.quantity,unit:line.unit,priceZAR:line.rate})),terms:details.terms,notes:invoice.notes}).slice(0,14000)} onUse={suggestion=>{
+       const suggested=(suggestion.items||'').split(/\r?\n/).map(text=>{const parts=text.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').split('|').map(part=>part.trim());const description=(parts[0]||'').slice(0,300);const quantity=Number(parts[2]);const rate=Number((parts[3]||'').replace(/[^\d.]/g,''));return description?{...cleanLine,description,detail:(parts[1]||'').slice(0,1800),quantity:Number.isFinite(quantity)&&quantity>0?quantity:1,rate:Number.isFinite(rate)&&rate>=0?rate:0}:null}).filter(line=>line!==null) as Line[];
       const current=invoice.lines.filter(line=>line.description.trim()||line.rate);
-      patch({title:suggestion.title||invoice.title,notes:suggestion.notes||invoice.notes,lines:suggested.length?[...current,...suggested.map(description=>({...cleanLine,description}))].slice(0,50):invoice.lines});
-      setMessage('Draft wording added. Review quantities and prices before issuing.');
+       patch({title:suggestion.title||invoice.title,notes:suggestion.notes||invoice.notes,lines:suggested.length?[...current,...suggested].slice(0,50):invoice.lines});
+       setMessage('Draft items added with available descriptions, quantities and prices. Check every figure before issuing.');
     }}/>,
     items:invoice.lines.map((line,index)=>{
      const search=line.description.trim().toLowerCase();
      const options=focusedItem===index&&search.length>0?previousItems.filter(item=>item.description.toLowerCase().includes(search)&&(item.description.toLowerCase()!==search||!line.rate)).slice(0,5):[];
      return <tr key={index} className="sales-line-row">
-      <td><input aria-label={'Item '+(index+1)} autoComplete="off" maxLength={300} value={line.description} placeholder="Item name" onFocus={()=>setFocusedItem(index)} onBlur={event=>{const cell=event.currentTarget.closest('td');if(!cell?.contains(event.relatedTarget))setFocusedItem(null)}} onKeyDown={event=>{if(event.key==='Escape')setFocusedItem(null);if(event.key==='ArrowDown'&&options.length){event.preventDefault();document.getElementById(inputId+'-suggestion-'+index)?.focus()}}} onChange={event=>{setFocusedItem(index);setLine(index,{description:event.target.value})}}/>
+      <td data-label="Item"><input aria-label={'Item '+(index+1)} autoComplete="off" maxLength={300} value={line.description} placeholder="Item name" onFocus={()=>setFocusedItem(index)} onBlur={event=>{const cell=event.currentTarget.closest('td');if(!cell?.contains(event.relatedTarget))setFocusedItem(null)}} onKeyDown={event=>{if(event.key==='Escape')setFocusedItem(null);if(event.key==='ArrowDown'&&options.length){event.preventDefault();document.getElementById(inputId+'-suggestion-'+index)?.focus()}}} onChange={event=>{setFocusedItem(index);setLine(index,{description:event.target.value})}}/>
        {options.length>0&&<ul className="sale-item-suggestions" aria-label="Previous items">{options.map((item,optionIndex)=><li key={item.description}><button type="button" id={optionIndex===0?inputId+'-suggestion-'+index:undefined} onClick={()=>{setLine(index,{...item,groupId:line.groupId});setFocusedItem(null)}}>{item.description} · {money(item.rate)}</button></li>)}</ul>}
        <textarea aria-label={'Item details '+(index+1)} rows={2} maxLength={1800} value={line.detail||''} placeholder="Optional item details" onChange={event=>setLine(index,{detail:event.target.value})}/>
        {groups.length>0&&<select aria-label={'Group for item '+(index+1)} value={groups.some(group=>group.id===line.groupId)?line.groupId:''} onChange={event=>setLine(index,{groupId:event.target.value||undefined})}><option value="">Ungrouped</option>{groups.map(group=><option key={group.id} value={group.id}>{group.name||'Untitled group'}</option>)}</select>}
@@ -355,11 +369,11 @@ Thank you.`;}
         <button type="button" aria-label="Remove item" disabled={invoice.lines.length===1} onClick={()=>patch({lines:invoice.lines.filter((_,i)=>i!==index)})}><X size={15}/></button>
        </div>
       </td>
-      <td><input aria-label={'Quantity '+(index+1)} type="number" min="0.01" max="100000" step="0.01" value={line.quantity||''} onChange={event=>setLine(index,{quantity:Math.max(0,Math.min(100000,Number(event.target.value)))})}/>
-       <input aria-label={'Unit '+(index+1)} value={line.unit||''} maxLength={45} placeholder="Unit" onChange={event=>setLine(index,{unit:event.target.value})}/></td>
-      <td><input aria-label={'Rate in rand '+(index+1)} type="number" min="0" max="100000000" step="0.01" value={line.rate||''} placeholder="0.00" onChange={event=>setLine(index,{rate:Math.max(0,Math.min(100000000,Number(event.target.value)))})}/></td>
-      <td><input aria-label={'Discount percent '+(index+1)} type="number" min="0" max="100" step="0.01" value={line.discountPercent||''} placeholder="0%" onChange={event=>setLine(index,{discountPercent:Math.max(0,Math.min(100,Number(event.target.value)))})}/></td>
-      <td className="sale-row-total">{money(salesLineAmounts(line).netCents/100)}</td>
+      <td data-label="Quantity / units"><div className="sale-quantity-unit"><input aria-label={'Quantity '+(index+1)} type="number" min="0.01" max="100000" step="0.01" value={line.quantity||''} onChange={event=>setLine(index,{quantity:Math.max(0,Math.min(100000,Number(event.target.value)))})}/>
+       <input aria-label={'Unit '+(index+1)} value={line.unit||''} maxLength={45} placeholder="Units" onChange={event=>setLine(index,{unit:event.target.value})}/></div></td>
+      <td data-label="Rate"><input aria-label={'Rate in rand '+(index+1)} type="number" min="0" max="100000000" step="0.01" value={line.rate||''} placeholder="0.00" onChange={event=>setLine(index,{rate:Math.max(0,Math.min(100000000,Number(event.target.value)))})}/></td>
+      <td data-label="Discount"><input aria-label={'Discount percent '+(index+1)} type="number" min="0" max="100" step="0.01" value={line.discountPercent||''} placeholder="0%" onChange={event=>setLine(index,{discountPercent:Math.max(0,Math.min(100,Number(event.target.value)))})}/></td>
+      <td data-label="Full price" className="sale-row-total">{money(salesLineAmounts(line).netCents/100)}</td>
      </tr>;
     }),
     groupRow:(id,name)=><tr className="sales-group-heading"><th scope="rowgroup" colSpan={5}><div className="sale-group-controls">
