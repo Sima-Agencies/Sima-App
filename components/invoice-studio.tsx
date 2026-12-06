@@ -60,9 +60,9 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
    {sections.filter(section=>section.items.length||section.id&&controls?.groupRow).map(section=><tbody key={section.id||'ungrouped'}>
     {section.id&&(controls?.groupRow?.(section.id,section.name)??<tr className="sales-group-heading"><th colSpan={5} scope="rowgroup">{section.name||'Item group'}</th></tr>)}
     {section.items.map(({line,index})=><Fragment key={index}>{controls?.items?.[index]??<tr className="sales-line-row">
-     <td>{line.description||'Item description'}{line.detail&&<p className="paper-item-detail">{line.detail}</p>}</td>
-     <td>{line.quantity}{line.unit&&<small className="paper-item-unit">{line.unit}</small>}</td>
-     <td>{money(line.rate)}</td><td>{line.discountPercent?line.discountPercent+'%':'—'}</td><td>{money(salesLineAmounts(line).netCents/100)}</td>
+     <td data-label="Item">{line.description||'Item description'}{line.detail&&<p className="paper-item-detail">{line.detail}</p>}</td>
+     <td data-label="Quantity">{line.quantity}{line.unit&&<small className="paper-item-unit">{line.unit}</small>}</td>
+     <td data-label="Rate">{money(line.rate)}</td><td data-label="Discount">{line.discountPercent?line.discountPercent+'%':'—'}</td><td data-label="Full price">{money(salesLineAmounts(line).netCents/100)}</td>
     </tr>}</Fragment>)}
     {section.id&&section.items.length>0&&<tr className="sales-group-total"><th scope="row" colSpan={4}>Group subtotal</th><td>{money(section.items.reduce((total,{line})=>total+salesLineAmounts(line).netCents,0)/100)}</td></tr>}
    </tbody>)}
@@ -350,7 +350,7 @@ Thank you.`;}
      const search=line.description.trim().toLowerCase();
      const options=focusedItem===index&&search.length>0?previousItems.filter(item=>item.description.toLowerCase().includes(search)&&(item.description.toLowerCase()!==search||!line.rate)).slice(0,5):[];
      return <tr key={index} className="sales-line-row">
-      <td><input aria-label={'Item '+(index+1)} autoComplete="off" maxLength={300} value={line.description} placeholder="Item name" onFocus={()=>setFocusedItem(index)} onBlur={event=>{const cell=event.currentTarget.closest('td');if(!cell?.contains(event.relatedTarget))setFocusedItem(null)}} onKeyDown={event=>{if(event.key==='Escape')setFocusedItem(null);if(event.key==='ArrowDown'&&options.length){event.preventDefault();document.getElementById(inputId+'-suggestion-'+index)?.focus()}}} onChange={event=>{setFocusedItem(index);setLine(index,{description:event.target.value})}}/>
+      <td data-label="Item"><input aria-label={'Item '+(index+1)} autoComplete="off" maxLength={300} value={line.description} placeholder="Item name" onFocus={()=>setFocusedItem(index)} onBlur={event=>{const cell=event.currentTarget.closest('td');if(!cell?.contains(event.relatedTarget))setFocusedItem(null)}} onKeyDown={event=>{if(event.key==='Escape')setFocusedItem(null);if(event.key==='ArrowDown'&&options.length){event.preventDefault();document.getElementById(inputId+'-suggestion-'+index)?.focus()}}} onChange={event=>{setFocusedItem(index);setLine(index,{description:event.target.value})}}/>
        {options.length>0&&<ul className="sale-item-suggestions" aria-label="Previous items">{options.map((item,optionIndex)=><li key={item.description}><button type="button" id={optionIndex===0?inputId+'-suggestion-'+index:undefined} onClick={()=>{setLine(index,{...item,groupId:line.groupId});setFocusedItem(null)}}>{item.description} · {money(item.rate)}</button></li>)}</ul>}
        <textarea aria-label={'Item details '+(index+1)} rows={2} maxLength={1800} value={line.detail||''} placeholder="Optional item details" onChange={event=>setLine(index,{detail:event.target.value})}/>
        {groups.length>0&&<select aria-label={'Group for item '+(index+1)} value={groups.some(group=>group.id===line.groupId)?line.groupId:''} onChange={event=>setLine(index,{groupId:event.target.value||undefined})}><option value="">Ungrouped</option>{groups.map(group=><option key={group.id} value={group.id}>{group.name||'Untitled group'}</option>)}</select>}
@@ -369,11 +369,11 @@ Thank you.`;}
         <button type="button" aria-label="Remove item" disabled={invoice.lines.length===1} onClick={()=>patch({lines:invoice.lines.filter((_,i)=>i!==index)})}><X size={15}/></button>
        </div>
       </td>
-      <td><div className="sale-quantity-unit"><input aria-label={'Quantity '+(index+1)} type="number" min="0.01" max="100000" step="0.01" value={line.quantity||''} onChange={event=>setLine(index,{quantity:Math.max(0,Math.min(100000,Number(event.target.value)))})}/>
+      <td data-label="Quantity / units"><div className="sale-quantity-unit"><input aria-label={'Quantity '+(index+1)} type="number" min="0.01" max="100000" step="0.01" value={line.quantity||''} onChange={event=>setLine(index,{quantity:Math.max(0,Math.min(100000,Number(event.target.value)))})}/>
        <input aria-label={'Unit '+(index+1)} value={line.unit||''} maxLength={45} placeholder="Units" onChange={event=>setLine(index,{unit:event.target.value})}/></div></td>
-      <td><input aria-label={'Rate in rand '+(index+1)} type="number" min="0" max="100000000" step="0.01" value={line.rate||''} placeholder="0.00" onChange={event=>setLine(index,{rate:Math.max(0,Math.min(100000000,Number(event.target.value)))})}/></td>
-      <td><input aria-label={'Discount percent '+(index+1)} type="number" min="0" max="100" step="0.01" value={line.discountPercent||''} placeholder="0%" onChange={event=>setLine(index,{discountPercent:Math.max(0,Math.min(100,Number(event.target.value)))})}/></td>
-      <td className="sale-row-total">{money(salesLineAmounts(line).netCents/100)}</td>
+      <td data-label="Rate"><input aria-label={'Rate in rand '+(index+1)} type="number" min="0" max="100000000" step="0.01" value={line.rate||''} placeholder="0.00" onChange={event=>setLine(index,{rate:Math.max(0,Math.min(100000000,Number(event.target.value)))})}/></td>
+      <td data-label="Discount"><input aria-label={'Discount percent '+(index+1)} type="number" min="0" max="100" step="0.01" value={line.discountPercent||''} placeholder="0%" onChange={event=>setLine(index,{discountPercent:Math.max(0,Math.min(100,Number(event.target.value)))})}/></td>
+      <td data-label="Full price" className="sale-row-total">{money(salesLineAmounts(line).netCents/100)}</td>
      </tr>;
     }),
     groupRow:(id,name)=><tr className="sales-group-heading"><th scope="rowgroup" colSpan={5}><div className="sale-group-controls">
