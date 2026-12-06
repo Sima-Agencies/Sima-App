@@ -101,3 +101,8 @@
  .focused-workspace .mobile-workspace-nav button.active .mobile-nav-icon svg{color:inherit!important}
 }
 @media(prefers-reduced-motion:reduce){.focused-workspace .mobile-workspace-nav{transition:none!important}}
+@media(max-width:760px){
+ html:has(.focused-workspace.view-home),body:has(.focused-workspace.view-home){height:auto!important;overflow-x:clip!important;overflow-y:auto!important}
+ .focused-workspace.view-home,.focused-workspace.view-home .main,.focused-workspace.view-home .content,.focused-workspace.view-home .workspace-feature-surface{height:auto!important;max-height:none!important;overflow:visible!important}
+ .focused-workspace.view-home .workspace-feature-surface{flex:none!important;min-width:0}
+}
