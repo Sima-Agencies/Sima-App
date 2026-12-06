@@ -91,3 +91,19 @@
 }
 @media(max-width:400px){.ops-shell .ops-kpis{grid-template-columns:1fr}}
 @media print{.sale-studio .invoice-paper,.shared-sales-document .invoice-paper{min-width:0!important;max-width:none!important;width:100%!important;padding:16mm!important}.sale-studio .sales-paper-table table,.shared-sales-document .sales-paper-table table{display:table!important;min-width:0}.sales-paper-table thead{display:table-header-group}.sales-paper-table tbody{display:table-row-group}.sales-paper-table .sales-line-row,.sales-paper-table .sales-group-heading,.sales-paper-table .sales-group-total{display:table-row;padding:0;border:0}.sales-paper-table .sales-line-row td,.sales-paper-table .sales-group-heading th,.sales-paper-table .sales-group-total :is(th,td){display:table-cell;padding:8px 5px}.sales-paper-table .sales-line-row td::before{display:none}.sale-studio .sales-header,.shared-sales-document .sales-header{display:flex}.sale-studio .paper-parties,.shared-sales-document .paper-parties{display:flex}}
+@media(max-width:760px){
+ html,body,.shell.focused-workspace{max-width:100%;overflow-x:clip;overflow-y:auto}
+ .focused-workspace .main,.focused-workspace .content,.focused-workspace .view-home{min-width:0;max-width:100%;overflow-x:clip}
+ .focused-workspace .mobile-workspace-nav{transition:transform .22s ease,opacity .22s ease;will-change:transform}
+ .focused-workspace .mobile-workspace-nav.is-scrolling-down{transform:translateY(calc(100% + 32px));opacity:0;pointer-events:none}
+ .focused-workspace .mobile-workspace-nav button.active{background:transparent!important;box-shadow:none!important}
+ .focused-workspace .mobile-workspace-nav button.active .mobile-nav-icon{background:#ffffff24!important;color:#d6fa28!important;box-shadow:none!important}
+ .focused-workspace .mobile-workspace-nav button.active .mobile-nav-icon svg{color:inherit!important}
+}
+@media(prefers-reduced-motion:reduce){.focused-workspace .mobile-workspace-nav{transition:none!important}}
+@media(max-width:760px){
+ html:has(.focused-workspace.view-home),body:has(.focused-workspace.view-home){height:auto!important;overflow-x:clip!important;overflow-y:auto!important}
+ .focused-workspace.view-home{position:relative!important;inset:auto!important;min-height:100dvh!important}
+ .focused-workspace.view-home,.focused-workspace.view-home .main,.focused-workspace.view-home .content,.focused-workspace.view-home .workspace-feature-surface{height:auto!important;max-height:none!important;overflow:visible!important}
+ .focused-workspace.view-home .workspace-feature-surface{flex:none!important;min-width:0}
+}
