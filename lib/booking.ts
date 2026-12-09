@@ -17,7 +17,7 @@ export type BusySlot={startAt:string;endAt:string};
 export function bookableServices(workspace:Workspace|undefined,manual:string[]=[]){
  // Invoice and quote line items often contain client names, prices or private project details.
  // Only offerings deliberately listed in the public profile or active catalogue are bookable.
- const names=[...manual,...(workspace?.publicProfile.services||[]).map(item=>item.title),...(workspace?.products||[]).filter(item=>item.active).map(item=>item.name)];
+ const names=[...manual,...(workspace?.publicProfile.services||[]).map(item=>item.title),...(workspace?.products||[]).filter(item=>item.active&&!item.customerIds?.length).map(item=>item.name)];
  const seen=new Set<string>();return names.map(name=>name.replace(/\s+/g,' ').trim()).filter(name=>{if(!name||name.length>100||seen.has(name.toLocaleLowerCase()))return false;seen.add(name.toLocaleLowerCase());return true}).slice(0,50);
 }
 export const bookingRequestSchema=z.object({

@@ -9,6 +9,7 @@ assert.equal(bookingSettingsSchema.parse({}).enabled,true);
 const workspace=emptyWorkspace();
 workspace.publicProfile.services=[{title:'Strategy session',description:''}];
 workspace.products=[{name:'Logo design',active:true}];
+workspace.products.push({name:'Private client retainer',active:true,customerIds:['customer-1']});
 workspace.quotes=[{lines:[{description:'Website design'}]}];
 workspace.invoices=[{lines:[{description:'Logo design'},{description:'Social media setup'}]}];
 assert.deepEqual(bookableServices(workspace,['Consultation','Logo design']),['Consultation','Logo design','Strategy session']);
