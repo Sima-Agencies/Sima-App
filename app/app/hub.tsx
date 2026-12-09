@@ -116,21 +116,23 @@ export default function Hub({name,isAdmin=false,publicDemo=false,initialView='ho
  useEffect(()=>{
   const settings=data.leadNotifier;
   if(!ready||publicDemo||!['owner','editor'].includes(role)||!leadCheckDue(settings))return;
-  const key=[workspace,settings.city,settings.type,settings.lastCheck].join(':');
+  const phrase=settings.keyword||data.publicProfile.services?.[0]?.title||data.products.find(item=>item.active)?.name||'';
+  if(settings.intentOnly&&phrase.trim().length<3)return;
+  const key=[workspace,settings.city,settings.type,settings.intentOnly,phrase,settings.lastCheck].join(':');
   if(automaticLeadCheck.current===key)return;
   automaticLeadCheck.current=key;
   const controller=new AbortController();
-  const params=new URLSearchParams({city:settings.city,type:settings.type});
+  const params=new URLSearchParams({city:settings.city,type:settings.type,keyword:phrase,mode:settings.intentOnly?'intent':'directory'});
   void fetch('/api/prospects?'+params,{signal:controller.signal,cache:'no-store'}).then(async response=>{
    const result=await response.json() as {prospects?:Prospect[];error?:string};
    if(!response.ok)throw Error(result.error||'Public lead listings are unavailable.');
    const current=currentWorkspaceData.current;
    if(!current.leadNotifier.enabled||current.leadNotifier.city!==settings.city||current.leadNotifier.type!==settings.type)return;
-   const {newCount,...updated}=mergeLeadMatches(current.leadNotifier,result.prospects||[]);
+   const {newCount,...updated}=mergeLeadMatches({...current.leadNotifier,keyword:phrase},result.prospects||[]);
    if(await save({...current,leadNotifier:updated})&&newCount>0)notify(`${newCount} new potential ${newCount===1?'customer':'customers'} found in Sales → Leads.`);
   }).catch(error=>{if(error?.name!=='AbortError')console.info('Automatic lead check could not complete.');});
   return()=>controller.abort();
- },[ready,publicDemo,role,workspace,data.leadNotifier.enabled,data.leadNotifier.lastCheck,data.leadNotifier.city,data.leadNotifier.type]);
+ },[ready,publicDemo,role,workspace,data.leadNotifier.enabled,data.leadNotifier.lastCheck,data.leadNotifier.city,data.leadNotifier.type,data.leadNotifier.intentOnly,data.leadNotifier.keyword]);
  const openSection=(v:string,tab?:string)=>{if(v==='create'&&tab?.startsWith('tool:')){const tool=tools.find(item=>item.id===tab.slice(5));if(tool){start(tool.id);return;}}go(v as View,tab);if(v==='projects'&&tab==='People')setProjectTab('People')};
  const go=(v:View,tab?:string)=>{({view:v,tab}=normalizeWorkspaceDestination(v,tab));if(v==='create')setCreateTab(tab||'Graphics');if(v==='assets')setAssetTab(tab||'Brand kit');if(v==='projects')setWorkMode(tab==='Sima projects'?'Sima projects':'Business tasks');setSectionTab(guidedSections[v]?.some(x=>x.label===tab)?tab!:guidedSections[v]?.[0]?.label||'');setView(v);setInvoiceJobId('');setMobile(false);setQuickCreate(false);setModal(null);setDoc(null);setStudio(null);setSalesMode('Edit');setKind(null);setSearch('');const url=new URL(location.href);url.searchParams.set('view',v);url.searchParams.delete('job');if(tab)url.searchParams.set('tab',tab);else url.searchParams.delete('tab');history.pushState(null,'',url);workspaceScroller.current?.scrollTo({top:0,behavior:'instant'});window.scrollTo({top:0,behavior:'instant'});};
  useEffect(()=>{const restore=()=>{const params=new URLSearchParams(location.search),requested=params.get('view');if(isWorkspaceView(requested)){const {view:v,tab}=normalizeWorkspaceDestination(requested,params.get('tab')||undefined);setView(v);if(v==='projects')setProjectId(params.get('job')||'');setSectionTab(guidedSections[v]?.some(x=>x.label===tab)?tab!:guidedSections[v]?.[0]?.label||'');if(v==='assets')setAssetTab(tab||'Brand kit');if(v==='create')setCreateTab(tab||'Graphics');if(v==='projects')setWorkMode(tab==='Sima projects'?'Sima projects':'Business tasks');}else{setView(initialView);setSectionTab(guidedSections[initialView]?.[0]?.label||'')}setKind(null);setModal(null);setDoc(null);setStudio(null);setQuickCreate(false);setMobile(false);workspaceScroller.current?.scrollTo({top:0,behavior:'instant'})};restore();window.addEventListener('popstate',restore);return()=>window.removeEventListener('popstate',restore)},[]);
