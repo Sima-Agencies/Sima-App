@@ -28,7 +28,7 @@ export async function PUT(request: Request) {
       brand: { ...data.brand, business: profile.name, tagline: profile.tagline, about: profile.bio, industry: profile.industry, phone: profile.phone, website: profile.website },
       publicProfile: { ...data.publicProfile, ...profile },
     });
-    const [updated] = await workspaceRepository.save(body.workspace, row.revision, JSON.stringify(next), new Date().toISOString());
+    const [updated] = await workspaceRepository.save(body.workspace, row.revision, next, new Date().toISOString());
     if (!updated) return Response.json({ error: 'The workspace changed. Reload and try again.' }, { status: 409 });
     await audit(user, 'client-profile:update', body.workspace, body.reason);
     return Response.json({ ok: true });

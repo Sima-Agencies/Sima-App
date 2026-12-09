@@ -197,3 +197,6 @@
  .sales-paper .sales-group-heading {break-after:avoid}
  .sales-paper .sales-group-total {break-before:avoid}
 }
+
+/* Seller address and registration/VAT numbers printed under the business contact line. */
+.sales-header .sales-seller-address,.sales-header .sales-seller-ids{display:block;margin-top:2px;white-space:pre-line}

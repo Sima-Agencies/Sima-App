@@ -30,7 +30,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       if (quote.status === 'sent' && quote.validUntil && quote.validUntil.slice(0, 10) < new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' })) throw Error('This quotation has expired.');
       if (JSON.stringify({ ...quote, status: snapshot.status }) !== JSON.stringify(snapshot)) throw Error('The quotation changed. Ask the sender for a current link.');
       const accepted = acceptQuote(data, quote.id).data;
-      const [saved] = await workspaceRepository.save(link.workspaceId, row.revision, JSON.stringify(accepted), new Date().toISOString());
+      const [saved] = await workspaceRepository.save(link.workspaceId, row.revision, accepted, new Date().toISOString());
       if (saved) return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
     }
     return Response.json({ error: 'The workspace changed. Please try again.' }, { status: 409 });
