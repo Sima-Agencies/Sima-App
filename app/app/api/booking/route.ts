@@ -12,8 +12,15 @@ function settings(row:ScheduleRow){return bookingSettingsSchema.parse({enabled:!
 async function access(request:Request,editable=false){const user=await getChatGPTUser();if(!user)throw Error('Sign in required.');const workspace=await resolveWorkspace(request,user);if(workspace.demo||(editable&&!['owner','editor'].includes(workspace.role)))throw Error('Open an editable business workspace.');return workspace;}
 
 export async function GET(request:Request){
- try{const {key}=await access(request),db=env.DB!;
-  const row=await db.prepare('SELECT token,enabled,weekdays,open_time,close_time,slot_minutes,notice_hours,max_days,services FROM sima_booking_schedules WHERE workspace_id=?').bind(key).first<ScheduleRow>();
+ try{const {key,role}=await access(request),db=env.DB!;
+  const select=()=>db.prepare('SELECT token,enabled,weekdays,open_time,close_time,slot_minutes,notice_hours,max_days,services FROM sima_booking_schedules WHERE workspace_id=?').bind(key).first<ScheduleRow>();
+  let row=await select();
+  // A new business has no saved schedule yet. Save the default hours so the page can show a real link straight away.
+  if(!row&&['owner','editor'].includes(role)){
+   const value=bookingSettingsSchema.parse({}),now=new Date().toISOString();
+   await db.prepare('INSERT OR IGNORE INTO sima_booking_schedules(workspace_id,token,enabled,weekdays,open_time,close_time,slot_minutes,notice_hours,max_days,services,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(key,crypto.randomUUID()+crypto.randomUUID(),value.enabled?1:0,JSON.stringify(value.weekdays),value.openTime,value.closeTime,value.slotMinutes,value.noticeHours,value.maxDays,JSON.stringify(value.services),now,now).run();
+   row=await select();
+  }
   const bookings=await db.prepare("SELECT id,start_at AS startAt,end_at AS endAt,name,email,phone,service,notes,status,created_at AS createdAt FROM sima_bookings WHERE workspace_id=? AND start_at>=? ORDER BY start_at LIMIT 300").bind(key,new Date(Date.now()-30*86400000).toISOString().slice(0,10)).all();
   const saved=await db.prepare('SELECT data FROM sima_workspaces WHERE user_id=?').bind(key).first<{data:string}>();
   let workspace;try{if(saved)workspace=workspaceSchema.safeParse(JSON.parse(saved.data)).data}catch{/* Keep manual services if an older workspace needs repair. */}

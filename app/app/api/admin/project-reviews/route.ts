@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (task.done) return Response.json({ ok: true });
     task.done = true;
     task.stage = 'done';
-    const [saved] = await workspaceRepository.save(body.workspace, row.revision, JSON.stringify(data), new Date().toISOString());
+    const [saved] = await workspaceRepository.save(body.workspace, row.revision, data, new Date().toISOString());
     return saved ? Response.json({ ok: true }) : Response.json({ error: 'The workspace changed. Try again.' }, { status: 409 });
   } catch {
     return Response.json({ error: 'Unable to update revision.' }, { status: 400 });

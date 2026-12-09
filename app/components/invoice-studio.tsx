@@ -43,11 +43,11 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
  const logo=businessDocumentLogo(invoice.brand);
  const sections=salesLineSections(invoice.lines,details.groups||[]);
  const pctDiscount=<p><span>Document discount ({details.discount}%)</span><b>−{money(amounts.documentDiscount)}</b></p>;
- const tax=<p><span>Tax ({details.taxRate}%)</span><b>{money(amounts.tax)}</b></p>;
+ const tax=<p><span>{invoice.brand.vatNumber?'VAT':'Tax'} ({details.taxRate}%)</span><b>{money(amounts.tax)}</b></p>;
  return <article className={'paper invoice-paper sales-paper invoice-'+details.template+(controls?' sales-paper-edit':'')} style={{'--client-colour':details.colour,fontFamily:documentTypeStacks[details.typeface||details.font]} as CSSProperties}>
   <header className={'sales-header logo-'+details.logoPosition}>
-   <div>{logo&&<img src={logo} alt={invoice.brand.business+' logo'}/>}<h2>{invoice.brand.business}</h2><p>{invoice.brand.tagline}</p><small>{invoice.brand.email} {invoice.brand.phone}</small></div>
-   <div><b>{documentLabel||(receipt?'RECEIPT':details.voided?'VOID INVOICE':'INVOICE')}</b>{controls?.number??<p>{invoice.number}</p>}{invoice.status==='draft'&&<small>DRAFT</small>}</div>
+   <div>{logo&&<img src={logo} alt={invoice.brand.business+' logo'}/>}<h2>{invoice.brand.business}</h2><p>{invoice.brand.tagline}</p><small>{invoice.brand.email} {invoice.brand.phone}</small>{invoice.brand.address&&<small className="sales-seller-address">{invoice.brand.address}</small>}{(invoice.brand.registrationNumber||invoice.brand.vatNumber)&&<small className="sales-seller-ids">{invoice.brand.registrationNumber&&<>Reg. no. {invoice.brand.registrationNumber}</>}{invoice.brand.registrationNumber&&invoice.brand.vatNumber&&' · '}{invoice.brand.vatNumber&&<>VAT no. {invoice.brand.vatNumber}</>}</small>}</div>
+   <div><b>{documentLabel||(receipt?'RECEIPT':details.voided?'VOID INVOICE':invoice.brand.vatNumber&&amounts.tax>0?'TAX INVOICE':'INVOICE')}</b>{controls?.number??<p>{invoice.number}</p>}{invoice.status==='draft'&&<small>DRAFT</small>}</div>
   </header>
   <div className="paper-parties">
    <div><small>{documentLabel?'PREPARED FOR':'BILL TO'}</small>{controls?.customer??<CustomerBlock customer={invoice.customerSnapshot}/>}</div>

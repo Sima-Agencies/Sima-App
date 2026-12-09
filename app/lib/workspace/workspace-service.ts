@@ -133,7 +133,7 @@ export const workspaceService = {
       throw new WorkspaceServiceError('invalid', error instanceof Error ? error.message : 'Unable to update job.');
     }
     const automated = applyInternalAutomations(data, todayInSouthAfrica(), updatedAt, () => crypto.randomUUID());
-    const [saved] = await workspaceRepository.save(access.key, revision, JSON.stringify(automated), updatedAt);
+    const [saved] = await workspaceRepository.save(access.key, revision, automated, updatedAt);
     if (!saved) throw new WorkspaceServiceError('conflict');
     return { revision: saved.revision, updatedAt, data: access.demo ? automated : clientSafe(automated) };
   },

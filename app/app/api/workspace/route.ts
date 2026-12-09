@@ -3,15 +3,18 @@ import { getChatGPTUser } from '../../chatgpt-auth';
 import { isSameOrigin, readBoundedJson } from '../../../lib/request-security';
 import { workspaceSchema } from '../../../lib/workspace';
 import { WorkspaceServiceError, workspaceService } from '../../../lib/workspace/workspace-service';
+import { WorkspaceTooLargeError, compactWorkspace } from '../../../lib/workspace-storage';
 
 export const dynamic = 'force-dynamic';
+// Browsers expand shared images again through workspaceSchema, so send each image once.
+const compactSnapshot = <T extends object>(snapshot: T): T => ('data' in snapshot ? { ...snapshot, data: compactWorkspace(snapshot.data) } : snapshot);
 const response = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function GET(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return response({ error: 'Sign in to open your workspace.' }, 401);
   try {
-    return response(await workspaceService.load(request, user));
+    return response(compactSnapshot(await workspaceService.load(request, user)));
   } catch (error) {
     return handleError(error, 'Workspace read failed', 'Your workspace could not be loaded. Please try again.');
   }
@@ -29,7 +32,7 @@ export async function PUT(request: Request) {
     if (!parsed.success) return response({ error: 'Some information is invalid or too large. Please review your changes.' }, 400);
     const hasFinancialScans = !!raw && typeof raw === 'object' && 'data' in raw && !!raw.data && typeof raw.data === 'object' && 'financialScans' in raw.data;
     const providedFields = new Set(Object.keys((raw as { data: Record<string, unknown> }).data));
-    return response(await workspaceService.save(request, user, parsed.data.revision, parsed.data.data, hasFinancialScans, providedFields));
+    return response(compactSnapshot(await workspaceService.save(request, user, parsed.data.revision, parsed.data.data, hasFinancialScans, providedFields)));
   } catch (error) {
     return handleError(error, 'Workspace save failed', 'Your changes could not be saved. Please retry.');
   }
@@ -44,6 +47,7 @@ function handleError(error: unknown, logMessage: string, fallback: string) {
   if (error instanceof Error && error.message === 'suspended') return response({ error: 'This workspace is temporarily suspended. Contact Sima for assistance.' }, 403);
   if (error instanceof Error && error.message === 'forbidden') return response({ error: 'You do not have access to this workspace.' }, 403);
   if (error instanceof SyntaxError || (error instanceof Error && error.message === 'invalid_json')) return response({ error: 'Invalid data format.' }, 400);
+  if (error instanceof WorkspaceTooLargeError) return response({ error: 'Your workspace has reached its storage limit, so this change was not saved. Remove large images from Files & assets or designs, or contact SIMA to archive older records.' }, 413);
   if (error instanceof Error && error.message === 'payload_too_large') return response({ error: 'Workspace is too large.' }, 413);
   console.error(logMessage, error instanceof Error ? error.message : 'Unknown database error');
   return response({ error: fallback }, 503);

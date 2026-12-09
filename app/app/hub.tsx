@@ -65,6 +65,7 @@ import {acceptQuote,duplicateJob,jobReadiness} from '../lib/job-workflow';
 import {JobRegister} from '../components/job-register';
 import {JobCardControls} from '../components/job-card-controls';
 import {leadCheckDue,mergeLeadMatches,type Prospect} from '../lib/lead-notifier';
+import {compactWorkspace} from '../lib/workspace-storage';
 type View=WorkspaceView;
 type Kind='quote'|'invoice'|'receipt'|'social'|'flyer'|'poster'|'card'|'profile'|'cv'|'project';
 type Modal='customer'|'quote'|'invoice'|'project'|'task'|'member'|'service'|'settings'|null;
@@ -109,7 +110,7 @@ export default function Hub({name,isAdmin=false,publicDemo=false,initialView='ho
  async function reload(){if(publicDemo){const w=publicDemoWorkspace();setData(w);setDraftBrand(w.brand);setRole('viewer');setDemo(true);setWorkspace('public-preview');setReady(true);return;}const key=new URLSearchParams(location.search).get('workspace')||'';const r=await fetch('/api/workspace?workspace='+encodeURIComponent(key));const v=await r.json() as {error?:string,data:unknown,revision:number,role?:string,demo?:boolean};if(!r.ok)throw Error(v.error);const w=workspaceSchema.parse(v.data);setData(w);setDraftBrand(w.brand);revision.current=v.revision;setWorkspace(key);setRole(v.role||'owner');setDemo(!!v.demo);if(v.role==='sima')setView('projects');setReady(true);}
  useEffect(()=>{reload().catch(e=>setFailure(e.message))},[]);
  const notify=(s:string)=>{setNotice(s);setTimeout(()=>setNotice(''),4500)};
- async function save(next:Workspace){if(!['owner','editor'].includes(role)){notify(publicDemo?'Sign in to save your own business records.':'Your role cannot edit these business records.');return false;}if(busy.current)return false;busy.current=true;setSaving(true);unsaved.current=next;try{const r=await fetch('/api/workspace?workspace='+encodeURIComponent(workspace),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:next,revision:revision.current})});const v=await r.json() as {error?:string;data:unknown;revision:number};if(!r.ok)throw Error(v.error);setData(v.data?workspaceSchema.parse(v.data):next);revision.current=v.revision;unsaved.current=null;setFailure('');return true}catch(e){setFailure(e instanceof Error?e.message:'Unable to save.');return false}finally{busy.current=false;setSaving(false)}}
+ async function save(next:Workspace){if(!['owner','editor'].includes(role)){notify(publicDemo?'Sign in to save your own business records.':'Your role cannot edit these business records.');return false;}if(busy.current)return false;busy.current=true;setSaving(true);unsaved.current=next;try{const r=await fetch('/api/workspace?workspace='+encodeURIComponent(workspace),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:compactWorkspace(next),revision:revision.current})});const v=await r.json() as {error?:string;data:unknown;revision:number};if(!r.ok)throw Error(v.error);setData(v.data?workspaceSchema.parse(v.data):next);revision.current=v.revision;unsaved.current=null;setFailure('');return true}catch(e){setFailure(e instanceof Error?e.message:'Unable to save.');return false}finally{busy.current=false;setSaving(false)}}
  const automaticLeadCheck=useRef('');
  const currentWorkspaceData=useRef(data);
  currentWorkspaceData.current=data;

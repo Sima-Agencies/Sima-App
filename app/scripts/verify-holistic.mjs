@@ -7,6 +7,9 @@ import {emptyWorkspace} from '../lib/workspace.ts';
 import {demoPublicProfile} from '../lib/profile-schema.ts';
 const hub='http://127.0.0.1:5178',pub='http://127.0.0.1:5180';
 function localDB(root){const find=d=>readdirSync(d,{withFileTypes:true}).flatMap(f=>f.isDirectory()?find(join(d,f.name)):[join(d,f.name)]);const file=find(join(root,'.wrangler/state/v3/d1')).find(f=>f.endsWith('.sqlite')&&!f.endsWith('metadata.sqlite'));const db=new DatabaseSync(file);db.exec('PRAGMA busy_timeout=10000');return db;}
+import {existsSync} from 'node:fs';
+// This suite also needs the separate public-profiles project checked out next to this one.
+if(!existsSync(resolve('../sima-business-profiles/.wrangler/state/v3/d1'))){console.log('SKIP: holistic checks need ../sima-business-profiles running locally on port 5180.');process.exit(0);}
 const mainDB=localDB('.'),profileDB=localDB(resolve('../sima-business-profiles'));
 const id='test-holistic-'+crypto.randomUUID(),grant=crypto.randomUUID(),slug=id,publicId=id;
 const auth=async base=>(await fetch(base+'/signin-with-chatgpt?return_to=/',{redirect:'manual'})).headers.getSetCookie().map(s=>s.split(';')[0]).join('; ');

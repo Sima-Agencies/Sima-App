@@ -60,7 +60,7 @@ export async function POST(request: Request, { params }: Context) {
       }
       share.job.reviews = [...(share.job.reviews || []), review];
       const parsed = workspaceSchema.parse(share.data);
-      const [saved] = await workspaceRepository.save(share.link.workspaceId, share.workspace.revision, JSON.stringify(parsed), at);
+      const [saved] = await workspaceRepository.save(share.link.workspaceId, share.workspace.revision, parsed, at);
       if (saved) return Response.json({ ok: true });
     }
     return Response.json({ error: 'The project changed. Reload and try again.' }, { status: 409 });
