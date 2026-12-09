@@ -116,7 +116,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
    lines:[{description:'',quantity:1,rate:0}],notes:customer?.documentNotes||data.salesNotes||'',status:'draft',createdAt:new Date().toISOString(),dueDate:'',paidAt:'',brand:{...data.brand,logo:businessDocumentLogo(data.brand)},
    details:invoiceDetailsSchema.parse({...data.invoiceTemplate,bank:data.businessDetails?.banking||data.invoiceTemplate?.bank||'',
     colour:data.invoiceTemplate?.colour||data.brand.primary,font:data.invoiceTemplate?.font||data.brand.font,reviewUrl:data.publicProfile.publishedUrl||'',
-    terms:customer?.documentTerms||data.invoiceTemplate?.terms||(isQuote?'':undefined),payments:[],events:[],issuedAt:'',voided:false,groups:undefined})};
+    terms:customer?.documentTerms||(isQuote?data.quotes.at(-1)?.details?.terms:data.invoiceTemplate?.terms)||data.invoiceTemplate?.terms||(isQuote?'This quotation is valid for 30 days unless stated otherwise.':'Payment is due on receipt unless otherwise agreed.'),payments:[],events:[],issuedAt:'',voided:false,groups:undefined})};
  }
  const [tab,setTab]=useState<string>(initialTab==='Duplicate'?'Edit':initialTab),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),
   [share,setShare]=useState(''),[payment,setPayment]=useState(()=>initialTab==='Payments'&&existing?String(invoiceAmounts(existing.lines,existing.details).balance):''),[reference,setReference]=useState('');
@@ -124,6 +124,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
  const [contactMode,setContactMode]=useState<'add'|'edit'|null>(null);
  const [contactDraft,setContactDraft]=useState<Contact>({id:'',name:'',company:'',email:'',phone:''});
  const [focusedItem,setFocusedItem]=useState<number|null>(null);
+ const [showUnits,setShowUnits]=useState(()=>Boolean(existing?.lines.some(line=>line.unit&&line.unit!=='each')));
  const [signatureBusy,setSignatureBusy]=useState(false);
  const inputId=useId();
  const [pendingContact,setPendingContact]=useState<Contact|null>(null);
@@ -370,7 +371,7 @@ Thank you.`;}
        </div>
       </td>
       <td data-label="Quantity / units"><div className="sale-quantity-unit"><input aria-label={'Quantity '+(index+1)} type="number" min="0.01" max="100000" step="0.01" value={line.quantity||''} onChange={event=>setLine(index,{quantity:Math.max(0,Math.min(100000,Number(event.target.value)))})}/>
-       <input aria-label={'Unit '+(index+1)} value={line.unit||''} maxLength={45} placeholder="Units" onChange={event=>setLine(index,{unit:event.target.value})}/></div></td>
+       {showUnits&&<input aria-label={'Unit '+(index+1)} value={line.unit||''} maxLength={45} placeholder="Unit" onChange={event=>setLine(index,{unit:event.target.value})}/>}</div></td>
       <td data-label="Rate"><input aria-label={'Rate in rand '+(index+1)} type="number" min="0" max="100000000" step="0.01" value={line.rate||''} placeholder="0.00" onChange={event=>setLine(index,{rate:Math.max(0,Math.min(100000000,Number(event.target.value)))})}/></td>
       <td data-label="Discount"><input aria-label={'Discount percent '+(index+1)} type="number" min="0" max="100" step="0.01" value={line.discountPercent||''} placeholder="0%" onChange={event=>setLine(index,{discountPercent:Math.max(0,Math.min(100,Number(event.target.value)))})}/></td>
       <td data-label="Full price" className="sale-row-total">{money(salesLineAmounts(line).netCents/100)}</td>
@@ -383,6 +384,7 @@ Thank you.`;}
     </div></th></tr>,
     afterItems:<div className="button-row sale-item-buttons">
      <button type="button" className="btn" disabled={invoice.lines.length>=50} onClick={()=>addItem()}><Plus size={16}/>Add item</button>
+     <label className="sale-units-toggle"><input type="checkbox" checked={showUnits} onChange={event=>setShowUnits(event.target.checked)}/> Show units</label>
      <button type="button" className="btn" disabled={groups.length>=20} onClick={addGroup}><Plus size={16}/>Add group</button>
      {itemGroup&&<button type="button" className="text-btn" onClick={()=>setItemGroup('')}>Add next item without a group</button>}
     </div>,

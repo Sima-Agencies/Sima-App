@@ -2,8 +2,29 @@
 .topbar .personality-popover{left:auto;right:0;z-index:250}
 .personality-signout{display:flex!important;width:100%;margin:0 0 14px;justify-content:center}
 .sale-quantity-unit{display:grid;grid-template-columns:minmax(45px,.8fr) minmax(58px,1fr);gap:5px;align-items:start}
+.sale-quantity-unit:has(>input:only-child){grid-template-columns:minmax(0,1fr)}
+.sale-units-toggle{display:inline-flex!important;align-items:center;gap:7px;white-space:nowrap}
+.sale-units-toggle input{width:auto!important;min-height:0!important;margin:0!important}
 .sales-paper-edit .sale-quantity-unit input{width:100%;min-width:0;margin:0}
 .invoice-paper .paper-item-unit{display:inline;margin-left:.3em;font-size:inherit}
+@media screen and (max-width:760px){
+ .sale-studio .sales-paper-table,.shared-sales-document .sales-paper-table{overflow:visible;max-width:100%}
+ .sale-studio .sales-paper-table table,.shared-sales-document .sales-paper-table table{display:block;min-width:0!important;width:100%;table-layout:auto}
+ .sale-studio .sales-paper-table thead,.shared-sales-document .sales-paper-table thead{display:none}
+ .sale-studio .sales-paper-table tbody,.shared-sales-document .sales-paper-table tbody{display:block;width:100%}
+ .sale-studio .sales-line-row,.shared-sales-document .sales-line-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:11px 0;border-bottom:1px solid #e6dfeb}
+ .sale-studio .sales-line-row td,.shared-sales-document .sales-line-row td{display:block;width:auto!important;min-width:0;max-width:100%;border:0!important;padding:3px!important;overflow-wrap:anywhere}
+ .sale-studio .sales-line-row td:first-child,.shared-sales-document .sales-line-row td:first-child{grid-column:1/-1}
+ .sale-studio .sales-line-row td::before,.shared-sales-document .sales-line-row td::before{content:attr(data-label);display:block;margin-bottom:4px;color:#756c7c;font-size:11px;font-weight:700;letter-spacing:.04em}
+ .sale-studio .sales-group-heading,.shared-sales-document .sales-group-heading,.sale-studio .sales-group-total,.shared-sales-document .sales-group-total{display:block;width:100%;padding:8px 0}
+ .sale-studio .sales-group-heading th,.shared-sales-document .sales-group-heading th,.sale-studio .sales-group-total th,.shared-sales-document .sales-group-total th{display:block;width:100%;text-align:left}
+ .sale-studio .paper-parties,.shared-sales-document .paper-parties{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px}
+ .sale-studio .paper-parties>div,.shared-sales-document .paper-parties>div{width:100%;min-width:0}
+ .sale-studio .paper-parties b,.shared-sales-document .paper-parties b{overflow-wrap:normal;word-break:normal;white-space:nowrap}
+ .sale-studio .sales-header,.shared-sales-document .sales-header{display:flex;flex-wrap:wrap;gap:14px}
+ .sale-studio .sales-header>div,.shared-sales-document .sales-header>div{min-width:0;max-width:100%}
+ .sale-studio .sales-header small,.shared-sales-document .sales-header small{overflow-wrap:anywhere}
+}
 .sales-mobile-list{display:none}
 @media(max-width:900px){
  .ops-shell .main{min-width:0;max-width:100%;overflow-x:clip}

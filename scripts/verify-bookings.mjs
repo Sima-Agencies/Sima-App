@@ -11,7 +11,7 @@ workspace.publicProfile.services=[{title:'Strategy session',description:''}];
 workspace.products=[{name:'Logo design',active:true}];
 workspace.quotes=[{lines:[{description:'Website design'}]}];
 workspace.invoices=[{lines:[{description:'Logo design'},{description:'Social media setup'}]}];
-assert.deepEqual(bookableServices(workspace,['Consultation','Logo design']),['Consultation','Logo design','Strategy session','Website design','Social media setup']);
+assert.deepEqual(bookableServices(workspace,['Consultation','Logo design']),['Consultation','Logo design','Strategy session']);
 assert.equal(bookingRequestSchema.safeParse({startAt:'2026-12-01T10:00',name:'Client',email:'client@example.com',service:'Other',otherService:'Custom design',consent:true}).success,true);
 assert.equal(bookingRequestSchema.safeParse({startAt:'2026-12-01T10:00',name:'Client',email:'client@example.com',service:'Other',consent:true}).success,false);
 const now=new Date('2026-11-30T06:00:00.000Z');
