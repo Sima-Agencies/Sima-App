@@ -1,0 +1,37 @@
+/* Final mobile rules, loaded after historical overrides. */
+.back-to-top{display:grid!important;place-items:center!important;padding:0!important;line-height:1!important}
+.new-look-context{display:none!important}
+.sima-new-look:not(.view-home) .page-heading{display:none!important}
+@media(max-width:767px){.sima-new-look.view-home .page-heading h2{font-size:25px!important;line-height:1.25!important}.finance-overview .table-scroll{max-width:100%;overflow-x:auto}.finance-overview table :is(td,th){white-space:normal;word-break:normal;overflow-wrap:break-word;min-width:90px}.sales-register .section-heading .btn.primary{background:var(--new-lime)!important;color:var(--new-plum)!important}}
+.new-look-secondary{flex-wrap:nowrap!important;overflow-x:auto!important;white-space:nowrap!important;scrollbar-width:none;max-width:100%;padding-bottom:5px}
+.new-look-secondary button{flex:0 0 auto;white-space:nowrap!important}
+.new-look-primary{min-width:0;scroll-padding:12px}.new-look-primary button{flex-shrink:0}
+@media(max-width:767px){.new-look-primary{box-sizing:border-box;width:100%;justify-content:space-between;gap:0}.new-look-primary button{padding:10px 9px!important;font-size:11px!important}}
+.mobile-workspace-nav.mobile-favourites{background:var(--new-plum)!important;color:var(--new-soft)!important}
+.mobile-workspace-nav.mobile-favourites button{background:transparent!important;border:0!important;border-radius:16px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:8px 3px!important}
+.mobile-workspace-nav.mobile-favourites button>span{color:#fff!important}
+.mobile-workspace-nav.mobile-favourites button.active{background:var(--new-raised)!important;box-shadow:inset 0 -3px 0 var(--new-lime)!important}
+.mobile-workspace-nav.mobile-favourites button.active>span{color:var(--new-lime)!important}
+.mobile-workspace-nav.mobile-favourites .mobile-nav-icon{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;width:28px!important;height:28px!important;display:grid;place-items:center;padding:0!important}
+.mobile-workspace-nav.mobile-favourites button.favourite-create .mobile-nav-icon{background:var(--new-lime)!important;color:var(--new-plum)!important;border-radius:50%!important;width:36px!important;height:36px!important}
+.sales-register>.section-heading{position:relative}.sales-register>.section-heading .button-row{margin-left:auto}
+.sale-item-suggestions{position:relative!important;z-index:10;list-style:none;padding:6px!important;margin:4px 0!important;border:1px solid var(--new-line);border-radius:12px;background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 8px 20px #0002}
+.sale-item-suggestions button{width:100%;text-align:left;white-space:normal!important;min-height:44px;line-height:1.4;padding:8px}
+.sima-new-look :is(.crm-workspace,.finance-overview,.ops-records) :is(button,.btn){height:auto!important;white-space:normal;line-height:1.4;overflow-wrap:break-word}
+@media(max-width:767px){
+ html:has(.signin-page),body:has(.signin-page){height:auto!important;min-height:100%;overflow-y:auto!important;overflow-x:clip!important;position:static!important}
+ .signin-page{display:flex!important;flex-direction:column;height:auto!important;min-height:100dvh;overflow:visible!important;position:relative!important}
+ .signin-story{flex:none;padding:22px 24px!important}.signin-story h1{font-size:25px!important;margin:8px 0!important}.signin-story-cards{display:none!important}
+ .signin-form{flex:none;height:auto!important;overflow:visible!important;padding:22px 24px 40px!important;box-sizing:border-box;width:100%}.signin-form>div{min-width:0;width:100%}
+ .signin-form h2,.signin-form:has(input[name=confirmPassword]) h2{font-size:28px!important;line-height:1.2}
+ .auth-mode-tabs{display:grid!important;grid-template-columns:1fr 1fr;width:100%!important;box-sizing:border-box}.auth-mode-tabs button{font-size:14px!important;min-height:44px;padding:10px!important}
+ .signin-form form>.btn,.signin-form .signin-google{display:flex;min-height:48px!important;font-size:15px!important;padding:12px!important;box-sizing:border-box;align-items:center;justify-content:center}
+ .signin-form input{box-sizing:border-box;min-width:0;font-size:16px}.signin-password button{width:40px;height:40px;top:5px}
+ .b44-home-heading h1,.b44-home-heading h2,.b44-home-title,.b44-home h1{font-size:25px!important;line-height:1.25!important}
+ .sima-new-look .panel{min-width:0;max-width:100%;box-sizing:border-box}.sima-new-look .form-grid{grid-template-columns:minmax(0,1fr)!important}
+ .sima-new-look :is(.crm-workspace,.finance-overview,.ops-records) .button-row{display:flex;flex-wrap:wrap;gap:8px}
+ .sima-new-look :is(.crm-workspace,.finance-overview,.ops-records) .btn{padding:9px 12px!important;font-size:12px!important;min-height:40px;max-width:100%}
+ .sima-new-look :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+ .sima-new-look .section-heading{flex-wrap:wrap;gap:10px}.sima-new-look .section-heading>div{min-width:0}
+ .sima-new-look .record-row,.sima-new-look .activity-row{height:auto;min-height:44px;flex-wrap:wrap;gap:8px}.sima-new-look .record-row :is(b,p,span){white-space:normal;overflow:visible}
+}

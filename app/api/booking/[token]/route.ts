@@ -1,3 +1,4 @@
+import {sendWorkspacePush} from '../../../../lib/browser-push';
 import {env} from 'cloudflare:workers';
 import {ZodError} from 'zod';
 import {bookingRequestSchema,bookingSettingsSchema,bookingStartAllowed,bookableServices,bookableServiceDuration,endOfSlot} from '../../../../lib/booking';
@@ -43,6 +44,7 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
   const id=crypto.randomUUID();
   const result=await db.prepare("INSERT INTO sima_bookings(id,workspace_id,start_at,end_at,name,email,phone,service,notes,status,created_at) SELECT ?,?,?,?,?,?,?,?,?, 'booked',? WHERE EXISTS(SELECT 1 FROM sima_booking_schedules WHERE workspace_id=? AND token=? AND enabled=1) AND NOT EXISTS(SELECT 1 FROM sima_bookings WHERE workspace_id=? AND status='booked' AND start_at<? AND end_at>?)").bind(id,row.workspace_id,value.startAt,endAt,value.name,value.email,value.phone,service,value.notes,createdAt,row.workspace_id,token,row.workspace_id,endAt,value.startAt).run();
   if(!result.meta.changes)return Response.json({error:'That time was just booked. Choose another slot.'},{status:409});
+  await sendWorkspacePush(row.workspace_id).catch(()=>{});
   return Response.json({ok:true,id,startAt:value.startAt,endAt},{headers:{'Cache-Control':'no-store'}});
  }catch(error){
   // Never show internal validation output to the public; log it for the owner instead.

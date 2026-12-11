@@ -4,6 +4,7 @@ import { isSameOrigin, readBoundedJson } from '../../../lib/request-security';
 import { workspaceSchema } from '../../../lib/workspace';
 import { WorkspaceServiceError, workspaceService } from '../../../lib/workspace/workspace-service';
 import { WorkspaceTooLargeError, compactWorkspace } from '../../../lib/workspace-storage';
+import {sendWorkspacePush} from '../../../lib/browser-push';
 
 export const dynamic = 'force-dynamic';
 // Browsers expand shared images again through workspaceSchema, so send each image once.
@@ -32,7 +33,12 @@ export async function PUT(request: Request) {
     if (!parsed.success) return response({ error: 'Some information is invalid or too large. Please review your changes.' }, 400);
     const hasFinancialScans = !!raw && typeof raw === 'object' && 'data' in raw && !!raw.data && typeof raw.data === 'object' && 'financialScans' in raw.data;
     const providedFields = new Set(Object.keys((raw as { data: Record<string, unknown> }).data));
-    return response(compactSnapshot(await workspaceService.save(request, user, parsed.data.revision, parsed.data.data, hasFinancialScans, providedFields)));
+    const before=await workspaceService.load(request,user);
+    const saved=await workspaceService.save(request, user, parsed.data.revision, parsed.data.data, hasFinancialScans, providedFields);
+    const oldTasks=new Set(before.data.jobs.flatMap(job=>job.tasks.map(task=>task.id)));
+    const hasNewTasks=parsed.data.data.jobs.some(job=>job.tasks.some(task=>!oldTasks.has(task.id)));
+    if(!before.demo&&(hasNewTasks||parsed.data.data.tenderApplications.length>before.data.tenderApplications.length))await sendWorkspacePush(before.workspaceId).catch(()=>{});
+    return response(compactSnapshot(saved));
   } catch (error) {
     return handleError(error, 'Workspace save failed', 'Your changes could not be saved. Please retry.');
   }
