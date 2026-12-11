@@ -201,7 +201,7 @@ export default function Hub({name,isAdmin=false,publicDemo=false,initialView='ho
   {(view==='finance'&&sectionTab==='Expenses & purchases'||view==='operations'&&sectionTab==='Daily records'||view==='growth'&&sectionTab==='Saved opportunities')&&<OperatingRecords key={view} area={view as 'finance'|'operations'|'growth'} data={data} save={save} readOnly={!['owner','editor'].includes(role)}/>}
  {view==='search'&&<WorkspaceSearch data={data} onOpen={openSection}/>}
 
-  {view==='home'&&<OverviewSummary data={data} workspace={workspace} brandCount={brandCount} onOpen={openSection} onJob={openJob} onNewInvoice={()=>{go('finance','Invoices');setStudio('new')}} onNewQuote={()=>{go('finance','Quotations');setStudio('quote-new')}} onAI={()=>setChatOpen(true)}/>}
+  {view==='home'&&<OverviewSummary data={data} workspace={workspace} publicDemo={publicDemo} brandCount={brandCount} onOpen={openSection} onJob={openJob} onNewInvoice={()=>{go('finance','Invoices');setStudio('new')}} onNewQuote={()=>{go('finance','Quotations');setStudio('quote-new')}} onAI={()=>setChatOpen(true)}/>}
 
   {(view==='connections'||view==='compliance'&&sectionTab==='Business data imports')&&<DataImport data={data} save={save} readOnly={!['owner','editor'].includes(role)}/>}
  {view==='connections'&&<BusinessConnections data={data} workspace={workspace} role={role} onAssets={()=>{go('assets');setAssetTab('Documents')}}/>}

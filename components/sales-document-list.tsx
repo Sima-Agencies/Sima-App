@@ -6,7 +6,7 @@ import {SalesExamples} from './sales-examples';
 import {ArrowUpRight,Copy,Plus,Share2} from 'lucide-react';
 import {invoiceAmounts} from '../lib/business-suite';
 import {money,type Workspace} from '../lib/workspace';
-import {displayDay,invoiceAgeing} from '../lib/home-infographics';
+import {displayDay,invoiceAgeing,invoiceAgeBucket} from '../lib/home-infographics';
 import type {SalesKind} from '../lib/sales-document';
 
 type Props = {
@@ -21,6 +21,7 @@ type Props = {
 
 export function SalesDocumentList({data,kind,readOnly,onNew,onOpen,onAccept,onConvert}:Props) {
   const [query,setQuery]=useState(''), [status,setStatus]=useState(''), [featuredId,setFeaturedId]=useState('');
+  const [age,setAge]=useState(()=>typeof window==='undefined'?'':new URLSearchParams(window.location.search).get('age')||'');
   const documents = kind==='quote'?data.quotes:kind==='receipt'?data.invoices.filter(invoice=>invoice.status==='paid'):data.invoices;
   const title=kind==='quote'?'Quotations':kind==='receipt'?'Receipts':'Invoices';
   const customer=(doc:typeof documents[number])=>doc.customerSnapshot||data.contacts.find(contact=>contact.id===doc.customerId);
@@ -32,12 +33,12 @@ export function SalesDocumentList({data,kind,readOnly,onNew,onOpen,onAccept,onCo
     return doc.status==='sent'?'issued':doc.status;
   };
   const search=query.trim().toLowerCase();
-  const rows=documents.filter(doc=>(!status||paymentStatus(doc)===status)&&
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
+  const rows=documents.filter(doc=>(!status||paymentStatus(doc)===status)&&(kind!=='invoice'||!age||doc.status!=='draft'&&doc.status!=='paid'&&!doc.details?.voided&&String(invoiceAgeBucket('dueDate' in doc&&typeof doc.dueDate==='string'?doc.dueDate:'',today))===age)&&
     [doc.number,doc.title,customer(doc)?.name,customer(doc)?.company].some(value=>value?.toLowerCase().includes(search)))
     .sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
   const invoiceSeries=Array.from({length:6},(_,index)=>{const now=new Date(),month=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-5+index,1)),key=month.toISOString().slice(0,7);return {label:month.toLocaleDateString('en-ZA',{month:'short',timeZone:'UTC'}),issued:data.invoices.filter(item=>item.status!=='draft'&&!item.details?.voided&&(item.details?.issuedAt||item.createdAt).slice(0,7)===key).reduce((sum,item)=>sum+invoiceAmounts(item.lines,item.details).total,0),received:data.invoices.reduce((sum,item)=>sum+(item.details?.payments||[]).filter(payment=>payment.date.slice(0,7)===key).reduce((part,payment)=>part+payment.amount,0)+(item.status==='paid'&&!item.details?.payments?.length&&item.paidAt.slice(0,7)===key?invoiceAmounts(item.lines,item.details).total:0),0)}});
   const activeInvoices=data.invoices.filter(item=>item.status!=='draft'&&!item.details?.voided),invoiceBalance=activeInvoices.reduce((sum,item)=>sum+(item.status==='paid'?0:invoiceAmounts(item.lines,item.details).balance),0),partPaid=activeInvoices.filter(item=>item.status!=='paid'&&invoiceAmounts(item.lines,item.details).paid>0).length;
-  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
   const nextMonth=new Date(today+'T12:00:00Z');nextMonth.setUTCDate(nextMonth.getUTCDate()+30);
   const dueSoon=activeInvoices.filter(item=>item.status!=='paid'&&item.dueDate&&item.dueDate.slice(0,10)>=today&&item.dueDate.slice(0,10)<=nextMonth.toISOString().slice(0,10)).reduce((sum,item)=>sum+invoiceAmounts(item.lines,item.details).balance,0);
   const overdue=invoiceAgeing(data,today).slice(1).reduce((sum,item)=>sum+item.amount,0);
@@ -63,6 +64,7 @@ export function SalesDocumentList({data,kind,readOnly,onNew,onOpen,onAccept,onCo
     {documents.length>0&&<div className="sales-register-filters">
       <label>Search <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Number, title or customer"/></label>
       {kind!=='receipt'&&<label>Status <select value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{[...new Set(documents.map(paymentStatus))].map(state=><option value={state} key={state}>{state}</option>)}</select></label>}
+      {kind==='invoice'&&<label>Age <select value={age} onChange={e=>setAge(e.target.value)}><option value="">All ages</option>{invoiceAgeing(data,today).map((bucket,index)=><option value={String(index)} key={bucket.label}>{bucket.label}</option>)}</select></label>}
       <small>{rows.length} of {documents.length} · {money(rows.reduce((sum,doc)=>sum+invoiceAmounts(doc.lines,doc.details).total,0))}</small>
     </div>}
     {rows.length>0?<><div className="sales-mobile-list">{rows.map(doc=><article className="sales-mobile-card" key={doc.id}><div className="sales-mobile-card-main"><div><button className="text-btn" onClick={()=>onOpen(doc.id)}>{doc.number}<ArrowUpRight size={14}/></button><small>{'documentType' in doc&&doc.documentType==='proforma'?'Pro forma · ':''}{doc.title}</small><time dateTime={displayDay(doc.createdAt)}>{displayDay(doc.createdAt)}</time></div><div className="sales-mobile-card-amount"><strong>{money(invoiceAmounts(doc.lines,doc.details).total)}</strong><span className="badge">{paymentStatus(doc)}</span></div></div><p className="sales-mobile-customer">{customer(doc)?.company||customer(doc)?.name||'No customer'}</p><div className="sales-mobile-card-footer"><button className="btn small" onClick={()=>onOpen(doc.id,'Design')}>Preview</button><button className="btn small" onClick={()=>onOpen(doc.id)}>Open</button>{kind==='invoice'&&doc.status==='sent'&&!doc.details?.voided&&!readOnly&&<button className="btn small lime" onClick={()=>onOpen(doc.id,'Payments')}>Mark paid</button>}<details><summary>More actions</summary><div className="sales-mobile-more">{actions(doc)}</div></details></div></article>)}</div><div className="table-scroll sales-table"><table>

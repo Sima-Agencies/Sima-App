@@ -5,14 +5,18 @@ const day=(value:string)=>value.slice(0,10);
 const dayNumber=(value:string)=>Math.floor(Date.parse(day(value)+'T12:00:00Z')/86400000);
 export const displayDay=(value:string)=>new Date(day(value)+'T12:00:00Z').toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 
+export function invoiceAgeBucket(dueDate:string,today:string){
+ const late=dueDate?dayNumber(today)-dayNumber(dueDate):0;
+ return late<=0?0:late<=30?1:late<=60?2:3;
+}
+
 export function invoiceAgeing(data:Workspace,today:string){
  const buckets=[{label:'Not yet due',days:'future',amount:0,count:0},{label:'1–30 days late',days:'1-30',amount:0,count:0},{label:'31–60 days late',days:'31-60',amount:0,count:0},{label:'61+ days late',days:'61+',amount:0,count:0}];
  for(const item of data.invoices){
   if(item.status==='draft'||item.status==='paid'||item.details?.voided)continue;
   const amount=invoiceAmounts(item.lines,item.details).balance;
   if(amount<=0)continue;
-  const late=item.dueDate?dayNumber(today)-dayNumber(item.dueDate):0;
-  const bucket=buckets[late<=0?0:late<=30?1:late<=60?2:3];bucket.amount+=amount;bucket.count++;
+  const bucket=buckets[invoiceAgeBucket(item.dueDate,today)];bucket.amount+=amount;bucket.count++;
  }
  return buckets;
 }

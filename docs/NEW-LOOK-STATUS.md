@@ -5,7 +5,7 @@ This branch is a work in progress. It has not been deployed or merged.
 ## Completed in source
 
 - One plum pill navigation across Home and business views, with contextual second-level tabs and account actions.
-- Home surroundings use the new card language. The existing Next Best Move card and Money in Motion chart remain in place. Four new charts use saved invoices, leads, jobs and tender deadlines.
+- Home surroundings use the new card language. The existing Next Best Move card and Money in Motion chart remain in place. Four new charts use saved invoices, leads, jobs, bookings and tender deadlines.
 - Job cards use photo-led cards, linked asset selection, status, task progress, an actionable task panel and dated timeline. The existing job detail still provides the full Gantt.
 - Invoice lists have new summary cards, a live chart, the existing tracking board and tighter phone layout. Records and editor steps remain connected to the existing workspace.
 - The original SIMA workspace owner email is now a runtime setting (see `RELEASE-CONFIGURATION.md`).
@@ -24,5 +24,4 @@ This branch is a work in progress. It has not been deployed or merged.
 - `npm run test:integration:local` now starts the preview in the same process, then runs both the workspace and collaboration tests. Both passed against the initialized local D1 database.
 - CI now prepares a fresh local D1 database and runs these checks plus lint on each pull request. Lint remains red until its documented errors are fixed.
 
-The cash forecast starts at zero because the current workspace does not contain a verified opening bank balance or a complete recurring-expense and salary schedule. It is labeled as recorded movement. The weekly view currently uses job and saved tender dates; bookings are stored separately in D1 and are not shown in this Home view yet. The ageing and pipeline visuals open the relevant area, but filtered destination state is still to be wired.
-
+The cash forecast starts at zero because the current workspace does not contain a verified opening bank balance or a complete recurring-expense and salary schedule. It is labeled as recorded movement. The weekly view reads confirmed bookings from the existing D1 booking API for signed-in workspaces, alongside job and tender dates. Ageing and pipeline segments now open their corresponding filtered lists.
