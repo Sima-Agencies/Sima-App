@@ -35,13 +35,15 @@ export function viewLabel(view:WorkspaceView){return ({home:'Home',manage:'Manag
 
 // The five everyday components are presentation only. Historical view URLs and
 // the existing workspace schema remain intact for saved links and records.
+export const homeNavigation={id:'home',label:'Home',view:'home',items:[]} as const;
 export const coreNavigation=[
- {id:'create',label:'Create',description:'Designs, documents and your brand.',view:'create',items:[{view:'create',tab:'Graphics',label:'Design templates'},{view:'brand',label:'Brand kit & design'},{view:'assets',label:'Files & assets'},{view:'website',label:'Web, domain & SEO'}]},
  {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Invoices',label:'Invoices'},{view:'finance',tab:'Quotations',label:'Quotations'},{view:'finance',tab:'Scan documents',label:'Documents & signing'},{view:'finance',tab:'Expenses & purchases',label:'Expenses'},{view:'finance',tab:'Tax filings',label:'Tax filings'}]},
  {id:'sales',label:'Sales',description:'Find leads, serve customers and take bookings.',view:'crm',items:[{view:'crm',tab:'Leads',label:'Leads & customers'},{view:'crm',tab:'Bookings',label:'Bookings'},{view:'crm',tab:'Point of sale',label:'Point of sale'}]},
  {id:'operations',label:'Work',description:'Job cards, tasks and timelines.',view:'jobs',items:[{view:'jobs',label:'Job cards'},{view:'operations',tab:'Email summaries',label:'Email reader'},{view:'operations',tab:'Daily records',label:'Daily records'}]},
  {id:'grow',label:'Tenders',description:'Tenders, compliance and business support.',view:'growth',items:[{view:'growth',tab:'Tenders',label:'Tender feed'},{view:'growth',tab:'Opportunities',label:'Support organisations'},{view:'compliance',label:'Compliance'}]},
+ {id:'create',label:'Create',description:'Designs, documents and your brand.',view:'create',items:[{view:'create',tab:'Graphics',label:'Design templates'},{view:'brand',label:'Brand kit & design'},{view:'assets',label:'Files & assets'},{view:'website',label:'Web, domain & SEO'}]},
 ] as const;
+export const primaryNavigation=[homeNavigation,...coreNavigation] as const;
 export type CoreArea=typeof coreNavigation[number]['id'];
 export function coreAreaFor(view:WorkspaceView,tab=''):CoreArea|null{
  if(view==='create'&&['Quotations','Invoices','Receipts'].includes(tab))return 'finance';

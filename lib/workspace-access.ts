@@ -11,8 +11,10 @@ import {workspaceSchema} from './workspace';
 // deleting invoices, private files, links, or booking records.
 export async function primarySimaWorkspace(user:ChatGPTUser){
  if(!user.emailVerified||!env.SIMA_MASTER_EMAIL||user.email.toLowerCase()!==env.SIMA_MASTER_EMAIL.toLowerCase())return '';
+ const sourceOwnerEmail=env.SIMA_SOURCE_OWNER_EMAIL?.trim().toLowerCase();
+ if(!sourceOwnerEmail)return '';
  const db=getDb();
- const owners=await db.select({id:hubUsers.id}).from(hubUsers).where(eq(hubUsers.email,'ntumbuluko14@gmail.com'));
+ const owners=await db.select({id:hubUsers.id}).from(hubUsers).where(eq(hubUsers.email,sourceOwnerEmail));
  const candidates=[] as {id:string,count:number}[];
  for(const owner of owners){
   const [row]=await db.select({data:workspaces.data}).from(workspaces).where(eq(workspaces.userId,owner.id)).limit(1);
