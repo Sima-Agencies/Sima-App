@@ -106,7 +106,7 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
 
 export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=false,kind='invoice',proforma=false,initialTab='Edit',customerId='',jobId='',onAccept,onConvert,onReceipt}:{
  data:Workspace;id?:string;onSave:(w:Workspace)=>Promise<boolean>;onClose:()=>void;workspace:string;demo:boolean;
- customerId?:string;jobId?:string;readOnly?:boolean;kind?:SalesKind;proforma?:boolean;initialTab?:'Edit'|'Design'|'Share'|'Duplicate'|'Payments';onAccept?:(id:string)=>void;onConvert?:(id:string)=>void;onReceipt?:(id:string)=>void
+ customerId?:string;jobId?:string;readOnly?:boolean;kind?:SalesKind;proforma?:boolean;initialTab?:'Edit'|'Preview'|'Design'|'Share'|'Duplicate'|'Payments';onAccept?:(id:string)=>void;onConvert?:(id:string)=>void;onReceipt?:(id:string)=>void
 }){
  const isQuote=kind==='quote', receiptMode=kind==='receipt';
  const [selectedJob,setSelectedJob]=useState('');
@@ -143,6 +143,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
  const [contactMode,setContactMode]=useState<'add'|'edit'|null>(null);
  const [contactDraft,setContactDraft]=useState<Contact>({id:'',name:'',company:'',email:'',phone:''});
  const [focusedItem,setFocusedItem]=useState<number|null>(null);
+ const [customerSearch,setCustomerSearch]=useState(''),[showTax,setShowTax]=useState(false),[showDiscount,setShowDiscount]=useState(false);
  const [showUnits,setShowUnits]=useState(()=>Boolean(existing?.lines.some(line=>line.unit&&line.unit!=='each')));
  const [signatureBusy,setSignatureBusy]=useState(false);
  const inputId=useId();
@@ -273,7 +274,7 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
  function shareText(url:string){return `Hello ${invoice.customerSnapshot?.name||''},
 Please find ${noun} ${invoice.number} from ${invoice.brand.business}.
 Total: ${money(amounts.total)}.${isQuote||receiptMode?'':' Balance: '+money(invoice.status==='paid'?0:amounts.balance)+'.'}
-${url}${data.publicProfile.publishedUrl?'\nBusiness profile: '+data.publicProfile.publishedUrl:''}
+${url}
 Thank you.`;}
  async function handoff(channel:'email'|'whatsapp'){
   const windowRef=channel==='whatsapp'?window.open('about:blank','_blank'):null;
@@ -310,13 +311,13 @@ Thank you.`;}
  const stepTabs=receiptMode?['Edit','Share']:isQuote&&!isProforma?['Edit','Design','Terms','Share']:['Edit','Design','Terms','Share','Payments'];
  const stepIndex=Math.max(0,stepTabs.indexOf(tab));
  const [phonePreview,setPhonePreview]=useState(false);
- return <div className="studio-backdrop sale-studio" role="dialog" aria-modal="true" aria-label={label+' studio'}>
+ return <div className={'studio-backdrop sale-studio'+(tab==='Preview'?' sale-preview-popup':'')} role="dialog" aria-modal="true" aria-label={label+' studio'}>
  <header className="studio-toolbar"><div><small>SALES DOCUMENTS</small><h2>{label} <span className="badge">{isQuote?currentQuote?.status||invoice.status:invoiceState(invoice)}</span></h2></div>
- <nav className="studio-tabs b44-studio-steps" aria-label="Document steps">{stepTabs.map((t,index)=><button key={t} aria-pressed={tab===t} className={tab===t?'active':''} onClick={()=>setTab(t)}><span>{index+1}</span>{t==='Edit'?'Details':t==='Design'?'Choose design':t==='Share'?'Review & send':t}</button>)}</nav>
- <div className="studio-actions"><button className="btn" onClick={()=>window.print()}><Download size={16}/>Print / PDF</button><button className="icon-button" aria-label="Close document" onClick={onClose}><X/></button></div></header>
+ {tab!=='Preview'&&<nav className="studio-tabs b44-studio-steps" aria-label="Document steps">{stepTabs.map((t,index)=><button key={t} aria-pressed={tab===t} className={tab===t?'active':''} onClick={()=>setTab(t)}><span>{index+1}</span>{t==='Edit'?'Details':t==='Design'?'Choose design':t==='Share'?'Review & send':t}</button>)}</nav>}
+ <div className="studio-actions">{tab=== ('Preview')&&<button className="btn" onClick={()=>setTab('Share')}>Share / resend</button>}<button className="btn" onClick={()=>window.print()}><Download size={16}/>Print / PDF</button><button className="icon-button" aria-label="Close document" onClick={onClose}><X/></button></div></header>
  {message&&<p role="status" className="suite-notice sale-notice">{message}</p>}
- <div className={'studio-layout '+(tab==='Edit'?'sale-edit-layout':'sale-settings-layout')}>
- {tab!=='Edit'&&<aside className="studio-editor sale-side"> {tab==='Design'&&<fieldset disabled={locked||busy}><h3>Make it yours.</h3><p>Your business brand is the starting point.</p><label>Document layout<select value={details.template} onChange={event=>{
+ <div className={'studio-layout '+(tab==='Edit'?'sale-edit-layout':'sale-settings-layout')+(tab==='Design'?' sale-design-layout':'')}>
+ {tab!=='Edit'&&tab!=='Preview'&&<aside className="studio-editor sale-side"> {tab==='Design'&&<fieldset disabled={locked||busy}><h3>Make it yours.</h3><p>Your business brand is the starting point.</p><label>Document layout<select value={details.template} onChange={event=>{
  const id=event.target.value as typeof details.template;
  const layout=documentLayouts[id];
  detail({template:id,logoPosition:layout.logo,typeface:layout.typeface});
@@ -353,8 +354,8 @@ Thank you.`;}
     dates:<><label>Document date<input type="date" value={(details.issuedAt||invoice.createdAt).slice(0,10)} onChange={event=>detail({issuedAt:event.target.value})}/></label>
      <label>{isQuote?'Valid until':'Due date'}<input type="date" value={invoice.dueDate} onChange={event=>patch({dueDate:event.target.value})}/></label>
      <label>Customer or PO reference<input maxLength={200} value={details.reference} onChange={event=>detail({reference:event.target.value})}/></label></>,
-    customer:<><label>Customer<select value={invoice.customerId} disabled={Boolean(jobCustomer)} onChange={event=>selectCustomer(event.target.value)}>
-     <option value="">Select customer</option>{data.contacts.filter(c=>c.id!==pendingContact?.id).map(c=><option key={c.id} value={c.id}>{c.company||c.name}</option>)}{pendingContact&&<option value={pendingContact.id}>{pendingContact.company||pendingContact.name}</option>}
+    customer:<><label>Search customers<input type="search" value={customerSearch} placeholder="Name, company or email" onChange={event=>setCustomerSearch(event.target.value)}/></label><label>Customer<select value={invoice.customerId} disabled={Boolean(jobCustomer)} onChange={event=>selectCustomer(event.target.value)}>
+     <option value="">Select customer</option>{data.contacts.filter(c=>c.id!==pendingContact?.id&&(c.id===invoice.customerId||[c.name,c.company,c.email].join(' ').toLowerCase().includes(customerSearch.toLowerCase()))).map(c=><option key={c.id} value={c.id}>{c.company||c.name}</option>)}{pendingContact&&<option value={pendingContact.id}>{pendingContact.company||pendingContact.name}</option>}
     </select></label>{invoice.customerSnapshot&&<CustomerBlock customer={invoice.customerSnapshot}/>}
     <div className="button-row">{!jobCustomer&&<button type="button" className="btn" onClick={()=>startContact('add')}><Plus size={15}/>Add customer</button>}{invoice.customerSnapshot&&<button type="button" className="text-btn" onClick={()=>startContact('edit')}>Edit customer</button>}</div>
     {contactMode&&<div className="sale-contact-editor">
@@ -380,7 +381,7 @@ Thank you.`;}
        {options.length>0&&<ul className="sale-item-suggestions" aria-label="Previous items">{options.map((item,optionIndex)=><li key={item.description}><button type="button" id={optionIndex===0?inputId+'-suggestion-'+index:undefined} onClick={()=>{setLine(index,{...item,groupId:line.groupId});setFocusedItem(null)}}>{item.description} · {money(item.rate)}</button></li>)}</ul>}
        <textarea aria-label={'Item details '+(index+1)} rows={2} maxLength={1800} value={line.detail||''} placeholder="Optional item details" onChange={event=>setLine(index,{detail:event.target.value})}/>
        {groups.length>0&&<select aria-label={'Group for item '+(index+1)} value={groups.some(group=>group.id===line.groupId)?line.groupId:''} onChange={event=>setLine(index,{groupId:event.target.value||undefined})}><option value="">Ungrouped</option>{groups.map(group=><option key={group.id} value={group.id}>{group.name||'Untitled group'}</option>)}</select>}
-       <label className="line-tax">VAT treatment<select aria-label={'VAT for item '+(index+1)} value={line.taxTreatment||'inherit'} onChange={event=>setLine(index,{taxTreatment:event.target.value as Line['taxTreatment']})}><option value="inherit">Document VAT rate</option><option value="zero">Zero-rated</option><option value="exempt">Exempt</option></select></label>
+       {showTax&&<label className="line-tax">VAT treatment<select aria-label={'VAT for item '+(index+1)} value={line.taxTreatment||'inherit'} onChange={event=>setLine(index,{taxTreatment:event.target.value as Line['taxTreatment']})}><option value="inherit">Document VAT rate</option><option value="zero">Zero-rated</option><option value="exempt">Exempt</option></select></label>}
        <div className="item-actions"><button type="button" disabled={busy||!line.description.trim()} onClick={async()=>{
         const items=data.salesItems||[],key=line.description.trim().toLowerCase();
         const existing=items.find(item=>item.description.toLowerCase()===key);
@@ -401,7 +402,7 @@ Thank you.`;}
       <td data-label="Quantity / units"><div className="sale-quantity-unit"><input aria-label={'Quantity '+(index+1)} type="number" min="0.01" max="100000" step="0.01" value={line.quantity||''} onChange={event=>setLine(index,{quantity:Math.max(0,Math.min(100000,Number(event.target.value)))})}/>
        {showUnits&&<input aria-label={'Unit '+(index+1)} value={line.unit||''} maxLength={45} placeholder="Unit" onChange={event=>setLine(index,{unit:event.target.value})}/>}</div></td>
       <td data-label="Rate"><input aria-label={'Rate in rand '+(index+1)} type="number" min="0" max="100000000" step="0.01" value={line.rate||''} placeholder="0.00" onChange={event=>setLine(index,{rate:Math.max(0,Math.min(100000000,Number(event.target.value)))})}/></td>
-      <td data-label="Discount"><input aria-label={'Discount percent '+(index+1)} type="number" min="0" max="100" step="0.01" value={line.discountPercent||''} placeholder="0%" onChange={event=>setLine(index,{discountPercent:Math.max(0,Math.min(100,Number(event.target.value)))})}/></td>
+      <td data-label="Discount" hidden={!showDiscount}><input aria-label={'Discount percent '+(index+1)} type="number" min="0" max="100" step="0.01" value={line.discountPercent||''} placeholder="0%" onChange={event=>setLine(index,{discountPercent:Math.max(0,Math.min(100,Number(event.target.value)))})}/></td>
       <td data-label="Full price" className="sale-row-total">{money(salesLineAmounts(line).netCents/100)}</td>
      </tr>;
     }),
@@ -412,10 +413,10 @@ Thank you.`;}
     </div></th></tr>,
     afterItems:<div className="button-row sale-item-buttons">
      <button type="button" className="btn" disabled={invoice.lines.length>=50} onClick={()=>addItem()}><Plus size={16}/>Add item</button>
-     <label className="sale-units-toggle"><input type="checkbox" checked={showUnits} onChange={event=>setShowUnits(event.target.checked)}/> Show units</label>
+
      <button type="button" className="btn" disabled={groups.length>=20} onClick={addGroup}><Plus size={16}/>Add group</button>
      {itemGroup&&<button type="button" className="text-btn" onClick={()=>setItemGroup('')}>Add next item without a group</button>}
-    </div>,
+    <div className="invoice-option-toggles"><label><input type="checkbox" checked={showUnits} onChange={event=>setShowUnits(event.target.checked)}/>Units</label><label><input type="checkbox" checked={showTax} onChange={event=>setShowTax(event.target.checked)}/>Item VAT options</label><label><input type="checkbox" checked={showDiscount} onChange={event=>setShowDiscount(event.target.checked)}/>Item discounts</label></div></div>,
     discount:<label>Document discount %<input type="number" min="0" max="100" step="0.01" value={details.discount||''} placeholder="0" onChange={event=>detail({discount:Number(event.target.value)})}/></label>,
     tax:<label>Tax %<input type="number" min="0" max="100" step="0.01" value={details.taxRate||''} placeholder="0" onChange={event=>detail({taxRate:Number(event.target.value)})}/></label>,
     bank:<label>Banking details<textarea rows={3} maxLength={4000} value={details.bank} onChange={event=>detail({bank:event.target.value})}/></label>,
