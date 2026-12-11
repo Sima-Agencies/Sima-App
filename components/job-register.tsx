@@ -26,11 +26,12 @@ export function JobRegister({ data, editable, saving, onCreate, onOpen, onDuplic
       <label>Search<input value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} placeholder="Job, client or document number"/></label>
       <label>Status<select value={status} onChange={event => { setStatus(event.target.value); setPage(0); }}><option value="">All statuses</option>{['Planned', 'Awaiting deposit', 'In progress', 'Client review', 'Completed'].map(item => <option key={item}>{item}</option>)}</select></label>
     </div>}
-    {rows.slice(currentPage * 8, currentPage * 8 + 8).map(({ job, client, stage, documents }) => <article key={job.id}>
+    <div className="job-register-grid">{rows.slice(currentPage * 8, currentPage * 8 + 8).map(({ job, client, stage, documents }) => <article key={job.id}>
       <button className="job-register-title" onClick={() => onOpen(job.id)}><BriefcaseBusiness size={19}/><span><b>{job.title}</b><small>{client}{job.due && ' · Due ' + job.due.slice(0, 10)}{documents.length > 0 && ' · ' + documents.map(item => item.number).join(', ')}</small></span></button>
       <span className="badge">{stage}</span>
+      <div className="job-register-progress" aria-label={job.tasks.filter(task => task.done).length+' of '+job.tasks.length+' tasks completed'}><span><i style={{width:(job.tasks.length?Math.round(job.tasks.filter(task=>task.done).length/job.tasks.length*100):0)+'%'}}/></span><small>{job.tasks.filter(task=>task.done).length} of {job.tasks.length} tasks</small></div>
       {editable && <button className="btn small" disabled={saving} onClick={() => onDuplicate(job)} aria-label={'Duplicate ' + job.title}><Copy size={15}/>Duplicate</button>}
-    </article>)}
+    </article>)}</div>
     {!rows.length && <p>{data.jobs.length ? 'No jobs match the current filters.' : 'Create a job card or accept a quotation to start planning work.'}</p>}
     {pages > 1 && <footer><button className="btn small" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button><span>{currentPage + 1} of {pages}</span><button className="btn small" disabled={currentPage === pages - 1} onClick={() => setPage(currentPage + 1)}>Next</button></footer>}
   </section>;

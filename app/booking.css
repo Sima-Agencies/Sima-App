@@ -2,11 +2,15 @@
 .booking-public-header{height:70px;display:flex;align-items:center;gap:11px;padding:0 max(22px,calc((100vw - 1100px)/2));border-bottom:1px solid #ded5e7;background:#513b68;color:#fff;font-size:12px;font-weight:800;letter-spacing:.13em}
 .booking-public-header img{height:37px;width:37px;object-fit:contain}
 .booking-public-shell{max-width:1060px;margin:auto;padding:38px 22px 70px}
-.booking-intro{max-width:680px;margin-bottom:25px}
+.booking-intro{position:relative;margin-bottom:25px}
+.booking-cover{min-height:185px;border-radius:23px;background:linear-gradient(115deg,var(--booking-primary,#513b68),#83679c);background-size:cover;background-position:center;box-shadow:0 14px 36px #513b6820}
+.booking-intro-card{position:relative;display:flex;align-items:center;gap:18px;margin:-48px 25px 0;max-width:760px;padding:18px 22px;background:#fff;border:1px solid #e1d9e8;border-top:5px solid var(--booking-accent,#d6fa28);border-radius:20px;box-shadow:0 14px 34px #513b681a}
+.booking-intro-card>div{min-width:0}
+.booking-intro .booking-location{font-weight:700;font-size:14px;margin-top:8px;color:#70558e}
 .booking-intro .eyebrow{color:#70558e;font-size:12px;letter-spacing:.12em;font-weight:800}
 .booking-intro h1{font:800 clamp(28px,3.5vw,43px)/1.12 Manrope,'DM Sans',sans-serif;letter-spacing:-.035em;margin:10px 0;color:#30253a}
 .booking-intro p{color:#5f5368;font-size:16px;line-height:1.55;margin:0}
-.booking-business-logo{width:68px;height:68px;object-fit:contain;background:#fff;border:1px solid #e4dce9;border-radius:16px;padding:7px;display:block;margin:18px 0}
+.booking-business-logo{width:72px;height:72px;flex:none;object-fit:contain;background:#fff;border:1px solid #e4dce9;border-radius:16px;padding:7px;display:block}
 .booking-card{padding:28px;border:1px solid #e1d9e8;background:#fff;border-radius:22px;box-shadow:0 16px 40px #513b6812}
 .booking-step-heading{display:flex;gap:14px;border-bottom:1px solid #e6dfeb;padding-bottom:17px;margin-bottom:23px;flex-wrap:wrap}
 .booking-step-heading span{display:inline-flex;padding:8px 14px;border-radius:99px;color:#66596e;background:#f3eef7;font-weight:700;font-size:14px}
@@ -48,6 +52,13 @@
 .booking-service-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:12px 16px;border:1px solid #ded5e7;border-radius:12px;background:#fbf9fd;color:#30253a;text-align:left;font:700 15px 'DM Sans',sans-serif;cursor:pointer}
 .booking-service-list button.selected{border-color:#70558e;background:#f0e9f7}
 .booking-service-list button:hover{border-color:#70558e}
+.booking-review dl{display:grid;gap:0;max-width:680px;margin:18px 0;border:1px solid #e5deeb;border-radius:16px;overflow:hidden}
+.booking-review dl>div{display:grid;grid-template-columns:minmax(105px,1fr) minmax(0,2fr);gap:12px;padding:13px 16px;border-bottom:1px solid #eee8f1}
+.booking-review dl>div:last-child{border-bottom:0}
+.booking-review dt{font-weight:700;color:#675b70}
+.booking-review dd{margin:0;overflow-wrap:anywhere}
+.catalogue-bookable{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:#5d4b70}
+.catalogue-bookable input{min-height:0;width:auto}
 .booking-receipt-actions{justify-content:center;flex-wrap:wrap;gap:8px}
 .booking-confirmed .muted{color:#6e6177}
 .bookings-workspace{display:grid;gap:15px}
@@ -70,6 +81,13 @@
 .booking-owner-day article.cancelled{opacity:.58}
 .booking-owner-day article small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .booking-owner-day article p{font-size:13px;margin:7px 0}
+.booking-owner-day article>div{min-width:0;flex:1}
+.booking-reschedule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.booking-reschedule .field{min-width:0}
+.booking-reschedule .field span{display:block;margin-bottom:5px;font-size:12px;font-weight:700}
+.booking-reschedule .field input,.booking-reschedule .field select{width:100%;min-width:0;min-height:42px;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit}
+.booking-reschedule .button-row,.booking-reschedule p{grid-column:1/-1;margin:0}
+.booking-reschedule .button-row{display:flex;flex-wrap:wrap;gap:8px}
 .booking-owner-upcoming h3{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .booking-owner-empty{font-size:15px}
 html[data-theme='dark'] .booking-public{background:linear-gradient(145deg,#261d30,#34263f);color:#f8f1fb}
@@ -84,6 +102,14 @@ html[data-theme='dark'] .booking-times button.selected{background:#d6fa28;color:
 html[data-theme='dark'] .booking-service-list button{background:#453450;border-color:#6a5876;color:#fff}
 html[data-theme='dark'] .booking-service-list button.selected{border-color:#d6fa28}
 html[data-theme='dark'] .booking-confirmed .muted{color:#dfd3e7}
+html[data-theme='dark'] .booking-intro-card{background:#382b43;border-color:#604d6d}
+html[data-theme='dark'] .booking-review dl{border-color:#604d6d}
+html[data-theme='dark'] .booking-review dl>div{border-color:#604d6d}
+html[data-theme='dark'] .booking-review dt{color:#dacde5}
 @media(max-width:740px){.booking-calendar-layout,.booking-owner-layout{grid-template-columns:1fr}.booking-public-shell{padding:24px 14px 55px}.booking-card{padding:17px}.booking-intro h1{font-size:28px}.booking-owner-link{align-items:flex-start}.booking-owner-hero>svg{display:none}}
 @media(max-width:480px){.booking-form-grid,.booking-owner-fields{grid-template-columns:1fr}.booking-calendar-grid{gap:3px}.booking-calendar-grid>button{min-height:43px}.booking-times>div{grid-template-columns:repeat(3,minmax(0,1fr))}.booking-times button{min-height:42px}.booking-public-header{padding:0 16px}}
+@media(max-width:480px){.booking-cover{min-height:135px}.booking-intro-card{margin:-35px 12px 0;padding:15px;align-items:flex-start}.booking-business-logo{width:54px;height:54px}.booking-review dl>div{grid-template-columns:1fr;gap:2px}}
+@media(max-width:480px){.booking-reschedule{grid-template-columns:1fr}.booking-reschedule .button-row,.booking-reschedule p{grid-column:1}}
 @media print{.booking-public{background:#fff;min-height:0}.booking-public-header,.booking-intro,.booking-step-heading,.booking-receipt-actions,.booking-credit,.booking-confirmed .text-btn{display:none!important}.booking-public-shell{padding:0}.booking-card{border:0;box-shadow:none}.booking-confirmed{text-align:left;padding:0}.booking-confirmed h2{font-size:24px}}
+.booking-service-list button small{margin-left:auto;color:inherit;opacity:.72;font-size:12px;white-space:nowrap}
+.booking-service-list button:disabled{opacity:.52;cursor:not-allowed}

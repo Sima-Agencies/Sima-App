@@ -50,13 +50,21 @@ assert.equal(identityImportSchema.safeParse({registeredName:'Example',registrati
 assert.equal(priceFromMargin(70,30).price,100);assert.throws(()=>priceFromMargin(70,100));
 console.log('PASS: client service intake, structured identity imports, quoted CSV and financial input bounds.');
 
-import {crmSummary,crmDealSchema,crmFollowUp} from '../lib/crm.ts';
+import {crmSummary,crmDealSchema,crmFollowUp,linkQuoteToLead} from '../lib/crm.ts';
 const deal=crmDealSchema.parse({id:'lead-1',title:'Website enquiry',value:5000,nextFollowUp:'2026-11-10',createdAt:'2026-11-05'});
 const crmData={...emptyWorkspace(),crmDeals:[deal]};
 assert.equal(workspaceSchema.parse(crmData).crmDeals[0].value,5000);
 assert.equal(crmSummary([deal]).pipeline,5000);assert.equal(crmSummary([deal]).winRate,null);
 assert.equal(crmSummary([{...deal,stage:'Won'}]).winRate,100);
 assert.equal(crmDealSchema.safeParse({...deal,value:-1}).success,false);
+const customer={id:'customer-1',name:'Customer',company:'Customer Co',email:'',phone:''};
+const quote={id:'quote-1',customerId:customer.id,title:'Website',lines:[{description:'Website',quantity:1,rate:5000}]};
+const quoteData={...emptyWorkspace(),contacts:[customer]};
+const newQuoteLead=linkQuoteToLead(quoteData,quote,()=> 'quote-lead');
+assert.equal(newQuoteLead[0].quoteId,quote.id);assert.equal(newQuoteLead[0].value,5000);
+assert.equal(linkQuoteToLead({...quoteData,crmDeals:newQuoteLead},quote).length,1,'resaving the quote does not duplicate the lead');
+const existingCustomerLead=linkQuoteToLead({...quoteData,crmDeals:[{...deal,contactId:customer.id}]},quote);
+assert.equal(existingCustomerLead.length,1);assert.equal(existingCustomerLead[0].quoteId,quote.id);assert.equal(existingCustomerLead[0].stage,'Proposal');
 const follow=crmFollowUp(crmData,deal);assert.equal(crmData.jobs.length,0);assert.equal(follow.jobs[0].tasks[0].source.id,deal.id);assert.equal(crmFollowUp(follow,deal),follow);
 assert.equal(workspaceSchema.parse(follow).jobs[0].tasks[0].source.category,'crm');
 const crmRules={...crmData,automationSettings:{enabled:['crm-follow-up'],history:[]}};

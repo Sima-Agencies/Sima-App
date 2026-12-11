@@ -13,6 +13,8 @@ import "./base44-port.css";
 import "./base44-home.css";
 import "./booking.css";
 import "./mobile-fixes.css";
+import "./voice-tasks.css";
+import "./new-look.css";
 
 export const metadata: Metadata = {
   title: "Sima Business Hub — Your business needs a home.",

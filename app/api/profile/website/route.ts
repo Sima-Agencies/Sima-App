@@ -42,6 +42,18 @@ async function fetchWebsite(start: URL, signal: AbortSignal) {
  throw Error('The website redirects too many times.');
 }
 
+async function siteImage(source:string,url:URL,maxBytes=200000){
+ try{
+  const imageUrl=new URL(source,url);
+  if(imageUrl.protocol!=='https:'||imageUrl.hostname!==url.hostname||imageUrl.username||imageUrl.password||imageUrl.port)return '';
+  const response=await fetch(imageUrl,{redirect:'error',signal:AbortSignal.timeout(5000)});
+  const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+  if(!response.ok||!['image/png','image/jpeg','image/webp'].includes(mime)){await response.body?.cancel();return ''}
+  const image=await readBoundedBytes(response,maxBytes);
+  return `data:${mime};base64,${btoa(Array.from(image,byte=>String.fromCharCode(byte)).join(''))}`;
+ }catch{return ''}
+}
+
 export async function POST(request: Request) {
  const user=await getChatGPTUser();
  if(!user||!isSameOrigin(request))return Response.json({error:'Sign in from your workspace to import website details.'},{status:403});
@@ -56,11 +68,16 @@ export async function POST(request: Request) {
   const bytes=await readBoundedBytes(response,maxBytes);
   const meta:Record<string,string>={};
   const scripts:string[]=[];
-  let title='',heading='',json='';
+  let title='',heading='',json='',headerLogo='';
   const parser=new HTMLRewriter()
    .on('meta',{element(element){
     const key=(element.getAttribute('property')||element.getAttribute('name')||'').toLowerCase();
-    if(['og:site_name','description','og:description','twitter:description','og:logo'].includes(key)&&!meta[key])meta[key]=(element.getAttribute('content')||'').slice(0,5000);
+    if(['og:site_name','description','og:description','twitter:description','og:logo','og:image','theme-color'].includes(key)&&!meta[key])meta[key]=(element.getAttribute('content')||'').slice(0,5000);
+   }})
+   .on('header img,nav img',{element(element){
+    if(headerLogo)return;
+    const hint=((element.getAttribute('alt')||'')+' '+(element.getAttribute('class')||'')).toLowerCase();
+    if(/logo|brand/.test(hint))headerLogo=(element.getAttribute('src')||element.getAttribute('data-src')||'').slice(0,1000);
    }})
    .on('title',{text(chunk){if(title.length<500)title+=chunk.text.slice(0,500-title.length);}})
    .on('h1',{text(chunk){if(heading.length<160)heading+=chunk.text.slice(0,160-heading.length);}})
@@ -70,18 +87,9 @@ export async function POST(request: Request) {
    }});
   await parser.transform(new Response(bytes.buffer as ArrayBuffer,{headers:{'Content-Type':'text/html; charset=utf-8'}})).arrayBuffer();
   const suggestions=websiteSuggestions(meta,title,heading,scripts);
-  const logoSource=websiteLogoSource(scripts)||meta['og:logo'];
-  if(logoSource)try{
-   const imageUrl=new URL(logoSource,url);
-   if(imageUrl.protocol==='https:'&&imageUrl.hostname===url.hostname&&!imageUrl.username&&!imageUrl.password&&!imageUrl.port){
-    const logoResponse=await fetch(imageUrl,{redirect:'error',signal:AbortSignal.timeout(5000)});
-    const mime=(logoResponse.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-    if(logoResponse.ok&&['image/png','image/jpeg','image/webp'].includes(mime)){
-     const image=await readBoundedBytes(logoResponse,200000);
-     suggestions.logo=`data:${mime};base64,${btoa(Array.from(image,byte=>String.fromCharCode(byte)).join(''))}`;
-    }else await logoResponse.body?.cancel();
-   }
-  }catch{/* The logo is optional. Keep the text and service suggestions. */}
+  const logoSource=websiteLogoSource(scripts)||meta['og:logo']||headerLogo;
+  if(logoSource)suggestions.logo=await siteImage(logoSource,url);
+  if(meta['og:image']&&meta['og:image']!==logoSource)suggestions.cover=await siteImage(meta['og:image'],url,240000);
   if(!Object.keys(suggestions).length)return Response.json({error:'This page did not advertise any profile details. Try the business home page or enter the details manually.'},{status:422,headers:noStore});
   return Response.json({source:url.href,suggestions},{headers:noStore});
  }catch(error){

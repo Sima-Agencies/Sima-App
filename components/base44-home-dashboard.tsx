@@ -6,6 +6,7 @@ import {invoiceAmounts} from '../lib/business-suite';
 import {monthlyCashTrend} from '../lib/business-visuals';
 import {CashFlowRadar} from './cash-flow-radar';
 import {defaultTenderKeywords} from '../lib/tenders';
+import {visibleLeadUnreadCount} from '../lib/lead-notifier';
 import {money,type Workspace} from '../lib/workspace';
 
 type Action={id:string,title:string,meta:string,cta:string,tone:'red'|'amber'|'violet'|'blue',open:()=>void};
@@ -23,7 +24,8 @@ export function Base44HomeDashboard({data,workspace,brandCount,onOpen,onJob,onNe
  const stillToCollect=outstanding.reduce((sum,{amounts})=>sum+amounts.balance,0);
  const expenses=(data.operatingRecords||[]).filter(item=>item.kind==='expense'&&item.status==='completed').reduce((sum,item)=>sum+item.amount,0);
  const cashReceived=series.reduce((sum,item)=>sum+item.receipts,0),spent=series.reduce((sum,item)=>sum+item.expenses,0);
- const late=outstanding.filter(({item})=>item.dueDate&&item.dueDate.slice(0,10)<today).sort((a,b)=>a.item.dueDate.localeCompare(b.item.dueDate));
+ // Surface current collection work first; much older balances remain in Finance.
+ const late=outstanding.filter(({item})=>item.dueDate&&item.dueDate.slice(0,10)<today&&daysUntil(item.dueDate,today)>=-120).sort((a,b)=>b.item.dueDate.localeCompare(a.item.dueDate));
  const savedTenders=data.tenderApplications.filter(item=>!['Awarded','Unsuccessful','Withdrawn'].includes(item.status)&&(!item.notice.closesAt||daysUntil(item.notice.closesAt,today)>=0)).sort((a,b)=>a.notice.closesAt.localeCompare(b.notice.closesAt));
  const closing=savedTenders.filter(item=>item.notice.closesAt&&daysUntil(item.notice.closesAt,today)<=7);
  const relevantTenders=savedTenders[0];
@@ -36,7 +38,7 @@ export function Base44HomeDashboard({data,workspace,brandCount,onOpen,onJob,onNe
  ].slice(0,7);
  const first=priorities[0];
  const profile=Math.round(brandCount/6*100),completed=data.compliance.filter(item=>item.status==='verified').length,compliance=data.compliance.length?Math.round(completed/data.compliance.length*100):0;
- const openLeads=(data.crmDeals||[]).filter(item=>!['Won','Lost'].includes(item.stage)).length,newLeadMatches=data.leadNotifier.unreadIds.length;
+ const openLeads=(data.crmDeals||[]).filter(item=>!['Won','Lost'].includes(item.stage)).length,newLeadMatches=visibleLeadUnreadCount(data.leadNotifier);
  const pipeline=[{label:'New',count:(data.crmDeals||[]).filter(item=>['New lead','Contacted'].includes(item.stage)).length,value:(data.crmDeals||[]).filter(item=>['New lead','Contacted'].includes(item.stage)).reduce((sum,item)=>sum+item.value,0),tone:'lavender'},{label:'Quoted',count:(data.crmDeals||[]).filter(item=>['Qualified','Proposal'].includes(item.stage)).length,value:(data.crmDeals||[]).filter(item=>['Qualified','Proposal'].includes(item.stage)).reduce((sum,item)=>sum+item.value,0),tone:'apricot'},{label:'Won',count:(data.crmDeals||[]).filter(item=>item.stage==='Won').length,value:(data.crmDeals||[]).filter(item=>item.stage==='Won').reduce((sum,item)=>sum+item.value,0),tone:'lime'}];
  const pipelineTotal=Math.max(1,pipeline.reduce((sum,item)=>sum+item.count,0));
  const projects=data.jobs.filter(item=>item.status!=='completed').slice(0,3);

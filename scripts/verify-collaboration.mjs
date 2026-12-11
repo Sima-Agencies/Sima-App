@@ -49,7 +49,7 @@ try{
  assert.ok((await fetch(base+token,{headers:{cookie}})).status===200,'Authorised business editor may read invoice');
  assert.ok((await fetch(base+token,{redirect:'manual'})).status>=300,'Invoice link requires sign-in');
  await fetch(base+'/api/invoice-share?workspace='+key,{method:'DELETE',headers,body:JSON.stringify({invoiceId:'test-invoice'})});
- assert.ok((await(await fetch(base+token,{headers:{cookie}})).text()).includes('Invoice unavailable'));
+ assert.ok((await(await fetch(base+token,{headers:{cookie}})).text()).includes('Document unavailable'));
  db.prepare('UPDATE sima_workspace_access SET role=? WHERE id=?').run('viewer',grant);
  current=await read();assert.equal((await put(current,current.data)).status,403);assert.equal((await act(current,{action:'message',text:'Viewer write'})).status,403);
  assert.equal((await fetch(base+'/api/business-access?workspace='+key,{method:'POST',headers,body:JSON.stringify({email:'new@example.test',role:'editor'})})).status,403);

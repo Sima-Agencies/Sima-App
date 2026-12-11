@@ -1,6 +1,7 @@
 import type { PublicProfile } from './profile-schema';
 
-export type WebsiteSuggestions = Partial<Pick<PublicProfile,'name'|'tagline'|'bio'|'location'|'email'|'phone'|'social'|'services'|'logo'>>;
+export type WebsiteCatalogueSuggestion = {name:string;description:string;kind:'service'|'product';price?:number};
+export type WebsiteSuggestions = Partial<Pick<PublicProfile,'name'|'tagline'|'bio'|'location'|'email'|'phone'|'social'|'services'|'logo'|'cover'|'primary'>> & {catalogue?:WebsiteCatalogueSuggestion[]};
 export type WebsiteProfilePreview = { source: string; suggestions: WebsiteSuggestions };
 export function websiteLogoSource(scripts:string[]){
  for(const source of scripts)try{
@@ -72,22 +73,35 @@ export function websiteSuggestions(meta: Record<string,string>, title: string, h
  const email=clean(business.email,160).replace(/^mailto:/i,'');
  const phone=clean(business.telephone,50);
  const serviceNames:string[]=[];
- function collectServices(value:unknown,depth=0){
+ const catalogue:WebsiteCatalogueSuggestion[]=[];
+ const primary=/^#[0-9a-fA-F]{6}$/.test(meta['theme-color']||'')?meta['theme-color']:'';
+ function collectServices(value:unknown,depth=0,inheritedOffer?:RecordData){
   if(!value||depth>5||serviceNames.length>=12)return;
-  if(Array.isArray(value)){value.forEach(item=>collectServices(item,depth+1));return}
+  if(Array.isArray(value)){value.forEach(item=>collectServices(item,depth+1,inheritedOffer));return}
   if(typeof value!=='object')return;
   const item=value as RecordData;
   const type=[item['@type']].flat().join(' ');
   const offered=item.itemOffered&&typeof item.itemOffered==='object'?(item.itemOffered as RecordData).name:'';
   const name=clean(item.name||offered,120);
   if(/Service|Product/i.test(type)&&name&&!serviceNames.some(existing=>existing.toLowerCase()===name.toLowerCase()))serviceNames.push(name);
-  for(const key of ['hasOfferCatalog','itemListElement','itemOffered','makesOffer','hasOffer','offers','service'])collectServices(item[key],depth+1);
+  if(/Service|Product/i.test(type)&&name&&!catalogue.some(existing=>existing.name.toLowerCase()===name.toLowerCase())){
+   const offer=[item.offers].flat().find(value=>value&&typeof value==='object') as RecordData|undefined;
+   const rawPrice=offer?.price ?? inheritedOffer?.price ?? item.price;
+   const currency=clean(offer?.priceCurrency ?? inheritedOffer?.priceCurrency ?? item.priceCurrency,10).toUpperCase();
+   const priceText=typeof rawPrice==='string'?rawPrice.trim():'';
+   const priceValue=typeof rawPrice==='number'?rawPrice:Number(priceText.replace(/^R\s*/i,'').replace(/\s/g,''));
+   const price=(currency==='ZAR'||/^R\s*\d/i.test(priceText))&&Number.isFinite(priceValue)&&priceValue>=0&&priceValue<=1e9?priceValue:undefined;
+   catalogue.push({name,description:clean(item.description,500),kind:/Product/i.test(type)?'product':'service',...(price!==undefined?{price}:{})});
+  }
+  for(const key of ['hasOfferCatalog','itemListElement','itemOffered','makesOffer','hasOffer','offers','service'])collectServices(item[key],depth+1,/Offer/i.test(type)?item:inheritedOffer);
  }
  collectServices(business);
  return {
   ...(name?{name}:{}),...(tagline&&tagline!==name?{tagline}:{}),...(bio?{bio}:{}),...(location?{location}:{}),
   ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?{email}:{}),...(phone?{phone}:{}),
   ...(Object.values(social).some(Boolean)?{social}:{}),
+  ...(primary?{primary}:{}),
   ...(serviceNames.length?{services:serviceNames.map(title=>({title,description:''}))}:{}),
+  ...(catalogue.length?{catalogue:catalogue.slice(0,12)}:{}),
  };
 }

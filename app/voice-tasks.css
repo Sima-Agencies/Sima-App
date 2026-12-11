@@ -1,0 +1,12 @@
+.voice-task-capture{display:grid;gap:14px;margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft)}
+.voice-task-capture h3{margin:4px 0 5px;font-size:18px}
+.voice-task-capture p{margin:0}
+.voice-task-capture .button-row{display:flex;flex-wrap:wrap;gap:8px}
+.voice-upload{position:relative;display:inline-flex;align-items:center;gap:7px;overflow:hidden;cursor:pointer}
+.voice-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.voice-file{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
+.voice-review{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.voice-review .field{min-width:0}
+.voice-review .field input,.voice-review .field textarea{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.voice-task-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:10px}
+@media(max-width:600px){.voice-task-row{grid-template-columns:1fr}.voice-task-capture{padding:14px}}

@@ -1,5 +1,6 @@
-import { invoiceAmounts } from './business-suite.ts';
+import { invoiceAmounts, invoiceDetailsSchema } from './business-suite.ts';
 import type { Workspace } from './workspace.ts';
+import { nextSalesNumber } from './sales-document.ts';
 
 export type Job = Workspace['jobs'][number];
 type Quote = Workspace['quotes'][number];
@@ -31,6 +32,9 @@ export function findJobForDocument(data: Workspace, ref: DocRef): JobLookup {
   if (explicit) return { state: 'found', job: explicit };
   for (const job of data.jobs) if (job.documentIds?.includes(ref.id)) add(job);
   if (ref.kind === 'quote' || ref.kind === 'proforma') for (const job of data.jobs) if (job.quoteId === ref.id) add(job);
+  if (ref.kind === 'proforma' && doc && 'sourceQuoteId' in doc && doc.sourceQuoteId) {
+    for (const job of data.jobs) if (job.quoteId === doc.sourceQuoteId || job.documentIds?.includes(doc.sourceQuoteId)) add(job);
+  }
   if (ref.kind === 'invoice' && doc && 'quoteId' in doc && doc.quoteId) {
     for (const job of data.jobs) if (job.quoteId === doc.quoteId || job.documentIds?.includes(doc.quoteId)) add(job);
   }
@@ -57,32 +61,63 @@ function closeLinkedDeal(data: Workspace, quote: Quote, jobId: string, uid: () =
     return {
       ...deal,
       stage: 'Won' as const,
-      projectId: jobId,
+      projectId: jobId || deal.projectId,
       value: invoiceAmounts(quote.lines, quote.details).total,
       nextFollowUp: '',
       activities: alreadyWon || deal.activities.length >= 200 ? deal.activities : [
         ...deal.activities,
-        { id: uid(), kind: 'Stage change' as const, body: `Quotation ${quote.number} accepted. Job card created or linked.`, at },
+        { id: uid(), kind: 'Stage change' as const, body: `Quotation ${quote.number} accepted. Pro forma prepared; work starts after the required deposit.`, at },
       ],
     };
   }) };
 }
 
-/** Quote accepted -> exactly one job. Repeated acceptance, retries and double clicks are no-ops. */
-export function acceptQuote(data: Workspace, quoteId: string, uid: () => string = () => crypto.randomUUID(), at = new Date().toISOString(), tasks = defaultJobTasks): { data: Workspace; jobId: string; created: boolean } {
+/** Quote acceptance prepares one linked pro forma. A new job waits for its deposit. */
+export function acceptQuote(data: Workspace, quoteId: string, uid: () => string = () => crypto.randomUUID(), at = new Date().toISOString()): { data: Workspace; proformaId: string; jobId: string; created: boolean } {
   const quote = quoteOf(data, quoteId);
   if (!quote) throw Error('Quote not found.');
-  if (quote.documentType === 'proforma') throw Error('A proforma starts a job when it is sent, not when it is accepted.');
+  if (quote.documentType === 'proforma') throw Error('A pro forma cannot be accepted as a quotation.');
+  if (quote.status === 'declined') throw Error('A declined quotation cannot be accepted.');
   const lookup = findJobForDocument(data, { kind: 'quote', id: quoteId });
   if (lookup.state === 'ambiguous') throw Error('More than one job matches this quote. Choose the job to link.');
   const quotes = data.quotes.map(q => q.id === quoteId ? { ...q, status: 'accepted' as const } : q);
-  if (lookup.state === 'found') {
-    const next = { ...data, quotes, jobs: data.jobs.map(j => j.id === lookup.job.id ? linkDocument(j, quoteId) : j) };
-    return { data: closeLinkedDeal(next, quote, lookup.job.id, uid, at), jobId: lookup.job.id, created: false };
+  const existing = data.quotes.find(q => q.documentType === 'proforma' && q.sourceQuoteId === quoteId);
+  if (!existing && data.quotes.length >= 500) throw Error('Document limit reached.');
+  const proforma: Quote = existing || {
+    ...quote, id: uid(), sourceQuoteId: quoteId, documentType: 'proforma',
+    number: nextSalesNumber(data.quotes, 'PRO'), status: 'draft', createdAt: at,
+    details: invoiceDetailsSchema.parse({ ...quote.details, depositPercent: quote.details?.depositPercent || 50, payments: [], events: [], issuedAt: '', voided: false }),
+  };
+  const next = { ...data, quotes: existing ? quotes : [...quotes, proforma] };
+  return { data: closeLinkedDeal(next, quote, lookup.state === 'found' ? lookup.job.id : '', uid, at),
+    proformaId: proforma.id, jobId: lookup.state === 'found' ? lookup.job.id : '', created: !existing };
+}
+
+/** A quote-derived pro forma must be sent and its recorded payments must cover the agreed deposit. */
+export function proformaDepositReady(data: Workspace, proformaId: string): boolean {
+  const proforma = quoteOf(data, proformaId);
+  if (!proforma || proforma.documentType !== 'proforma' || proforma.status !== 'sent') return false;
+  const source = proforma.sourceQuoteId ? quoteOf(data, proforma.sourceQuoteId) : undefined;
+  if (proforma.sourceQuoteId && (!source || source.status !== 'accepted' || source.customerId !== proforma.customerId)) return false;
+  const amounts = invoiceAmounts(proforma.lines, proforma.details);
+  const percent = proforma.details?.depositPercent ?? (proforma.sourceQuoteId ? 50 : 0);
+  return percent > 0 && amounts.paid + 0.004 >= Math.round(amounts.total * percent) / 100;
+}
+
+/** Apply the same idempotent quote handoffs on every workspace save. */
+export function applyQuoteWorkflows(data: Workspace, previous: Workspace, uid: () => string = () => crypto.randomUUID()): Workspace {
+  for (const quote of [...data.quotes]) {
+    const prior = previous.quotes.find(item => item.id === quote.id);
+    if (quote.documentType !== 'proforma' && quote.status === 'accepted' && prior?.status !== 'accepted') {
+      data = acceptQuote(data, quote.id, uid).data;
+    }
+    if (quote.documentType === 'proforma' && quote.status === 'sent' && (quote.details?.depositPercent ? proformaDepositReady(data, quote.id) : !quote.sourceQuoteId && prior?.status !== 'sent')) {
+      const result = documentSent(data, { kind: 'proforma', id: quote.id }, { uid });
+      if (result.outcome === 'choose') throw Error('Multiple jobs match this pro forma. Link it to one job before recording the deposit.');
+      data = result.data;
+    }
   }
-  if (data.jobs.length >= MAX_JOBS) throw Error('Project limit reached.');
-  const job = linkDocument(newJob(data, { quoteId, customerId: quote.customerId, title: quote.title, brief: quote.notes }, uid, at, tasks), quoteId);
-  return { data: closeLinkedDeal({ ...data, quotes, jobs: [...data.jobs, job] }, quote, job.id, uid, at), jobId: job.id, created: true };
+  return data;
 }
 
 export type SentResult =
@@ -99,6 +134,9 @@ export function documentSent(data: Workspace, ref: DocRef, options: { chosenJobI
   const doc = documentOf(data, ref);
   if (!doc) throw Error('Document not found.');
   if (doc.status === 'draft') throw Error('Issue the document before linking it to a job.');
+  if (ref.kind === 'proforma' && 'documentType' in doc && (doc.sourceQuoteId || doc.details?.depositPercent) && !proformaDepositReady(data, ref.id)) {
+    throw Error('Record the required pro forma deposit before creating the job.');
+  }
   const stamp = (jobId: string): Workspace => ref.kind === 'invoice'
     ? { ...data, invoices: data.invoices.map(i => i.id === ref.id ? { ...i, jobId } : i) }
     : { ...data };
@@ -117,9 +155,15 @@ export function documentSent(data: Workspace, ref: DocRef, options: { chosenJobI
     return { outcome: 'linked', jobId: lookup.job.id, data: { ...next, jobs: next.jobs.map(j => j.id === lookup.job.id ? linkDocument(j, ref.id) : j) } };
   }
   if (data.jobs.length >= MAX_JOBS) throw Error('Project limit reached.');
-  const job = linkDocument(newJob(data, { quoteId: ref.kind === 'invoice' ? '' : ref.id, customerId: doc.customerId, title: doc.title, brief: doc.notes }, uid, at, defaultJobTasks), ref.id);
+  const sourceQuoteId = ref.kind === 'proforma' && 'sourceQuoteId' in doc ? doc.sourceQuoteId || '' : '';
+  const checklist = sourceQuoteId ? data.products.filter(product => product.active && !product.customerIds?.length && product.deliveryChecklist?.length && doc.lines.some(line => line.description.trim().toLowerCase() === product.name.trim().toLowerCase())).flatMap(product => product.deliveryChecklist || []).slice(0, 50) : [];
+  const job = linkDocument(newJob(data, { quoteId: sourceQuoteId || (ref.kind === 'invoice' ? '' : ref.id), customerId: doc.customerId, title: doc.title, brief: doc.notes }, uid, at, checklist.length ? checklist : defaultJobTasks), ref.id);
+  if (sourceQuoteId) job.documentIds = [sourceQuoteId, ...job.documentIds!];
+  if (ref.kind === 'proforma' && doc.details?.depositPercent) job.deposit = { required: true, percent: doc.details.depositPercent, confirmedAt: at, confirmedBy: 'Recorded pro forma payment', method: 'payment' };
   const next = stamp(job.id);
-  return { outcome: 'created', jobId: job.id, data: { ...next, jobs: [...next.jobs, job] } };
+  const created = { ...next, jobs: [...next.jobs, job] };
+  const source = sourceQuoteId ? quoteOf(data, sourceQuoteId) : undefined;
+  return { outcome: 'created', jobId: job.id, data: source ? closeLinkedDeal(created, source, job.id, uid, at) : created };
 }
 
 /** Proforma -> final invoice keeps the proforma's job. The new invoice records the proforma as its quoteId. */

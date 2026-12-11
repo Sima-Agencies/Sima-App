@@ -20,7 +20,7 @@ export function PointOfSale({data,save,readOnly}:Props){
  const [selected,setSelected]=useState(''),[quantity,setQuantity]=useState('1'),[cart,setCart]=useState<PosCartLine[]>([]),[customerId,setCustomerId]=useState(''),[method,setMethod]=useState<'cash'|'card'|'transfer'|'other'>('cash'),[status,setStatus]=useState<'received'|'pending'>('pending'),[confirmed,setConfirmed]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
  const [mode,setMode]=useState<'catalogue'|'manual'>('catalogue');
  const [customName,setCustomName]=useState(''),[price,setPrice]=useState('');
- const products=data.products.filter(item=>item.active);
+ const products=data.products.filter(item=>item.active&&item.sellInPos!==false&&!item.customerIds?.length);
  let items:ReturnType<typeof checkoutItems>=[],cartError='';
  try{if(cart.length)items=checkoutItems(cart,data.products,data.stockMovements)}
  catch(error){cartError=error instanceof Error?error.message:'Check this sale.'}

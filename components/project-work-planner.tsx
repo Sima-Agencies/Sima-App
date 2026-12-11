@@ -3,8 +3,9 @@ import {useState,type FormEvent} from 'react';
 import {Clock3,GitBranchPlus,Plus} from 'lucide-react';
 import type {Workspace} from '../lib/workspace';
 import {addSubtask,logTaskTime,projectTimeSummary,setTaskDependencies,taskBlockers} from '../lib/task-planning';
+import {VoiceTaskCapture} from './voice-task-capture';
 
-export function ProjectWorkPlanner({data,save,readOnly=false}:{data:Workspace;save:(next:Workspace)=>Promise<boolean>;readOnly?:boolean}){
+export function ProjectWorkPlanner({data,workspace,save,readOnly=false}:{data:Workspace;workspace:string;save:(next:Workspace)=>Promise<boolean>;readOnly?:boolean}){
   const [projectId,setProjectId]=useState(data.jobs[0]?.id||'');
   const [taskId,setTaskId]=useState('');
   const [message,setMessage]=useState('');
@@ -18,9 +19,10 @@ export function ProjectWorkPlanner({data,save,readOnly=false}:{data:Workspace;sa
     catch(error){setMessage(error instanceof Error?error.message:'Check the task details.');}
     finally{setBusy(false);}
   }
-  if(!project)return null;
+  if(!project)return <section className="panel form-panel" aria-label="Project work planner"><div className="section-heading"><div><span className="eyebrow">PROJECT WORK PLANNER</span><h2>Start with your next tasks.</h2><p>Approved voice tasks can create a general work area automatically.</p></div></div><VoiceTaskCapture data={data} workspace={workspace} projectId="" save={save} readOnly={readOnly}/></section>;
   return <section className="panel form-panel" aria-label="Project work planner">
     <div className="section-heading"><div><span className="eyebrow">PROJECT WORK PLANNER</span><h2>Break down the work. Track the time.</h2><p>Subtasks, blockers and hours stay attached to their project tasks.</p></div><GitBranchPlus size={28} color="#70558e"/></div>
+    <VoiceTaskCapture data={data} workspace={workspace} projectId={project.id} save={save} readOnly={readOnly}/>
     <div className="form-grid"><label className="field"><span>Project</span><select value={project.id} onChange={event=>{setProjectId(event.target.value);setTaskId('')}}>{data.jobs.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label><label className="field"><span>Task</span><select value={selected?.id||''} onChange={event=>setTaskId(event.target.value)}>{project.tasks.map(item=><option key={item.id} value={item.id}>{item.parentTaskId?'↳ ':''}{item.title}</option>)}</select></label></div>
     <div className="stats"><div><span><Clock3 size={17}/>Time recorded</span><h3>{summary?.total||0} hours</h3><small>{summary?.entries||0} entries</small></div><div><span>Billable time</span><h3>{summary?.billable||0} hours</h3><small>Recorded only; no invoice created automatically.</small></div><div><span>Tasks</span><h3>{project.tasks.filter(item=>item.done).length}/{project.tasks.length}</h3><small>Completed in this project</small></div></div>
     {selected&&<>

@@ -4,7 +4,7 @@ import { Plus,X,Copy,Download,ArrowUp,ArrowDown,Mail,Check } from 'lucide-react'
 import { prepareBrandImage } from './brand-media';
 import { WorkflowDraft } from './workflow-draft';
 import {businessDocumentLogo,documentLayoutIds,documentLayouts,documentLogoPositions,documentTypefaces,documentTypeStacks,normalizedBusinessName,salesLineSections} from '../lib/document-layouts';
-import { newCrmDeal } from '../lib/crm';
+import { linkQuoteToLead } from '../lib/crm';
 import { nextSalesNumber,draftSalesCopy,quoteAsInvoice,type Invoice,type SalesKind } from '../lib/sales-document';
 import { money,lineSchema,type Workspace } from '../lib/workspace';
 import { findJobForDocument } from '../lib/job-workflow';
@@ -40,14 +40,15 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
  const details=invoiceDetailsSchema.parse(invoice.details||{colour:invoice.brand.primary});
  const publicProfile=profileUrl||details.reviewUrl;
  const amounts=invoiceAmounts(invoice.lines,details);
+ const proformaDeposit=documentLabel?.includes('PRO FORMA')&&details.depositPercent>0?Math.round(amounts.total*details.depositPercent)/100:0;
  const logo=businessDocumentLogo(invoice.brand);
  const sections=salesLineSections(invoice.lines,details.groups||[]);
  const pctDiscount=<p><span>Document discount ({details.discount}%)</span><b>−{money(amounts.documentDiscount)}</b></p>;
- const tax=<p><span>Tax ({details.taxRate}%)</span><b>{money(amounts.tax)}</b></p>;
+ const tax=<p><span>{invoice.brand.vatNumber?'VAT':'Tax'} ({details.taxRate}%)</span><b>{money(amounts.tax)}</b></p>;
  return <article className={'paper invoice-paper sales-paper invoice-'+details.template+(controls?' sales-paper-edit':'')} style={{'--client-colour':details.colour,fontFamily:documentTypeStacks[details.typeface||details.font]} as CSSProperties}>
   <header className={'sales-header logo-'+details.logoPosition}>
-   <div>{logo&&<img src={logo} alt={invoice.brand.business+' logo'}/>}<h2>{invoice.brand.business}</h2><p>{invoice.brand.tagline}</p><small>{invoice.brand.email} {invoice.brand.phone}</small></div>
-   <div><b>{documentLabel||(receipt?'RECEIPT':details.voided?'VOID INVOICE':'INVOICE')}</b>{controls?.number??<p>{invoice.number}</p>}{invoice.status==='draft'&&<small>DRAFT</small>}</div>
+   <div>{logo&&<img src={logo} alt={invoice.brand.business+' logo'}/>}<h2>{invoice.brand.business}</h2><p>{invoice.brand.tagline}</p><small>{invoice.brand.email} {invoice.brand.phone}</small>{invoice.brand.address&&<small className="sales-seller-address">{invoice.brand.address}</small>}{(invoice.brand.registrationNumber||invoice.brand.vatNumber)&&<small className="sales-seller-ids">{invoice.brand.registrationNumber&&<>Reg. no. {invoice.brand.registrationNumber}</>}{invoice.brand.registrationNumber&&invoice.brand.vatNumber&&' · '}{invoice.brand.vatNumber&&<>VAT no. {invoice.brand.vatNumber}</>}</small>}</div>
+   <div><b>{documentLabel||(receipt?'RECEIPT':details.voided?'VOID INVOICE':invoice.brand.vatNumber&&amounts.tax>0?'TAX INVOICE':'INVOICE')}</b>{controls?.number??<p>{invoice.number}</p>}{invoice.status==='draft'&&<small>DRAFT</small>}</div>
   </header>
   <div className="paper-parties">
    <div><small>{documentLabel?'PREPARED FOR':'BILL TO'}</small>{controls?.customer??<CustomerBlock customer={invoice.customerSnapshot}/>}</div>
@@ -74,6 +75,7 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
    {controls?.discount??(details.discount>0&&pctDiscount)}
    {controls?.tax??(details.taxRate>0&&tax)}
    <p className="grand"><span>Total · ZAR</span><strong>{money(amounts.total)}</strong></p>
+   {proformaDeposit>0&&<><p><span>Deposit required ({details.depositPercent}%)</span><b>{money(proformaDeposit)}</b></p><p><span>Deposit recorded</span><b>{money(amounts.paid)}</b></p><p><span>Deposit still due</span><strong>{money(Math.max(0,proformaDeposit-amounts.paid))}</strong></p></>}
    {!documentLabel&&<><p><span>Payments recorded</span><b>{money(invoice.status==='paid'?amounts.total:amounts.paid)}</b></p><p><span>Balance due</span><strong>{money(invoice.status==='paid'?0:amounts.balance)}</strong></p></>}
   </div>
   {!receipt&&(controls?.bank??(details.bank&&<section><h4>Payment details</h4><p>{details.bank}</p></section>))}
@@ -136,8 +138,12 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
  const currentQuote=data.quotes.find(q=>q.id===invoice.id);
  const titleEditable=!readOnly&&!receiptMode&&!details.voided;
  const documentLabel=isQuote?label.toUpperCase():undefined;
- const previousItems=Array.from(new Map([...data.invoices,...data.quotes].filter(doc=>doc.id!==invoice.id)
-  .flatMap(doc=>doc.lines).filter(line=>line.description.trim()).map(line=>[line.description.toLowerCase(),line] as [string,Line]).concat(data.products.filter(item=>item.active&&item.price<=100000000).map(item=>[item.name.toLowerCase(),{description:item.name,detail:item.description,quantity:1,rate:item.price,unit:item.unit}])).concat((data.salesItems||[]).map(item=>[item.description.toLowerCase(),item]))).values());
+ const previousItems=Array.from(new Map(data.products.filter(item=>item.active&&item.useInDocuments!==false&&item.price<=100000000&&(!item.customerIds?.length||item.customerIds.includes(invoice.customerId)))
+  .map(item=>[item.name.toLowerCase(),{description:item.name,detail:item.description,quantity:1,rate:item.price,unit:item.unit}] as [string,Line])
+  .concat((data.salesItems||[]).map(item=>[item.description.toLowerCase(),item] as [string,Line]))
+  .concat([...data.invoices,...data.quotes].filter(doc=>doc.id!==invoice.id&&!!invoice.customerId&&doc.customerId===invoice.customerId)
+   .flatMap(doc=>doc.lines).filter(line=>line.description.trim()).map(line=>[line.description.toLowerCase(),line] as [string,Line]))).values());
+ const salesDraftContext=JSON.stringify({kind:label,business:invoice.brand.business,customer:invoice.customerSnapshot?.company||invoice.customerSnapshot?.name,title:invoice.title,items:invoice.lines.slice(0,20).map(line=>({name:line.description,description:line.detail?.slice(0,250),quantity:line.quantity,unit:line.unit})),terms:details.terms.slice(0,1000),notes:invoice.notes.slice(0,1000)});
  const signature=details.signature||{name:'',role:'',image:''};
  const setSignature=(part:Partial<typeof signature>)=>detail({signature:{...signature,...part}});
  const setLine=(index:number,part:Partial<Line>)=>patch({lines:invoice.lines.map((line,i)=>i===index?{...line,...part}:line)});
@@ -178,31 +184,30 @@ export function InvoiceStudio({data,id,onSave,onClose,workspace,demo,readOnly=fa
   const contactExists=data.contacts.some(c=>c.id===next.customerId);
   if(newContact&&!contactExists&&data.contacts.length>=500){setMessage('The workspace has reached its customer limit.');return false;}
   const contacts=newContact?(contactExists?data.contacts.map(c=>c.id===newContact.id?newContact:c):[...data.contacts,newContact]):data.contacts;
-  let updated={...data,contacts};
+  const updated={...data,contacts};
   if(isQuote){
-   const quote={...next,documentType:isProforma?'proforma' as const:'quotation' as const,validUntil:next.dueDate,
+   const quote={...next,documentType:isProforma?'proforma' as const:'quotation' as const,sourceQuoteId:currentQuote?.sourceQuoteId,validUntil:next.dueDate,
     status:next.status==='draft'?'draft' as const:currentQuote?.status==='accepted'||currentQuote?.status==='declined'?currentQuote.status:'sent' as const};
    updated.quotes=currentQuote?data.quotes.map(q=>q.id===next.id?quote:q):[...data.quotes,quote];
-   const deals=data.crmDeals||[];
-   if(newContact&&!contactExists&&(!isProforma)){
-    if(deals.length>=500){setMessage('The sales pipeline has reached its lead limit.');return false;}
-    updated.crmDeals=[...deals,{...newCrmDeal(next.customerId,(next.title.trim()||'Quotation for '+(newContact.company||newContact.name)).slice(0,200)),quoteId:next.id,source:'Quotation',value:invoiceAmounts(next.lines,next.details).total}];
-   }
+   if(!isProforma&&next.customerId)try{updated.crmDeals=linkQuoteToLead(updated,next)}catch(error){setMessage(error instanceof Error?error.message:'Unable to link this quotation to Sales.');return false;}
   }else{
    updated.invoices=data.invoices.some(i=>i.id===next.id)?data.invoices.map(i=>i.id===next.id?next:i):[...data.invoices,next];
   }
    if(!titleOnly){
-    const catalogue=new Map((updated.salesItems||[]).map(item=>[item.description.trim().toLowerCase(),item]));
-    const products=new Map(updated.products.map(item=>[item.name.trim().toLowerCase(),item]));
+    // Invoice history remains available to this customer. Only an owner-approved
+    // catalogue action can change a public, bookable or POS offering.
+    const products=[...updated.products];
     for(const line of next.lines.filter(item=>item.description.trim())){
      const itemKey=line.description.trim().toLowerCase();
-     const reusable={...line,description:line.description.trim(),quantity:1,groupId:undefined,discountPercent:undefined};
-     if(catalogue.has(itemKey)||catalogue.size<200)catalogue.set(itemKey,reusable);
-     const old=products.get(itemKey);
-     if(old)products.set(itemKey,{...old,price:line.rate,description:(line.detail||old.description).slice(0,1000),customerIds:next.customerId?Array.from(new Set([...(old.customerIds||[]),next.customerId])):old.customerIds});
-     else if(products.size<500)products.set(itemKey,{id:crypto.randomUUID(),name:line.description.trim().slice(0,160),sku:'',description:(line.detail||'').slice(0,1000),unit:line.unit?.slice(0,40)||'each',cost:0,price:line.rate,openingStock:0,reorderAt:0,supplierId:'',customerIds:next.customerId?[next.customerId]:[],active:true,createdAt:new Date().toISOString()});
+     const index=products.findIndex(item=>item.name.trim().toLowerCase()===itemKey&&item.customerIds?.includes(next.customerId));
+     if(index>=0){
+      const old=products[index];
+      if(!old.publicVisible&&!old.bookable&&old.sellInPos===false)products[index]={...old,price:line.rate,description:(line.detail||old.description).slice(0,1000)};
+     }else if(products.length<500&&!products.some(item=>item.name.trim().toLowerCase()===itemKey&&!item.customerIds?.length)){
+      products.push({id:crypto.randomUUID(),name:line.description.trim().slice(0,160),kind:'service',sku:'',description:(line.detail||'').slice(0,1000),unit:line.unit?.slice(0,40)||'each',cost:0,price:line.rate,openingStock:0,reorderAt:0,supplierId:'',customerIds:next.customerId?[next.customerId]:[],active:true,bookable:false,publicVisible:false,sellInPos:false,useInDocuments:true,createdAt:new Date().toISOString()});
+     }
     }
-    updated.salesItems=Array.from(catalogue.values());updated.products=Array.from(products.values());
+    updated.products=products;
     if(!isQuote){updated.invoiceTemplate=invoiceDetailsSchema.parse({...updated.invoiceTemplate,...next.details,bank:next.details?.bank||'',terms:next.details?.terms||'',payments:[],events:[],issuedAt:'',voided:false});updated.salesNotes=next.notes;}
    }
    if (next.status==='sent' && (isProforma || !isQuote) && (isQuote ? currentQuote?.status!=='sent' : existing?.status!=='sent' && existing?.status!=='paid')) {
@@ -285,7 +290,7 @@ Thank you.`;}
   patch({details:{...details,groups:groups.filter(group=>group.id!==id)},lines:invoice.lines.map(line=>line.groupId===id?{...line,groupId:undefined}:line)});
   if(itemGroup===id)setItemGroup('');
  }
- const stepTabs=receiptMode?['Edit','Share']:isQuote?['Edit','Design','Terms','Share']:['Edit','Design','Terms','Share','Payments'];
+ const stepTabs=receiptMode?['Edit','Share']:isQuote&&!isProforma?['Edit','Design','Terms','Share']:['Edit','Design','Terms','Share','Payments'];
  const stepIndex=Math.max(0,stepTabs.indexOf(tab));
  return <div className="studio-backdrop sale-studio" role="dialog" aria-modal="true" aria-label={label+' studio'}>
  <header className="studio-toolbar"><div><small>SALES DOCUMENTS</small><h2>{label} <span className="badge">{isQuote?currentQuote?.status||invoice.status:invoiceState(invoice)}</span></h2></div>
@@ -309,14 +314,14 @@ Thank you.`;}
 </select></label>
 {businessDocumentLogo(data.brand)&&<button type="button" className="btn" onClick={()=>patch({brand:{...invoice.brand,logo:businessDocumentLogo(data.brand)}})}>Use current business logo</button>}
 <label>Footer<input maxLength={200} value={details.footer} onChange={e=>detail({footer:e.target.value})}/></label><button className="btn" onClick={async()=>{if(await onSave({...data,salesNotes:invoice.notes,invoiceTemplate:{...details,payments:[],events:[],issuedAt:'',voided:false,groups:undefined}}))setMessage('Template saved for future invoices.');}}>Save as my default template</button></fieldset>}
- {tab==='Terms'&&<fieldset disabled={locked||busy}><label>Payment / bank details<textarea maxLength={4000} value={details.bank} onChange={e=>detail({bank:e.target.value})}/></label><label>Terms & conditions<textarea rows={8} maxLength={4000} value={details.terms} onChange={e=>detail({terms:e.target.value})}/></label><label>Document notes<textarea maxLength={2000} value={invoice.notes} onChange={e=>patch({notes:e.target.value})}/></label></fieldset>}
+ {tab==='Terms'&&<fieldset disabled={locked||busy}><label>Payment / bank details<textarea maxLength={4000} value={details.bank} onChange={e=>detail({bank:e.target.value})}/></label>{isProforma&&<label>Deposit required before work starts (%)<input type="number" min={currentQuote?.sourceQuoteId?1:0} max="100" step="1" value={details.depositPercent} onChange={e=>detail({depositPercent:Number(e.target.value)})}/><small>{currentQuote?.sourceQuoteId?'A deposit is required before the linked job begins.':'Set 0 if this pro forma does not need a deposit.'}</small></label>}<label>Terms & conditions<textarea rows={8} maxLength={4000} value={details.terms} onChange={e=>detail({terms:e.target.value})}/></label><label>Document notes<textarea maxLength={2000} value={invoice.notes} onChange={e=>patch({notes:e.target.value})}/></label></fieldset>}
  {tab==='Payments'&&<>{(invoice.status==='paid'||details.payments.length>0)&&<details className="panel related-tools"><summary>Payment receipt</summary><div className="print-target"><InvoicePaper invoice={invoice} receipt/></div><button type="button" className="btn" onClick={()=>window.print()}>Print or save receipt PDF</button></details>}<h3>{money(invoice.status==='paid'?0:amounts.balance)} outstanding</h3><p className="muted">Payments below are recorded manually, not verified by a bank.</p>{details.payments.map(p=><div className="payment-row" key={p.id}><b>{money(p.amount)}</b><span>{p.date} · {p.reference}</span></div>)}{invoice.status!=='draft'&&invoice.status!=='paid'&&!details.voided&&!readOnly&&<form onSubmit={async e=>{e.preventDefault();const amount=Number(payment);if(!Number.isFinite(amount)||amount<=0||amount>amounts.balance||Math.abs(amount*100-Math.round(amount*100))>1e-6){setMessage('Enter a payment greater than zero and no larger than the balance.');return;}const at=new Date().toISOString();const next={...invoice,status:amount===amounts.balance?'paid' as const:invoice.status,paidAt:amount===amounts.balance?at:'',details:{...details,payments:[...details.payments,{id:crypto.randomUUID(),amount,date:at.slice(0,10),reference}],events:[...details.events,{at,message:'Payment manually recorded: '+money(amount)}]}};if(await persist(next)){setPayment('');setReference('');}}}><button type="button" className="text-btn" onClick={()=>setPayment(String(amounts.balance))}>Use full balance</button><label>Payment amount<input required type="number" min="0.01" max={amounts.balance} step="0.01" value={payment} onChange={e=>setPayment(e.target.value)}/></label><label>Reference<input maxLength={200} value={reference} onChange={e=>setReference(e.target.value)}/></label><button className="btn primary" disabled={busy}>Record payment</button></form>}<h4>Activity</h4>{details.events.map((e,i)=><p className="muted" key={i}>{e.at.slice(0,10)} · {e.message}</p>)}</>}
  {tab==='Share'&&<><h3>Share {noun}</h3><label>Message preview<textarea readOnly rows={7} value={shareText(share||(demo?'[Demonstration link]':'[Create a secure link below]'))}/></label>{invoice.status==='draft'&&!readOnly&&<><p>Mark the document as sent to save and lock its details.</p>{(isProforma||!isQuote)&&<label>Existing job<select value={selectedJob} onChange={event=>setSelectedJob(event.target.value)}><option value="">Use the linked job or create one if needed</option>{data.jobs.filter(job=>job.customerId===invoice.customerId).map(job=><option key={job.id} value={job.id}>{job.title}</option>)}</select></label>}<button className="btn primary" disabled={busy} onClick={issue}>Mark as sent</button></>}<button className="btn" onClick={()=>window.print()}><Download size={16}/>Print / save as PDF</button><button className="btn" disabled={busy||readOnly} onClick={()=>handoff('email')}><Mail size={16}/>Prepare email</button><button className="btn" disabled={busy||readOnly} onClick={()=>handoff('whatsapp')}><WhatsAppIcon/>Share via WhatsApp</button><button className="btn" disabled={busy||readOnly} onClick={async()=>{const url=share||await makeLink();if(url)try{await navigator.clipboard.writeText(url);setMessage('Link copied.');}catch{setMessage('Copy the link below.');}}}>Copy secure link</button>{share&&<><input aria-label="Document sharing link" readOnly value={share}/><button className="btn" onClick={async()=>{const r=await fetch('/api/invoice-share?workspace='+encodeURIComponent(workspace),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({invoiceId:invoice.id,kind})});if(r.ok){setShare('');setMessage('Sharing links revoked.');}else setMessage('Unable to revoke. Please retry.');}}>Revoke sharing links</button></>}<p className="muted">Email and WhatsApp open for you to review and send. PDF files can be attached in your messaging app. Links expire after 7 days and follow this site’s access restrictions.</p>
  {!readOnly&&!receiptMode&&<button className="btn" onClick={()=>{setInvoice(draftSalesCopy(invoice,nextSalesNumber(records,prefix)));setShare('');setTab('Edit');setMessage('Duplicate prepared. Save it as a new '+noun+'.');}}><Copy size={16}/>Duplicate {noun}</button>}
  {!isQuote&&!receiptMode&&invoice.status!=='draft'&&invoice.status!=='paid'&&!details.voided&&!readOnly&&<button className="btn" disabled={busy} onClick={async()=>{if(confirm('Void this invoice? Its record and payments will be retained.'))await persist({...invoice,details:{...details,voided:true,events:[...details.events,{at:new Date().toISOString(),message:'Invoice voided'}]}});}}>Void invoice</button>}</>}
 {tab==='Share'&&isQuote&&!readOnly&&currentQuote&&invoice.status!=='draft'&&<>
- {!isProforma&&currentQuote.status==='sent'&&onAccept&&<button className="btn" onClick={()=>onAccept(invoice.id)}>Accept &amp; create project</button>}
- {(isProforma||currentQuote.status==='accepted')&&onConvert&&<button className="btn" onClick={()=>onConvert(invoice.id)}>Convert to invoice</button>}
+ {!isProforma&&currentQuote.status==='sent'&&onAccept&&<button className="btn" onClick={()=>onAccept(invoice.id)}>Accept &amp; prepare pro forma</button>}
+ {(isProforma||currentQuote.status==='accepted')&&onConvert&&<button className="btn" onClick={()=>onConvert(invoice.id)}>{isProforma?'Convert to final invoice':'Open pro forma'}</button>}
  </>}
 </aside>}
  {tab==='Edit'&&titleEditable?<div className="studio-preview sale-live-paper">
@@ -341,8 +346,8 @@ Thank you.`;}
      <label>Phone<input type="tel" value={contactDraft.phone} maxLength={60} onChange={event=>setContactDraft({...contactDraft,phone:event.target.value})}/></label>
      <div className="button-row"><button type="button" className="btn primary" onClick={applyContact}>Use customer</button><button type="button" className="btn" onClick={()=>setContactMode(null)}>Cancel</button></div>
     </div>}</>,
-     beforeItems:<WorkflowDraft kind="salesDocument" readOnly={demo} context={JSON.stringify({kind:label,business:invoice.brand.business,customer:invoice.customerSnapshot?.company||invoice.customerSnapshot?.name,title:invoice.title,items:invoice.lines.map(line=>({name:line.description,description:line.detail,quantity:line.quantity,unit:line.unit,priceZAR:line.rate})),terms:details.terms,notes:invoice.notes}).slice(0,14000)} onUse={suggestion=>{
-       const suggested=(suggestion.items||'').split(/\r?\n/).map(text=>{const parts=text.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').split('|').map(part=>part.trim());const description=(parts[0]||'').slice(0,300);const quantity=Number(parts[2]);const rate=Number((parts[3]||'').replace(/[^\d.]/g,''));return description?{...cleanLine,description,detail:(parts[1]||'').slice(0,1800),quantity:Number.isFinite(quantity)&&quantity>0?quantity:1,rate:Number.isFinite(rate)&&rate>=0?rate:0}:null}).filter(line=>line!==null) as Line[];
+     beforeItems:<WorkflowDraft kind="salesDocument" readOnly={demo} context={salesDraftContext} onUse={suggestion=>{
+       const suggested=(suggestion.items||'').split(/\r?\n/).map(text=>{const parts=text.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').split('|').map(part=>part.trim());const description=(parts[0]||'').slice(0,300);const quantity=Number(parts[2]);const rate=Number(parts[4]);const vat=parts[5];return description?{...cleanLine,description,detail:(parts[1]||'').slice(0,1800),quantity:Number.isFinite(quantity)&&quantity>0?quantity:1,unit:(parts[3]||'each').slice(0,45),rate:Number.isFinite(rate)&&rate>=0?rate:0,taxTreatment:vat==='zero'||vat==='exempt'?vat:'inherit'}:null}).filter(line=>line!==null) as Line[];
       const current=invoice.lines.filter(line=>line.description.trim()||line.rate);
        patch({title:suggestion.title||invoice.title,notes:suggestion.notes||invoice.notes,lines:suggested.length?[...current,...suggested].slice(0,50):invoice.lines});
        setMessage('Draft items added with available descriptions, quantities and prices. Check every figure before issuing.');
@@ -359,10 +364,13 @@ Thank you.`;}
        <div className="item-actions"><button type="button" disabled={busy||!line.description.trim()} onClick={async()=>{
         const items=data.salesItems||[],key=line.description.trim().toLowerCase();
         const existing=items.find(item=>item.description.toLowerCase()===key);
+        const product=data.products.find(item=>item.name.trim().toLowerCase()===key&&!item.customerIds?.length);
         if(!existing&&items.length>=200){setMessage('Your sales catalogue has reached its 200-item limit.');return;}
-        if(existing&&!window.confirm('Update the saved catalogue item for future documents?'))return;
+        if(!product&&data.products.length>=500){setMessage('Your Products & Services catalogue is full.');return;}
+        if((existing||product)&&!window.confirm('Update this approved catalogue item and its saved price for future documents?'))return;
         const item={...line,description:line.description.trim(),groupId:undefined,discountPercent:undefined,quantity:1};
-        if(await onSave({...data,salesItems:[...items.filter(existing=>existing.description.toLowerCase()!==key),item]}))setMessage('Item saved to your sales catalogue.');
+        const products=product?data.products.map(value=>value.id===product.id?{...value,price:line.rate,description:(line.detail||value.description).slice(0,1000),unit:line.unit?.slice(0,40)||value.unit}:value):[...data.products,{id:crypto.randomUUID(),name:line.description.trim().slice(0,160),kind:'service' as const,sku:'',description:(line.detail||'').slice(0,1000),unit:line.unit?.slice(0,40)||'each',cost:0,price:line.rate,openingStock:0,reorderAt:0,supplierId:'',active:true,bookable:false,publicVisible:false,sellInPos:false,useInDocuments:true,createdAt:new Date().toISOString()}];
+        if(await onSave({...data,products,salesItems:[...items.filter(existing=>existing.description.toLowerCase()!==key),item]}))setMessage('Approved item saved in My Business → Products & Services.');
        }}>Save item to catalogue</button>
         <button type="button" aria-label="Move item up" disabled={adjacent(index,-1)===undefined} onClick={()=>move(index,-1)}><ArrowUp size={15}/></button>
         <button type="button" aria-label="Move item down" disabled={adjacent(index,1)===undefined} onClick={()=>move(index,1)}><ArrowDown size={15}/></button>

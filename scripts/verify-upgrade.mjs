@@ -24,6 +24,9 @@ assert.equal(publicDnsAddress('93.184.215.14'),true);
 assert.deepEqual(websiteSuggestions({description:'Sample company description'},'Website title','We make doors',[
  JSON.stringify({'@graph':[{'@type':'LocalBusiness',name:'Example Doors',address:{addressLocality:'Sandton',addressRegion:'Gauteng'}}]}),
 ]),{name:'Example Doors',tagline:'We make doors',bio:'Sample company description',location:'Sandton, Gauteng'});
+const siteOffer=websiteSuggestions({},'Studio','', [JSON.stringify({'@type':'LocalBusiness',name:'Studio',offers:[{'@type':'Offer',price:'R 2500',priceCurrency:'ZAR',itemOffered:{'@type':'Service',name:'Logo design',description:'Brand identity'}}]})]);
+assert.equal(siteOffer.catalogue?.[0]?.price,2500);
+assert.equal(siteOffer.catalogue?.[0]?.name,'Logo design');
 assert.equal(googleLinkHint(googleListingUrl('https://www.google.com/maps/search/?query=Bakery&query_place_id=ChIJabcdefghij')).placeId,'ChIJabcdefghij');
 assert.equal(googleLinkHint(googleListingUrl('https://www.google.com/maps/place/Sima+Digital+Agencies/')).query,'Sima Digital Agencies');
 assert.throws(()=>googleListingUrl('https://www.google.com.invalid/maps/place/SIMA'));

@@ -7,7 +7,7 @@ export const invoiceDetailsSchema=z.object({
  groups:z.array(z.object({id:z.string().min(1).max(100),name:z.string().max(120)})).max(20).refine(groups=>new Set(groups.map(group=>group.id)).size===groups.length,'Duplicate document groups').optional(),
  colour:z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#064b2c'),font:z.enum(['sans','serif']).default('sans'),
  terms:long.default('Payment is due within 14 days. Please use the invoice number as your payment reference.'),bank:long.default(''),footer:short.default('Thank you for your business.'),reference:short.default(''),
- discount:z.number().min(0).max(100).default(0),taxRate:z.number().min(0).max(100).default(0),
+ discount:z.number().min(0).max(100).default(0),taxRate:z.number().min(0).max(100).default(0),depositPercent:z.number().min(0).max(100).default(0),
  signature:z.object({name:short,role:short,image:z.string().max(350000).regex(/^(|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/).default('')}).optional(),
  payments:z.array(z.object({id:short,amount:z.number().positive().max(1e12),date:short,reference:short})).max(100).default([]),
  events:z.array(z.object({at:short,message:short})).max(200).default([]),

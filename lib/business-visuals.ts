@@ -10,6 +10,12 @@ export function monthlyCashTrend(data:Workspace,today=new Date().toISOString().s
   if(invoice.details?.payments?.length){for(const payment of invoice.details.payments){const entry=month(payment.date);if(entry)entry.receipts+=payment.amount}}
   else if(invoice.status==='paid'){const entry=month(invoice.paidAt||invoice.createdAt);if(entry)entry.receipts+=invoiceAmounts(invoice.lines,invoice.details).total}
  }
+ // A recorded pro forma deposit is cash received even before the final invoice exists.
+ // Once converted, the final invoice carries those same payments, so count them only there.
+ for(const quote of data.quotes)if(quote.documentType==='proforma'&&quote.status==='sent'&&!quote.details?.voided){
+  if(data.invoices.some(invoice=>invoice.quoteId===quote.id&&!invoice.details?.voided))continue;
+  for(const payment of quote.details?.payments||[]){const entry=month(payment.date);if(entry)entry.receipts+=payment.amount}
+ }
  for(const sale of data.posSales)if(sale.paymentStatus==='received'){const entry=month(sale.paidAt||sale.createdAt);if(entry)entry.receipts+=sale.items.reduce((sum,item)=>sum+item.total,0)}
  for(const record of data.operatingRecords||[])if(record.status==='completed'){
   const entry=month(record.date);if(!entry)continue;

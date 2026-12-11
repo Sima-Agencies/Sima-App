@@ -1,4 +1,4 @@
-import { acceptQuote, documentSent, findJobForDocument, jobReadiness } from '../job-workflow';
+import { applyQuoteWorkflows, documentSent, findJobForDocument, jobReadiness, proformaDepositReady } from '../job-workflow';
 import { isSimaAdmin } from '../admin';
 import { applyInternalAutomations } from '../business-signals';
 import { invoiceAmounts, invoiceDetailsSchema } from '../business-suite';
@@ -88,17 +88,7 @@ export const workspaceService = {
     assertInvoiceRules(data, previous);
     const updatedAt = new Date().toISOString();
     try {
-      for (const quote of data.quotes) {
-        const prior = previous.quotes.find(item => item.id === quote.id);
-        if (quote.documentType !== 'proforma' && quote.status === 'accepted' && prior?.status !== 'accepted') {
-          data = acceptQuote(data, quote.id).data;
-        }
-        if (quote.documentType === 'proforma' && quote.status === 'sent' && prior?.status !== 'sent') {
-          const result = documentSent(data, { kind: 'proforma', id: quote.id });
-          if (result.outcome === 'choose') throw Error('Multiple jobs match this proforma. Link it to one job before marking it as sent.');
-          data = result.data;
-        }
-      }
+      data = applyQuoteWorkflows(data, previous);
       for (const invoice of data.invoices) {
         const prior = previous.invoices.find(item => item.id === invoice.id);
         if (invoice.jobId && (prior?.jobId !== invoice.jobId || prior?.customerId !== invoice.customerId)) {
@@ -133,7 +123,7 @@ export const workspaceService = {
       throw new WorkspaceServiceError('invalid', error instanceof Error ? error.message : 'Unable to update job.');
     }
     const automated = applyInternalAutomations(data, todayInSouthAfrica(), updatedAt, () => crypto.randomUUID());
-    const [saved] = await workspaceRepository.save(access.key, revision, JSON.stringify(automated), updatedAt);
+    const [saved] = await workspaceRepository.save(access.key, revision, automated, updatedAt);
     if (!saved) throw new WorkspaceServiceError('conflict');
     return { revision: saved.revision, updatedAt, data: access.demo ? automated : clientSafe(automated) };
   },
@@ -184,6 +174,20 @@ export function assertManagementRecords(data: Workspace, previous: Workspace, fi
 }
 
 function assertInvoiceRules(data: Workspace, previous: Workspace) {
+  for (const proforma of data.quotes.filter(quote => quote.documentType === 'proforma' && quote.sourceQuoteId)) {
+    const source = data.quotes.find(quote => quote.id === proforma.sourceQuoteId && quote.documentType !== 'proforma');
+    if (!source || source.customerId !== proforma.customerId || source.status !== 'accepted') throw new WorkspaceServiceError('invalid', 'proforma_source_invalid');
+    if (!proforma.details?.depositPercent) throw new WorkspaceServiceError('invalid', 'proforma_deposit_required');
+    const amounts = invoiceAmounts(proforma.lines, proforma.details);
+    if (amounts.paid > amounts.total) throw new WorkspaceServiceError('invalid', 'proforma_payments_exceed_total');
+    const prior = previous.quotes.find(quote => quote.id === proforma.id);
+    if (prior?.status === 'sent') {
+      if (proforma.status !== 'sent') throw new WorkspaceServiceError('invalid', 'issued_proforma_locked');
+      const core = (quote: typeof proforma) => JSON.stringify({ number: quote.number, lines: quote.lines, brand: quote.brand, customer: quote.customerSnapshot, customerId: quote.customerId, sourceQuoteId: quote.sourceQuoteId, notes: quote.notes, design: { ...invoiceDetailsSchema.parse(quote.details || { colour: quote.brand.primary }), payments: [], events: [], voided: false } });
+      if (core(proforma) !== core(prior)) throw new WorkspaceServiceError('invalid', 'issued_proforma_locked');
+      if (prior.details?.payments.some(payment => !proforma.details?.payments.some(item => JSON.stringify(item) === JSON.stringify(payment)))) throw new WorkspaceServiceError('invalid', 'proforma_payment_removed');
+    }
+  }
   for (const issued of previous.invoices.filter(invoice => invoice.status !== 'draft')) {
     const next = data.invoices.find(invoice => invoice.id === issued.id);
     if (!next) throw new WorkspaceServiceError('invalid', 'issued_invoice_deleted');
@@ -194,6 +198,12 @@ function assertInvoiceRules(data: Workspace, previous: Workspace) {
     if (issued.details?.payments.some(payment => !next.details?.payments.some(item => JSON.stringify(item) === JSON.stringify(payment)))) throw new WorkspaceServiceError('invalid', 'payment_removed');
   }
   for (const invoice of data.invoices) {
+    const sourceProforma = data.quotes.find(quote => quote.id === invoice.quoteId && quote.documentType === 'proforma' && quote.sourceQuoteId);
+    if (sourceProforma && !previous.invoices.some(item => item.id === invoice.id)) {
+      if (sourceProforma.customerId !== invoice.customerId || !proformaDepositReady(data, sourceProforma.id)) throw new WorkspaceServiceError('invalid', 'proforma_deposit_due');
+      const sourcePayments = sourceProforma.details?.payments || [];
+      if (sourcePayments.some(payment => !invoice.details?.payments.some(item => JSON.stringify(item) === JSON.stringify(payment)))) throw new WorkspaceServiceError('invalid', 'proforma_deposit_missing_from_invoice');
+    }
     const amounts = invoiceAmounts(invoice.lines, invoice.details);
     if (amounts.paid > amounts.total) throw new WorkspaceServiceError('invalid', 'payments_exceed_total');
     if (invoice.status === 'paid' && invoice.details && amounts.balance > 0) throw new WorkspaceServiceError('invalid', 'invoice_balance_remaining');

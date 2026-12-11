@@ -54,7 +54,7 @@ async function mutate(request: Request, revoke: boolean) {
       if (!project || data.jobs.length >= 500) throw Error('Job unavailable.');
       const at = new Date().toISOString();
       data.jobs.push({ id: project.id, quoteId: '', customerId: '', title: project.title, status: 'planned', createdAt: at, brief: '', due: project.due, deliverables: [], tasks: [{ id: crypto.randomUUID(), title: 'Customer review', stage: 'todo', done: false, priority: 'medium', assignee: '', due: '', start: '' }] });
-      const [updated] = await workspaceRepository.save(access.key, row.revision, JSON.stringify(data), at);
+      const [updated] = await workspaceRepository.save(access.key, row.revision, data, at);
       if (!updated) throw Error('The workspace changed. Reload and retry.');
     }
     const job = data.jobs.find(item => item.id === config.jobId)!;

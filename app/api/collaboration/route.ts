@@ -7,6 +7,7 @@ import { resolveWorkspace } from '../../../lib/workspace-access';
 import { isSameOrigin,readBoundedJson } from '../../../lib/request-security';
 import { emptyWorkspace,workspaceSchema } from '../../../lib/workspace';
 import { lulekaDemo } from '../../../lib/luleka-demo';
+import {serializeWorkspace} from '../../../lib/workspace-storage';
 export const dynamic='force-dynamic';
 export async function POST(request:Request){
  const user=await getChatGPTUser();if(!user)return Response.json({error:'Sign in required.'},{status:401});
@@ -47,7 +48,7 @@ export async function POST(request:Request){
  if(body.action==='change'){if(!body.text.trim())throw Error();p.changes.push({id,description:body.text,at,status:'requested',impact:''});p.waiting='sima';}
  if(body.action==='impact'){const c=p.changes.find(x=>x.id===body.id);if(!c||!['reviewing','agreed'].includes(body.status))throw Error();c.impact=body.text;c.status=body.status as 'reviewing'|'agreed';}
  }
- const checked=workspaceSchema.parse(data);const changed=row?await db.update(workspaces).set({data:JSON.stringify(checked),revision:row.revision+1,updatedAt:at}).where(and(eq(workspaces.userId,a.key),eq(workspaces.revision,body.revision))).returning():await db.insert(workspaces).values({userId:a.key,data:JSON.stringify(checked),revision:1,updatedAt:at}).onConflictDoNothing().returning();
+ const checked=workspaceSchema.parse(data);const changed=row?await db.update(workspaces).set({data:serializeWorkspace(checked),revision:row.revision+1,updatedAt:at}).where(and(eq(workspaces.userId,a.key),eq(workspaces.revision,body.revision))).returning():await db.insert(workspaces).values({userId:a.key,data:serializeWorkspace(checked),revision:1,updatedAt:at}).onConflictDoNothing().returning();
  if(!changed.length)return Response.json({error:'Another update arrived. Refresh and try again.'},{status:409});
  return Response.json({ok:true});
  }catch{return Response.json({error:'Unable to save this update. Review the fields and try again.'},{status:400});}

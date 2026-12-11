@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import type {Workspace} from './workspace.ts';
+import {invoiceAmounts,type InvoiceDetails} from './business-suite.ts';
 export const crmStages=['New lead','Contacted','Qualified','Proposal','Won','Lost'] as const;
 export const crmDealSchema=z.object({id:z.string().min(1).max(100),title:z.string().trim().min(1).max(200),contactId:z.string().max(100).default(''),stage:z.enum(crmStages).default('New lead'),value:z.number().min(0).max(1e12).default(0),source:z.string().max(200).default(''),nextFollowUp:z.string().regex(/^(|\d{4}-\d{2}-\d{2})$/).default(''),projectId:z.string().max(100).default(''),quoteId:z.string().max(100).default(''),notes:z.string().max(4000).default(''),createdAt:z.string().max(40),activities:z.array(z.object({id:z.string().max(100),kind:z.enum(['Note','Call','Email','Meeting','Stage change']),body:z.string().min(1).max(2000),at:z.string().max(40)})).max(200).default([])});
 export type CrmDeal=z.infer<typeof crmDealSchema>;
@@ -16,4 +17,16 @@ export function crmFollowUp(data:Workspace,deal:CrmDeal):Workspace{
 // Drafts may have an empty title; persistence still uses the strict deal schema.
 export function newCrmDeal(contactId='',title=''):CrmDeal{
  return {...crmDealSchema.parse({id:crypto.randomUUID(),title:'New lead',contactId,createdAt:new Date().toISOString()}),title};
+}
+/** Link a quote to the one open lead for its customer, or create a distinct lead. Retries do nothing. */
+export function linkQuoteToLead(data:Workspace,quote:{id:string;customerId:string;title:string;lines:{quantity:number;rate:number}[];details?:InvoiceDetails},uid:()=>string=()=>crypto.randomUUID(),at=new Date().toISOString()):CrmDeal[]{
+ const deals=data.crmDeals||[];
+ if(!quote.customerId||deals.some(deal=>deal.quoteId===quote.id))return deals;
+ const value=invoiceAmounts(quote.lines,quote.details).total;
+ const unlinked=deals.filter(deal=>deal.contactId===quote.customerId&&!deal.quoteId&&!['Won','Lost'].includes(deal.stage));
+ if(unlinked.length===1)return deals.map(deal=>deal.id===unlinked[0].id?{...deal,quoteId:quote.id,stage:'Proposal' as const,value}:deal);
+ if(deals.length>=500)throw Error('The sales pipeline has reached its lead limit.');
+ const customer=data.contacts.find(item=>item.id===quote.customerId);
+ const title=(quote.title.trim()||'Quotation for '+(customer?.company||customer?.name||'customer')).slice(0,200);
+ return [...deals,crmDealSchema.parse({id:uid(),title,contactId:quote.customerId,quoteId:quote.id,source:'Quotation',stage:'Proposal',value,createdAt:at})];
 }
