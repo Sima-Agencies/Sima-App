@@ -1,26 +1,8 @@
 # Outstanding lint errors
 
-Current lint result: 75 errors in 40 files. The CI lint step is intentionally a failing gate until these are repaired.
+Current full lint run: 68 errors. These remain a release limitation; no rule is disabled to hide them.
 
-The React hook errors require component state and effect refactors with behavior checks. The remaining JSX, link and small style errors are included in the same cleanup. They were left for a separate reviewable pass so the navigation, job and invoice changes could be checked independently.
-
-## By rule
-
-| Rule | Count |
-|---|---:|
-| react-hooks/set-state-in-effect | 31 |
-| react/no-children-prop | 9 |
-| @next/next/no-html-link-for-pages | 8 |
-| react/jsx-key | 8 |
-| react-hooks/refs | 6 |
-| react-hooks/purity | 4 |
-| react-hooks/rules-of-hooks | 4 |
-| prefer-const | 2 |
-| react-hooks/static-components | 1 |
-| react-hooks/immutability | 1 |
-| react/no-unescaped-entities | 1 |
-
-## Every remaining error
+React effect and ref errors require further component refactors and behavior checks. JSX and legacy link rules also remain. The invoice, graphic and tender editor fixes are complete; the full list below records the remaining work.
 
 | File | Line | Rule |
 |---|---:|---|
@@ -58,15 +40,9 @@ The React hook errors require component state and effect refactors with behavior
 | components/crm-workspace.tsx | 272 | react/no-unescaped-entities |
 | components/design-studio.tsx | 69 | react-hooks/set-state-in-effect |
 | components/gemini-chatbot-drawer.tsx | 68 | react-hooks/set-state-in-effect |
-| components/graphic-studio.tsx | 92 | react-hooks/rules-of-hooks |
-| components/graphic-studio.tsx | 277 | react-hooks/set-state-in-effect |
-| components/graphic-studio.tsx | 549 | react-hooks/refs |
-| components/graphic-studio.tsx | 550 | react-hooks/refs |
-| components/graphic-studio.tsx | 575 | react-hooks/rules-of-hooks |
-| components/graphic-studio.tsx | 578 | react-hooks/rules-of-hooks |
 | components/groups-panel.tsx | 8 | react-hooks/set-state-in-effect |
 | components/groups-panel.tsx | 16 | react-hooks/set-state-in-effect |
-| components/home-infographics.tsx | 15 | react-hooks/set-state-in-effect |
+| components/home-infographics.tsx | 17 | react-hooks/set-state-in-effect |
 | components/lead-capture.tsx | 9 | react-hooks/set-state-in-effect |
 | components/leads-notifier.tsx | 13 | react-hooks/set-state-in-effect |
 | components/leads-notifier.tsx | 14 | react-hooks/set-state-in-effect |
@@ -84,7 +60,6 @@ The React hook errors require component state and effect refactors with behavior
 | components/tender-alerts.tsx | 12 | react-hooks/purity |
 | components/tender-alerts.tsx | 13 | react-hooks/purity |
 | components/tender-preparation.tsx | 12 | react-hooks/set-state-in-effect |
-| components/tender-workspace.tsx | 66 | react-hooks/rules-of-hooks |
 | components/theme-control.tsx | 13 | react-hooks/set-state-in-effect |
 | components/workflow-draft.tsx | 13 | react-hooks/set-state-in-effect |
 | components/workspace-controls.tsx | 8 | react-hooks/set-state-in-effect |
@@ -99,4 +74,3 @@ The React hook errors require component state and effect refactors with behavior
 | features/workspace/view-model/use-workspace.ts | 45 | react-hooks/set-state-in-effect |
 | lib/booking-receipt-pdf.ts | 52 | prefer-const |
 | lib/task-actions.ts | 5 | prefer-const |
-

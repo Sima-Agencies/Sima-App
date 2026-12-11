@@ -28,7 +28,7 @@ async function ready() {
 
 try {
   await ready();
-  for (const test of ['verify-regressions.mjs', 'verify-collaboration.mjs']) {
+  for (const test of ['verify-regressions.mjs', 'verify-collaboration.mjs', 'verify-account-recovery.mjs']) {
     const result = spawnSync(process.execPath, ['--experimental-strip-types', `scripts/${test}`], {
       cwd: root,
       env: process.env,
@@ -43,4 +43,3 @@ try {
 } finally {
   server.kill();
 }
-

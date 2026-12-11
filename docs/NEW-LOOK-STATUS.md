@@ -8,15 +8,18 @@ This branch is a work in progress. It has not been deployed or merged.
 - Home surroundings use the new card language. The existing Next Best Move card and Money in Motion chart remain in place. Four new charts use saved invoices, leads, jobs, bookings and tender deadlines.
 - Job cards use photo-led cards, linked asset selection, status, task progress, an actionable task panel and dated timeline. The existing job detail still provides the full Gantt.
 - Invoice lists have new summary cards, a live chart, the existing tracking board and tighter phone layout. Records and editor steps remain connected to the existing workspace.
+- Invoice Details now uses a separate customer/item form beside a fitted A4 live preview. Phone users switch between editing and preview. Advanced defaults remain available in a disclosure, and issued documents keep their line items visible. Browser verification is pending because the local preview timed out in the browser.
+- Graphic and tender editor hook naming errors are corrected. Graphic undo/redo availability uses state rather than mutable refs during rendering. Targeted lint passes for all three changed editors.
 - The original SIMA workspace owner email is now a runtime setting (see `RELEASE-CONFIGURATION.md`).
+- Password recovery and account email verification now have UI, expiring single-use hashed tokens, origin/rate checks and an email adapter. The new migration and local integration tests are included. Real delivery awaits the owner's verified sender and provider key.
 
 ## Still required before review or release
 
-- Rebuild remaining screens from the HTML reference, including the full invoice editor, quotes, documents, expenses, tax, leads, bookings, POS, email, daily work, tenders, compliance, Create, Profile, notifications and sign-in.
+- Finish the remaining invoice editor design/review screens and rebuild quotes, documents, expenses, tax, leads, bookings, POS, email, daily work, tenders, compliance, Create, Profile, notifications and sign-in from the HTML reference.
 - Build desktop and phone navigation screenshots and automated viewport checks at 390, 768, 1024 and 1440 px. Verify all tap targets, focus order, dark theme and zero horizontal page overflow.
-- Add the remaining trust and payment work: password reset and verification, email adapter, compliance date rules, payment links, reminder tasks, government late-payment tracker and CI lint gate.
+- Add the remaining trust and payment work: configure/test email delivery, compliance date rules, payment links, reminder tasks and government late-payment tracker. The CI gate is in place.
 - Add the deferred design notes, source-backed tender rules and structured SARS invoice preparation.
-- Clear the 75 current lint errors before this can become a green release gate. The rule and file list is in `NEW-LOOK-LINT.md`.
+- Clear the 68 current lint errors before this can become a green release gate. The rule and file list is in `NEW-LOOK-LINT.md`.
 
 ## Verification completed
 

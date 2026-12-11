@@ -23,7 +23,7 @@ export function TenderWorkspace({data,save,workspace,readOnly,onOpen,onCreatePro
     const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='tender-application-'+editor.id.slice(0,8)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function useDraft(text:string) {
+  function appendDraft(text:string) {
     if(!editor)return false;
     const draft=[editor.draft,text].filter(Boolean).join('\n\n');
     if(draft.length>16000){vm.setMessage('The combined draft exceeds 16,000 characters. Shorten your existing draft before adding the brief.');return false;}
@@ -62,8 +62,8 @@ export function TenderWorkspace({data,save,workspace,readOnly,onOpen,onCreatePro
         <fieldset disabled={readOnly||vm.busy}>
           {step===0&&<>
             <label className="field"><span>Bid requirements</span><textarea rows={4} maxLength={18000} value={editor.specification} onChange={e=>vm.setEditor({...editor,specification:e.target.value})} placeholder="Paste the scope, mandatory criteria or submission instructions from the original bid."/></label>
-            {!readOnly&&<TenderDeviceAssistant key={editor.id} application={editor} data={data} disabled={vm.busy} onUse={useDraft}/>}
-            <div className="button-row">{vm.cloudReady&&<button className="btn" onClick={vm.assist}><Sparkles size={16}/>Draft with cloud AI</button>}<button className="btn" onClick={()=>{if(useDraft(vm.makeOutline()))vm.setMessage('Response outline added. Review the placeholders and save your application.');}}><FileCheck2 size={16}/>Create response outline</button></div>
+            {!readOnly&&<TenderDeviceAssistant key={editor.id} application={editor} data={data} disabled={vm.busy} onUse={appendDraft}/>}
+            <div className="button-row">{vm.cloudReady&&<button className="btn" onClick={vm.assist}><Sparkles size={16}/>Draft with cloud AI</button>}<button className="btn" onClick={()=>{if(appendDraft(vm.makeOutline()))vm.setMessage('Response outline added. Review the placeholders and save your application.');}}><FileCheck2 size={16}/>Create response outline</button></div>
             {vm.cloudReady&&<p className="muted">Cloud AI uses your saved business details, evidence labels and pasted criteria to prepare a draft.</p>}
             <label className="field"><span>Response draft</span><textarea rows={8} maxLength={16000} value={editor.draft} onChange={e=>vm.setEditor({...editor,draft:e.target.value})}/></label>
           </>}

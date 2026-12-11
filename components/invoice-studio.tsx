@@ -1,5 +1,5 @@
 'use client';
-import { Fragment,useId,useState,type CSSProperties,type ReactNode } from 'react';
+import { Fragment,useId,useState,useEffect,useRef,type CSSProperties,type ReactNode } from 'react';
 import { Plus,X,Copy,Download,ArrowUp,ArrowDown,Mail,Check } from 'lucide-react';
 import { prepareBrandImage } from './brand-media';
 import { WorkflowDraft } from './workflow-draft';
@@ -9,6 +9,7 @@ import { nextSalesNumber,draftSalesCopy,quoteAsInvoice,type Invoice,type SalesKi
 import { money,lineSchema,type Workspace } from '../lib/workspace';
 import { findJobForDocument } from '../lib/job-workflow';
 import { invoiceDetailsSchema,invoiceAmounts,invoiceState,salesLineAmounts } from '../lib/business-suite';
+import {displayDay} from '../lib/home-infographics';
 type Contact=Workspace['contacts'][number];
 type Line=Workspace['invoices'][number]['lines'][number];
 const cleanLine:Line={description:'',quantity:1,rate:0};
@@ -36,7 +37,14 @@ function WhatsAppIcon(){
  </svg>;
 }
 
-export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profileUrl}:{invoice:Invoice;receipt?:boolean;documentLabel?:string;controls?:PaperControls;profileUrl?:string}){
+function FittedInvoice({invoice,documentLabel}:{invoice:Invoice;documentLabel?:string}){
+ const container=useRef<HTMLDivElement>(null),paper=useRef<HTMLDivElement>(null);
+ const [size,setSize]=useState({scale:1,height:1123});
+ useEffect(()=>{const outer=container.current,inner=paper.current;if(!outer||!inner)return;const update=()=>{const scale=Math.min(1,outer.clientWidth/794);setSize({scale,height:inner.scrollHeight*scale})};const observer=new ResizeObserver(update);observer.observe(outer);observer.observe(inner);update();return()=>observer.disconnect()},[]);
+ return <div className="invoice-fit" ref={container} style={{height:size.height}}><div ref={paper} className="invoice-fit-paper" style={{transform:`scale(${size.scale})`}}><InvoicePaper invoice={invoice} documentLabel={documentLabel}/></div></div>;
+}
+
+export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profileUrl,editorForm=false}:{invoice:Invoice;receipt?:boolean;documentLabel?:string;controls?:PaperControls;profileUrl?:string;editorForm?:boolean}){
  const details=invoiceDetailsSchema.parse(invoice.details||{colour:invoice.brand.primary});
  const publicProfile=profileUrl||details.reviewUrl;
  const amounts=invoiceAmounts(invoice.lines,details);
@@ -45,6 +53,15 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
  const sections=salesLineSections(invoice.lines,details.groups||[]);
  const pctDiscount=<p><span>Document discount ({details.discount}%)</span><b>−{money(amounts.documentDiscount)}</b></p>;
  const tax=<p><span>{invoice.brand.vatNumber?'VAT':'Tax'} ({details.taxRate}%)</span><b>{money(amounts.tax)}</b></p>;
+ if(editorForm&&controls)return <section className="invoice-details-form" aria-label="Document details">
+  <header><span className="eyebrow">DETAILS</span><h3>Who is this for?</h3><p>Choose a customer, add what you are selling, then review the design.</p></header>
+  <div className="invoice-form-customer">{controls.customer??<CustomerBlock customer={invoice.customerSnapshot}/>}</div>
+  <div className="invoice-form-dates">{controls.number??<p>Document {invoice.number}</p>}{controls.dates??<p>Issued {displayDay(details.issuedAt||invoice.createdAt)} · Due {invoice.dueDate?displayDay(invoice.dueDate):'on receipt'}</p>}</div>
+  {controls.title}{controls.beforeItems}
+  <section className="invoice-form-items"><h3>Items</h3><div className="sales-paper-table"><table><thead><tr><th>Item</th><th>Quantity</th><th>Rate</th><th>Discount</th><th>Total</th></tr></thead>{sections.filter(section=>section.items.length||section.id).map(section=><tbody key={section.id||'ungrouped'}>{section.id&&(controls.groupRow?.(section.id,section.name)??<tr><th colSpan={5}>{section.name}</th></tr>)}{section.items.map(({line,index})=><Fragment key={index}>{controls.items?.[index]??<tr className="sales-line-row"><td data-label="Item">{line.description}{line.detail&&<p>{line.detail}</p>}</td><td data-label="Quantity">{line.quantity} {line.unit}</td><td data-label="Rate">{money(line.rate)}</td><td data-label="Discount">{line.discountPercent||0}%</td><td data-label="Total">{money(salesLineAmounts(line).netCents/100)}</td></tr>}</Fragment>)}</tbody>)}</table></div>{controls.afterItems}</section>
+  <details className="invoice-form-options"><summary>Tax, discounts and saved payment details</summary><div>{controls.discount}{controls.tax}{controls.bank}{controls.notes}{controls.terms}{controls.signature}</div></details>
+  <div className="invoice-form-total"><span>Total · ZAR</span><strong>{money(amounts.total)}</strong></div>
+ </section>;
  return <article className={'paper invoice-paper sales-paper invoice-'+details.template+(controls?' sales-paper-edit':'')} style={{'--client-colour':details.colour,fontFamily:documentTypeStacks[details.typeface||details.font]} as CSSProperties}>
   <header className={'sales-header logo-'+details.logoPosition}>
    <div>{logo&&<img src={logo} alt={invoice.brand.business+' logo'}/>}<h2>{invoice.brand.business}</h2><p>{invoice.brand.tagline}</p><small>{invoice.brand.email} {invoice.brand.phone}</small>{invoice.brand.address&&<small className="sales-seller-address">{invoice.brand.address}</small>}{(invoice.brand.registrationNumber||invoice.brand.vatNumber)&&<small className="sales-seller-ids">{invoice.brand.registrationNumber&&<>Reg. no. {invoice.brand.registrationNumber}</>}{invoice.brand.registrationNumber&&invoice.brand.vatNumber&&' · '}{invoice.brand.vatNumber&&<>VAT no. {invoice.brand.vatNumber}</>}</small>}</div>
@@ -52,7 +69,7 @@ export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profi
   </header>
   <div className="paper-parties">
    <div><small>{documentLabel?'PREPARED FOR':'BILL TO'}</small>{controls?.customer??<CustomerBlock customer={invoice.customerSnapshot}/>}</div>
-   <div>{controls?.dates??<><small>ISSUED</small><b>{(details.issuedAt||invoice.createdAt).slice(0,10)}</b><small>{documentLabel?'VALID UNTIL':'DUE'}</small><b>{invoice.dueDate||(documentLabel?'—':'On receipt')}</b>{details.reference&&<><small>REFERENCE</small><b>{details.reference}</b></>}</>}</div>
+   <div>{controls?.dates??<><small>ISSUED</small><b>{displayDay(details.issuedAt||invoice.createdAt)}</b><small>{documentLabel?'VALID UNTIL':'DUE'}</small><b>{invoice.dueDate?displayDay(invoice.dueDate):(documentLabel?'—':'On receipt')}</b>{details.reference&&<><small>REFERENCE</small><b>{details.reference}</b></>}</>}</div>
   </div>
   {controls?.title??<h3 className="sales-paper-title">{invoice.title||'Untitled document'}</h3>}
   {controls?.beforeItems}
@@ -292,6 +309,7 @@ Thank you.`;}
  }
  const stepTabs=receiptMode?['Edit','Share']:isQuote&&!isProforma?['Edit','Design','Terms','Share']:['Edit','Design','Terms','Share','Payments'];
  const stepIndex=Math.max(0,stepTabs.indexOf(tab));
+ const [phonePreview,setPhonePreview]=useState(false);
  return <div className="studio-backdrop sale-studio" role="dialog" aria-modal="true" aria-label={label+' studio'}>
  <header className="studio-toolbar"><div><small>SALES DOCUMENTS</small><h2>{label} <span className="badge">{isQuote?currentQuote?.status||invoice.status:invoiceState(invoice)}</span></h2></div>
  <nav className="studio-tabs b44-studio-steps" aria-label="Document steps">{stepTabs.map((t,index)=><button key={t} aria-pressed={tab===t} className={tab===t?'active':''} onClick={()=>setTab(t)}><span>{index+1}</span>{t==='Edit'?'Details':t==='Design'?'Choose design':t==='Share'?'Review & send':t}</button>)}</nav>
@@ -324,9 +342,11 @@ Thank you.`;}
  {(isProforma||currentQuote.status==='accepted')&&onConvert&&<button className="btn" onClick={()=>onConvert(invoice.id)}>{isProforma?'Convert to final invoice':'Open pro forma'}</button>}
  </>}
 </aside>}
- {tab==='Edit'&&titleEditable?<div className="studio-preview sale-live-paper">
+ {tab==='Edit'&&titleEditable?<div className={'studio-preview sale-live-paper invoice-compose '+(phonePreview?'show-invoice-preview':'show-invoice-form')}>
+  <div className="invoice-compose-toggle" aria-label="Editor view"><button type="button" aria-pressed={!phonePreview} onClick={()=>setPhonePreview(false)}>Edit details</button><button type="button" aria-pressed={phonePreview} onClick={()=>setPhonePreview(true)}>A4 preview</button></div>
+  <div className="invoice-compose-columns"><div className="invoice-compose-fields">
   <fieldset className="sale-edit-fields" disabled={busy}>
-  <InvoicePaper invoice={invoice} profileUrl={data.publicProfile.publishedUrl} documentLabel={documentLabel} controls={{
+  <InvoicePaper editorForm invoice={invoice} profileUrl={data.publicProfile.publishedUrl} documentLabel={documentLabel} controls={{
    title:<div className="sale-title-field"><label>Document title<input maxLength={200} value={invoice.title} placeholder="e.g. Website design and development" onChange={event=>patch({title:event.target.value})}/></label>{locked&&<button type="button" className="btn" disabled={busy} onClick={saveTitle}>Save title</button>}</div>,
    ...(!locked?{
     number:<label className="sale-number-field">Document number<input maxLength={40} value={invoice.number} onChange={event=>patch({number:event.target.value})}/></label>,
@@ -420,6 +440,7 @@ Thank you.`;}
    <button type="button" className="btn" disabled={busy||signatureBusy} onClick={()=>saveFromPage('new')}>Save and create new</button>
    <button type="button" className="btn primary" disabled={busy||signatureBusy} onClick={()=>saveFromPage('continue')}><Check size={16}/>Save and continue</button>
   </div>}
+  </div><aside className="invoice-compose-preview" aria-label="Live A4 document preview"><div><span className="eyebrow">LIVE PREVIEW · A4</span><p>Your saved business details and selected design.</p></div><FittedInvoice invoice={invoice} documentLabel={documentLabel}/></aside></div>
   <div className="sale-print-preview print-target"><InvoicePaper invoice={invoice} profileUrl={data.publicProfile.publishedUrl} documentLabel={documentLabel}/></div>
  </div>:<div className="studio-preview print-target"><InvoicePaper invoice={invoice} profileUrl={data.publicProfile.publishedUrl} receipt={receiptMode} documentLabel={documentLabel}/></div>}
  </div><footer className="b44-studio-footer"><span>Step {stepIndex+1} of {stepTabs.length} · {stepTabs[stepIndex]==='Edit'?'Details':stepTabs[stepIndex]}</span><div><button className="btn" type="button" disabled={stepIndex===0||busy} onClick={()=>setTab(stepTabs[stepIndex-1])}>Back</button><button className="btn lime" type="button" disabled={stepIndex===stepTabs.length-1||busy} onClick={async()=>{if(!locked&&['Edit','Design','Terms'].includes(tab)&&!await persist())return;setTab(stepTabs[stepIndex+1]);}}>Save & next</button></div></footer></div>;

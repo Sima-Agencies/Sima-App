@@ -28,7 +28,7 @@ function restoreSourceType(value:EditorLayer['sourceType']):EditorLayer['sourceT
   color:value.color,weight:value.weight===700?700:400};
 }
 
-function useSourceType(layer:EditorLayer){
+function matchesSourceType(layer:EditorLayer){
  const original=layer.sourceType;
  return original&&layer.text===original.text&&layer.font===original.font&&
   layer.fontSize===original.fontSize&&layer.color===original.color&&layer.weight===original.weight;
@@ -89,7 +89,7 @@ function Board({design,selected,tool='select',onPick,onResize,onBackground,svgRe
     for(const word of line.split(/\s+/)){if(current&&(current+' '+word).length>characters){wrapped.push(current);current='';}current+=(current?' ':'')+word;}
     return [...wrapped,current];
    }).slice(0,18);
-   const sourceType=l.kind==='text'&&useSourceType(l)?l.sourceType:undefined;
+   const sourceType=l.kind==='text'&&matchesSourceType(l)?l.sourceType:undefined;
    const fittedLines=l.sourceType?l.text.split('\n').slice(0,18):lines;
    const crop=l.crop||imageCropDefault;
    const zoom=crop.zoom/100;
@@ -236,7 +236,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
  const [design,setDesign]=useState<EditorDocument>(()=>restore(saved)||brandedTemplate(initial(),brandLogo));
  const current=useRef(design),history=useRef<{past:EditorDocument[];future:EditorDocument[]}>({past:[],future:[]});
  const gestureBase=useRef<EditorDocument|null>(null),studio=useRef<HTMLElement>(null);
- const [,refreshHistory]=useState(0);
+ const [historySize,setHistorySize]=useState({past:0,future:0});
  const [qrText,setQrText]=useState(''),[audio,setAudio]=useState<{url:string;name:string}|null>(null);
  const [backgroundTolerance,setBackgroundTolerance]=useState(32);
  const [elementQuery,setElementQuery]=useState('');
@@ -254,7 +254,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
  }
  function record(previous:EditorDocument){
   history.current.past=[...history.current.past.slice(-29),previous];history.current.future=[];
-  refreshHistory(value=>value+1);
+  setHistorySize({past:history.current.past.length,future:history.current.future.length});
  }
  function changeDesign(next:EditorDocument,recordChange=true){
   if(readOnly||JSON.stringify(next)===JSON.stringify(current.current))return;
@@ -267,6 +267,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   const next=(direction==='undo'?past:future).pop();
   if(!next)return;
   (direction==='undo'?future:past).push(current.current);
+  setHistorySize({past:past.length,future:future.length});
   loadDesign(next);
   if(!next.layers.some(l=>l.id===selected))setSelected('');
   setCropOpen(false);
@@ -274,8 +275,9 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
  useEffect(()=>{
   if(saved===lastSaved.current)return;
   const next=restore(saved);
-  if(next){loadDesign(next);history.current={past:[],future:[]};setSelected('');}
-  lastSaved.current=saved;
+  let active=true;
+  queueMicrotask(()=>{if(!active)return;if(next){loadDesign(next);history.current={past:[],future:[]};setHistorySize({past:0,future:0});setSelected('');}lastSaved.current=saved;});
+  return()=>{active=false};
  },[saved]);
  const selection=design.layers.find(l=>l.id===selected);
  const unlocked=!!selection&&!selection.locked;
@@ -360,7 +362,7 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   finally{setBusy(false);}
  }
  const suggested=suggestGraphicTemplates(query,category||undefined);
- function useTemplate(id:string){
+ function applyTemplate(id:string){
   const template=graphicTemplates.find(t=>t.id===id);
   if(!template)return;
   if(readOnly){loadDesign(brandedTemplate(template.design,brandLogo));setSelected('');return;}
@@ -546,8 +548,8 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
   <header className="graphic-toolbar">
    <div><h2>Graphic studio</h2><input aria-label="Design title" maxLength={120} value={design.title} onChange={e=>update({title:e.target.value})} disabled={readOnly}/></div>
    <div className="graphic-actions">
-    <button type="button" className="btn" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled={readOnly||!history.current.past.length} onClick={()=>restoreHistory('undo')}><Undo2 size={16}/></button>
-    <button type="button" className="btn" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled={readOnly||!history.current.future.length} onClick={()=>restoreHistory('redo')}><Redo2 size={16}/></button>
+    <button type="button" className="btn" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled={readOnly||!historySize.past} onClick={()=>restoreHistory('undo')}><Undo2 size={16}/></button>
+    <button type="button" className="btn" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled={readOnly||!historySize.future} onClick={()=>restoreHistory('redo')}><Redo2 size={16}/></button>
     <button type="button" className="btn" onClick={()=>setSizeOpen(!sizeOpen)} aria-expanded={sizeOpen}>Size</button>
     {onSave&&!readOnly&&<button type="button" className="btn primary" disabled={busy} onClick={save}><Save size={15}/>Save design</button>}
     <button type="button" className="btn" disabled={busy} onClick={()=>void exportDesign('png')}><Download size={15}/>PNG</button>
@@ -572,10 +574,10 @@ export function GraphicStudio({brand,readOnly=false,saved='',onSave}:Props){
      <h3>Templates</h3>
      <label className="graphic-search"><Search size={15}/><input value={query} maxLength={100} onChange={e=>setQuery(e.target.value)} placeholder="Find a style or format" aria-label="Find a design template"/></label>
      <label>Design category<select value={category} onChange={event=>setCategory(event.target.value as GraphicCategory|'')}><option value="">All categories</option>{graphicCategories.map(item=><option key={item}>{item}</option>)}</select></label>
-     {!query.trim()&&!category&&<section className="templates-featured"><h4>New templates</h4><p>Three editable designs with sample content.</p><div className="graphic-templates">{graphicTemplates.filter(item=>['market-harvest-box','bread-coffee-opening','local-studio-services'].includes(item.id)).map(item=><button type="button" key={item.id} onClick={()=>useTemplate(item.id)}><div className="graphic-thumbnail"><Board design={item.design}/></div><b>{item.name}</b><small>{item.format}</small></button>)}</div></section>}
+     {!query.trim()&&!category&&<section className="templates-featured"><h4>New templates</h4><p>Three editable designs with sample content.</p><div className="graphic-templates">{graphicTemplates.filter(item=>['market-harvest-box','bread-coffee-opening','local-studio-services'].includes(item.id)).map(item=><button type="button" key={item.id} onClick={()=>applyTemplate(item.id)}><div className="graphic-thumbnail"><Board design={item.design}/></div><b>{item.name}</b><small>{item.format}</small></button>)}</div></section>}
      {suggested.length===0&&<p>No templates match this search. Try a shorter search or another category.</p>}
      {!readOnly&&<button type="button" className="btn" onClick={()=>{if(!design.layers.length||window.confirm('Replace the open design with a blank canvas?')){update({layers:[],title:'Untitled design'});setSelected('');}}}>Blank canvas</button>}
-     <div className="graphic-templates">{suggested.filter(item=>query.trim()||category||!['market-harvest-box','bread-coffee-opening','local-studio-services'].includes(item.id)).map(t=><button type="button" key={t.id} title={t.guidance} onClick={()=>useTemplate(t.id)}><div className="graphic-thumbnail"><Board design={t.design}/></div><b>{t.name}</b><small>{t.format}</small></button>)}</div>
+     <div className="graphic-templates">{suggested.filter(item=>query.trim()||category||!['market-harvest-box','bread-coffee-opening','local-studio-services'].includes(item.id)).map(t=><button type="button" key={t.id} title={t.guidance} onClick={()=>applyTemplate(t.id)}><div className="graphic-thumbnail"><Board design={t.design}/></div><b>{t.name}</b><small>{t.format}</small></button>)}</div>
      <a className="graphic-pinterest" href={browserLink} target="_blank" rel="noreferrer">Explore references on Pinterest ↗</a>
     </>}
     {activeTab==='Text'&&<><h3>Add text</h3>{[['Headline',11,700],['Subheading',6,700],['Body copy',4,400]].map(([label,fontSize,weight])=><button type="button" className="btn" key={label} disabled={readOnly} onClick={()=>add('text',{label:String(label),text:String(label),fontSize:Number(fontSize),weight:weight===700?700:400})}>{label}</button>)}</>}
