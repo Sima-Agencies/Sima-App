@@ -10,7 +10,7 @@ import {visibleLeadUnreadCount} from '../lib/lead-notifier';
 type Props={data:Workspace;save:(next:Workspace)=>Promise<boolean>;readOnly:boolean;onOpen:(view:string,tab?:string)=>void;onCreateDocument:(kind:'quote'|'invoice',customerId:string)=>void;onAddCustomer:()=>void;onEditCustomer:(id:string)=>void};
 
 export function SalesLeadsHub({data,save,readOnly,onOpen,onCreateDocument,onAddCustomer,onEditCustomer}:Props){
- const [tab,setTab]=useState<'pipeline'|'discover'|'insights'>('discover');
+ const [tab,setTab]=useState<'pipeline'|'discover'|'insights'>(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).has('stage')?'pipeline':'discover');
  const openLeads=(data.crmDeals||[]).filter(deal=>!['Won','Lost'].includes(deal.stage)).length;
  const unread=visibleLeadUnreadCount(data.leadNotifier);
  return <div className="sales-leads-hub">

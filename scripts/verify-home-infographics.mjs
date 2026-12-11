@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {emptyWorkspace} from '../lib/workspace.ts';
+import {invoiceAgeing,invoiceAgeBucket,cashForecast,pipelineStages} from '../lib/home-infographics.ts';
+
+const data=emptyWorkspace();
+const invoice=(id,dueDate,status='sent',amount=100)=>({id,jobId:'',customerId:'c1',quoteId:'',number:id,title:'Test invoice',lines:[{description:'Service',quantity:1,rate:amount}],notes:'',status,dueDate,paidAt:'',createdAt:'2026-12-01',brand:data.brand});
+data.contacts.push({id:'c1',name:'Client',company:'Client Ltd',email:'',phone:''});
+data.invoices.push(invoice('future','2026-12-12'),invoice('day30','2026-11-11'),invoice('day31','2026-11-10'),invoice('day61','2026-10-11'),invoice('paid','2026-10-01','paid'));
+const buckets=invoiceAgeing(data,'2026-12-11');
+assert.deepEqual(buckets.map(item=>item.count),[1,1,1,1],'ageing boundaries and paid exclusions');
+assert.deepEqual(buckets.map(item=>item.amount),[100,100,100,100]);
+assert.deepEqual(['2026-12-12','2026-11-11','2026-11-10','2026-10-11'].map(date=>invoiceAgeBucket(date,'2026-12-11')),[0,1,2,3],'invoice list filters use the same ageing boundaries as Home');
+data.operatingRecords=[{id:'expense',kind:'expense',title:'Rent',body:'',amount:60,date:'2026-12-12',status:'active',contactId:'',projectId:'',url:'',createdAt:'2026-12-01'}];
+const forecast=cashForecast(data,'2026-12-11',30);
+assert.equal(forecast[0].net,0,'forecast starts at zero because no bank balance is known');
+assert.equal(forecast[1].income,100);
+assert.equal(forecast[1].outgoings,60);
+assert.equal(forecast[1].net,40);
+data.crmDeals=[{id:'lead',title:'Website',contactId:'c1',stage:'New lead',value:3000,source:'manual',nextFollowUp:'',projectId:'',quoteId:'',notes:'',createdAt:'2026-12-01',activities:[]}];
+assert.deepEqual(pipelineStages(data).map(item=>item.count),[1,0,0,0]);
+console.log('Home infographic calculations passed');

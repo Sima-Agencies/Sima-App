@@ -1,7 +1,10 @@
 declare namespace Cloudflare {
   interface Env {
     DB?: D1Database;
+    EMAIL_API_KEY?: string;
+    EMAIL_FROM?: string;
     SIMA_MASTER_EMAIL?: string;
+    SIMA_SOURCE_OWNER_EMAIL?: string;
     SIMA_MASTER_PASSWORD_HASH?: string;
     SIMA_PASSWORD_PEPPER?: string;
     GOOGLE_CLIENT_ID?: string;

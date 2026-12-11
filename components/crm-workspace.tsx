@@ -42,7 +42,7 @@ export function CrmWorkspace({
 }){
  const [edit,setEdit]=useState<CrmDeal|null>(null);
  const [query,setQuery]=useState('');
- const [pipelineStage,setPipelineStage]=useState<string>(crmStages[0]);
+ const [pipelineStage,setPipelineStage]=useState<string>(()=>{const requested=typeof window==='undefined'?'':new URLSearchParams(window.location.search).get('stage');return requested&&crmStages.includes(requested as typeof crmStages[number])?requested:crmStages[0]});
  const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'|'Add lead'>('Pipeline');
  const [selectedContactId,setSelectedContactId]=useState<string>('');
  const [showStatement,setShowStatement]=useState(false);
