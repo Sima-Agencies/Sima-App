@@ -30,7 +30,8 @@ export function CrmWorkspace({
  onOpen,
  onCreateDocument,
  onAddCustomer,
- onEditCustomer
+ onEditCustomer,
+ initialLayout='Pipeline'
 }:{
  data:Workspace,
  save:(w:Workspace)=>Promise<boolean>,
@@ -38,12 +39,13 @@ export function CrmWorkspace({
  onOpen:(view:string,tab?:string)=>void,
  onCreateDocument?:(kind:'quote'|'invoice',customerId:string)=>void,
  onAddCustomer?:()=>void,
- onEditCustomer?:(id:string)=>void
+ onEditCustomer?:(id:string)=>void,
+ initialLayout?:'Pipeline'|'Contacts'
 }){
  const [edit,setEdit]=useState<CrmDeal|null>(null);
  const [query,setQuery]=useState('');
  const [pipelineStage,setPipelineStage]=useState<string>(()=>{const requested=typeof window==='undefined'?'':new URLSearchParams(window.location.search).get('stage');return requested&&crmStages.includes(requested as typeof crmStages[number])?requested:crmStages[0]});
- const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'|'Add lead'>('Pipeline');
+ const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'|'Add lead'>(initialLayout);
  const [selectedContactId,setSelectedContactId]=useState<string>('');
  const [showStatement,setShowStatement]=useState(false);
  const [message,setMessage]=useState('');

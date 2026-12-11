@@ -3,7 +3,7 @@ import {ArrowLeft,ArrowRight} from 'lucide-react';
 
 export const guidedSections:Record<string,{label:string,description:string}[]>={
  finance:[
-  {label:'Overview',description:'Understand the money coming in and going out.'},
+  {label:'Overview',description:'Understand the money coming in and going out.'},{label:'Customers',description:'Customer records for your invoices and quotations.'},
   {label:'Invoices',description:'Find saved invoices, record payments and send receipts.'},
   {label:'Quotations',description:'Prepare a price and move accepted work forward.'},
   {label:'Scan documents',description:'Capture a receipt, supplier invoice or payment proof.'},

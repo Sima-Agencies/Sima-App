@@ -1,4 +1,5 @@
 'use client';
+import {MobileFavourites} from './mobile-favourites';
 import {CustomizableBlock,SidebarPinnedFeatures} from './workspace-layout';
 import {useEffect,useState} from 'react';
 import {Home,BriefcaseBusiness,Palette,Compass,Building2,ChevronDown,Plus,Handshake,ReceiptText,UsersRound} from 'lucide-react';
@@ -15,9 +16,4 @@ export function WorkspaceNavigation({view,tab='',restricted,onOpen,onCreate}:{vi
   <div className="nav-global-actions">{!restricted&&<button className="nav-create" onClick={onCreate}><Plus size={19}/><span>Quick add</span><small>+</small></button>}<button className={deskActive?'selected':''} onClick={()=>onOpen('desk')}><Handshake size={19}/><span>Help Desk</span></button></div>
  </nav>;
 }
-export function MobileWorkspaceNavigation({view,tab='',restricted,onOpen,onCreate}:{view:WorkspaceView,tab?:string,restricted:boolean,onOpen:(v:string,tab?:string)=>void,onCreate:()=>void}){
- const area=coreAreaFor(view,tab);
- const [hidden,setHidden]=useState(false);
- useEffect(()=>{let previous=window.scrollY;const onScroll=()=>{const current=window.scrollY; if(Math.abs(current-previous)>5)setHidden(current>previous&&current>90);previous=current};window.addEventListener('scroll',onScroll,{passive:true});return()=>window.removeEventListener('scroll',onScroll)},[]);
- return <nav className={'mobile-workspace-nav'+(hidden?' is-scrolling-down':'')} aria-label="Mobile business navigation" inert={hidden}>{restricted?<button onClick={()=>onOpen('desk')}><span className="mobile-nav-icon" aria-hidden="true"><Handshake size={20}/></span><span>Help Desk</span></button>:<><button aria-current={view==='home'?'page':undefined} className={view==='home'?'active':''} onClick={()=>onOpen('home')}><span className="mobile-nav-icon" aria-hidden="true"><Home size={20}/></span><span>Home</span></button><button aria-current={area==='finance'?'page':undefined} className={area==='finance'?'active':''} onClick={()=>onOpen('finance')}><span className="mobile-nav-icon" aria-hidden="true"><ReceiptText size={20}/></span><span>Finance</span></button><button className="mobile-create" onClick={onCreate}><span className="mobile-nav-icon" aria-hidden="true"><Plus size={23}/></span><span>Create</span></button><button aria-current={area==='sales'?'page':undefined} className={area==='sales'?'active':''} onClick={()=>onOpen('crm','Leads')}><span className="mobile-nav-icon" aria-hidden="true"><UsersRound size={20}/></span><span>Sales</span></button><button aria-current={view==='profile'?'page':undefined} className={view==='profile'?'active':''} onClick={()=>onOpen('profile')}><span className="mobile-nav-icon" aria-hidden="true"><Building2 size={20}/></span><span>Profile</span></button></>}</nav>;
-}
+export function MobileWorkspaceNavigation({view,tab='',restricted,onOpen}:{view:WorkspaceView,tab?:string,restricted:boolean,onOpen:(v:string,tab?:string)=>void,onCreate:()=>void}){return restricted?null:<MobileFavourites view={view} tab={tab} onOpen={onOpen}/>;}
