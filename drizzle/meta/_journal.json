@@ -92,6 +92,13 @@
       "when": 1797000000000,
       "tag": "0014_account_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797000000001,
+      "tag": "0015_browser_push",
+      "breakpoints": true
     }
   ]
 }

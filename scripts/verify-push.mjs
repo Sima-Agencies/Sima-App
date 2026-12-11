@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:5178';
+assert.equal((await fetch(base+'/api/push')).status,401);
+const login=await fetch(base+'/signin-with-chatgpt?return_to=/',{redirect:'manual'}),cookie=login.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
+const post=(action,endpoint,origin=base)=>fetch(base+'/api/push',{method:'POST',headers:{cookie,origin,'Content-Type':'application/json'},body:JSON.stringify({action,endpoint})});
+assert.equal((await post('subscribe','https://fcm.googleapis.com/fake','https://other.example')).status,403);
+for(const endpoint of ['http://127.0.0.1/','https://fcm.googleapis.com.evil.example/test','https://user:pass@fcm.googleapis.com/test','https://fcm.googleapis.com:8443/test'])assert.equal((await post('subscribe',endpoint)).status,400,'reject unsafe push target');
+const endpoint='https://fcm.googleapis.com/test-'+crypto.randomUUID();
+assert.equal((await post('subscribe',endpoint)).status,200);
+assert.equal((await post('unsubscribe',endpoint)).status,200);
+console.log('PASS: push authentication, origin checks, endpoint allowlist, device registration and unsubscribe.');

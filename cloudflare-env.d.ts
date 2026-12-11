@@ -1,6 +1,8 @@
 declare namespace Cloudflare {
   interface Env {
     DB?: D1Database;
+    VAPID_PUBLIC_KEY?: string;
+    VAPID_PRIVATE_JWK?: string;
     EMAIL_API_KEY?: string;
     EMAIL_FROM?: string;
     SIMA_MASTER_EMAIL?: string;
