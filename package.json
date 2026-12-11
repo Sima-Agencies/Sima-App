@@ -17,7 +17,8 @@
     "test:workspace": "node --experimental-strip-types scripts/verify-regressions.mjs",
     "db:init:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute site-creator-d1 --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_absent_korath.sql",
     "db:ai:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute site-creator-d1 --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_strong_havok.sql",
-    "test:collaboration": "node --experimental-strip-types scripts/verify-collaboration.mjs"
+    "test:collaboration": "node --experimental-strip-types scripts/verify-collaboration.mjs",
+    "test:integration:local": "node scripts/run-local-integration.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -76,3 +77,4 @@
     }
   }
 }
+
