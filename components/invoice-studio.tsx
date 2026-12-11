@@ -37,11 +37,11 @@ function WhatsAppIcon(){
  </svg>;
 }
 
-function FittedInvoice({invoice,documentLabel}:{invoice:Invoice;documentLabel?:string}){
+function FittedInvoice({invoice,documentLabel,receipt=false,profileUrl}:{invoice:Invoice;documentLabel?:string;receipt?:boolean;profileUrl?:string}){
  const container=useRef<HTMLDivElement>(null),paper=useRef<HTMLDivElement>(null);
  const [size,setSize]=useState({scale:1,height:1123});
  useEffect(()=>{const outer=container.current,inner=paper.current;if(!outer||!inner)return;const update=()=>{const scale=Math.min(1,outer.clientWidth/794);setSize({scale,height:inner.scrollHeight*scale})};const observer=new ResizeObserver(update);observer.observe(outer);observer.observe(inner);update();return()=>observer.disconnect()},[]);
- return <div className="invoice-fit" ref={container} style={{height:size.height}}><div ref={paper} className="invoice-fit-paper" style={{transform:`scale(${size.scale})`}}><InvoicePaper invoice={invoice} documentLabel={documentLabel}/></div></div>;
+ return <div className="invoice-fit" ref={container} style={{height:size.height}}><div ref={paper} className="invoice-fit-paper" style={{transform:`scale(${size.scale})`}}><InvoicePaper invoice={invoice} documentLabel={documentLabel} receipt={receipt} profileUrl={profileUrl}/></div></div>;
 }
 
 export function InvoicePaper({invoice,receipt=false,documentLabel,controls,profileUrl,editorForm=false}:{invoice:Invoice;receipt?:boolean;documentLabel?:string;controls?:PaperControls;profileUrl?:string;editorForm?:boolean}){
@@ -442,6 +442,6 @@ Thank you.`;}
   </div>}
   </div><aside className="invoice-compose-preview" aria-label="Live A4 document preview"><div><span className="eyebrow">LIVE PREVIEW · A4</span><p>Your saved business details and selected design.</p></div><FittedInvoice invoice={invoice} documentLabel={documentLabel}/></aside></div>
   <div className="sale-print-preview print-target"><InvoicePaper invoice={invoice} profileUrl={data.publicProfile.publishedUrl} documentLabel={documentLabel}/></div>
- </div>:<div className="studio-preview print-target"><InvoicePaper invoice={invoice} profileUrl={data.publicProfile.publishedUrl} receipt={receiptMode} documentLabel={documentLabel}/></div>}
+ </div>:<div className="studio-preview print-target"><FittedInvoice invoice={invoice} profileUrl={data.publicProfile.publishedUrl} receipt={receiptMode} documentLabel={documentLabel}/></div>}
  </div><footer className="b44-studio-footer"><span>Step {stepIndex+1} of {stepTabs.length} · {stepTabs[stepIndex]==='Edit'?'Details':stepTabs[stepIndex]}</span><div><button className="btn" type="button" disabled={stepIndex===0||busy} onClick={()=>setTab(stepTabs[stepIndex-1])}>Back</button><button className="btn lime" type="button" disabled={stepIndex===stepTabs.length-1||busy} onClick={async()=>{if(!locked&&['Edit','Design','Terms'].includes(tab)&&!await persist())return;setTab(stepTabs[stepIndex+1]);}}>Save & next</button></div></footer></div>;
 }
