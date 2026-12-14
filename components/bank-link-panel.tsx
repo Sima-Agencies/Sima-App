@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from './after-mount';
 import {useCallback,useEffect,useState} from 'react';
 import {Landmark} from 'lucide-react';
 import {bankTransactionKey,type BankTransaction} from '../lib/reconciliation';
@@ -36,13 +37,15 @@ export function BankLinkPanel({workspace,demo,readOnly,rows,onApprove}:Props){
     return result as Stage;
   },[endpoint]);
   useEffect(()=>{
+    const controller=new AbortController();
+    const cancel=afterMount(()=>{
     setStage(null);setPage(0);setMessage('');
     if(!permitted)return;
-    const controller=new AbortController();
     void request(undefined,controller.signal).then(s=>{if(!controller.signal.aborted)setStage(s)}).catch(()=>{
       if(!controller.signal.aborted)setMessage('Could not check the bank connection. Try again.');
     });
-    return ()=>controller.abort();
+    });
+    return ()=>{cancel();controller.abort()};
   },[request,permitted]);
   async function act(action?:object){
     setBusy(true);setMessage('');

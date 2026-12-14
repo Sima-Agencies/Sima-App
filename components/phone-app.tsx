@@ -1,5 +1,7 @@
 'use client';
+import {afterMount} from './after-mount';
 
+import Link from 'next/link';
 import {createContext, useContext, useEffect, useState, type ReactNode} from 'react';
 import {Download, Check, ArrowUpRight, Smartphone, Share2, MoreVertical, ShieldCheck, RefreshCw, ArrowRight} from 'lucide-react';
 import {ThemeControl} from './theme-control';
@@ -19,9 +21,11 @@ export function PhoneAppProvider({children}: {children: ReactNode}) {
   useEffect(() => {
     const standalone = window.matchMedia('(display-mode: standalone)');
     const updateInstalled = () => setInstalled(standalone.matches || Boolean((navigator as Navigator & {standalone?: boolean}).standalone));
+    const cancelRead=afterMount(()=>{
     updateInstalled();
     const ua = navigator.userAgent;
     setPlatform(/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iphone' : /Android/i.test(ua) ? 'android' : 'desktop');
+    });
     const beforeInstall = (event: Event) => {event.preventDefault(); setPrompt(event as InstallPrompt);};
     const appInstalled = () => {setInstalled(true); setPrompt(null);};
     window.addEventListener('beforeinstallprompt', beforeInstall);
@@ -36,6 +40,7 @@ export function PhoneAppProvider({children}: {children: ReactNode}) {
     };
     if (document.readyState === 'complete') register(); else window.addEventListener('load', register, {once: true});
     return () => {
+      cancelRead();
       window.removeEventListener('beforeinstallprompt', beforeInstall);
       window.removeEventListener('appinstalled', appInstalled);
       window.removeEventListener('load', register);
@@ -89,11 +94,11 @@ export function PhoneInstallPage() {
     catch {setMessage('Copy this address: ' + new URL('/install', window.location.origin).href);}
   }
   return <main className="phone-install-page">
-    <header className="phone-install-header"><a href="/" className="phone-install-brand"><img src="/assets/sima-logo.png" alt="SIMA"/><span>BUSINESS HUB</span></a><div><a className="phone-install-back" href="/">Open workspace <ArrowUpRight size={16}/></a><ThemeControl compact/></div></header>
+    <header className="phone-install-header"><Link href="/" className="phone-install-brand"><img src="/assets/sima-logo.png" alt="SIMA"/><span>BUSINESS HUB</span></Link><div><Link className="phone-install-back" href="/">Open workspace <ArrowUpRight size={16}/></Link><ThemeControl compact/></div></header>
     <div className="phone-install-content">
       <section className="phone-install-hero" aria-labelledby="phone-install-title">
         <div className="phone-install-copy"><span className="eyebrow">YOUR BUSINESS. WITH YOU.</span><h1 id="phone-install-title">A home for your business.<br/><em>On your phone.</em></h1><p>Your sales, finances, projects and next opportunities, one tap away. Install SIMA Business Hub and keep working with your existing account.</p>
-          <div className="phone-install-actions">{installed ? <a className="btn lime" href="/"><Check size={19}/>Open your workspace <ArrowRight size={18}/></a> : <button className="btn lime" onClick={install} disabled={busy}><Download size={19}/>{busy ? 'Opening installer…' : prompt ? 'Install SIMA Hub' : 'See phone install steps'}<ArrowRight size={18}/></button>}<button className="btn" onClick={copyLink}><Share2 size={17}/>Copy install link</button></div>
+          <div className="phone-install-actions">{installed ? <Link className="btn lime" href="/"><Check size={19}/>Open your workspace <ArrowRight size={18}/></Link> : <button className="btn lime" onClick={install} disabled={busy}><Download size={19}/>{busy ? 'Opening installer…' : prompt ? 'Install SIMA Hub' : 'See phone install steps'}<ArrowRight size={18}/></button>}<button className="btn" onClick={copyLink}><Share2 size={17}/>Copy install link</button></div>
           <p className="phone-install-caption">{installed ? 'SIMA Hub is installed on this device.' : 'Install from your browser. No separate account needed.'}</p>
           <p className="phone-install-status" role="status" aria-live="polite">{message}</p>
         </div>
@@ -103,7 +108,7 @@ export function PhoneInstallPage() {
         <ol className="phone-install-steps">{steps[current].map((step, index) => <li key={step.title}><span className="phone-step-number">0{index + 1}</span><div><h3>{step.title}</h3><p>{step.text}</p></div>{index === 1 && (current === 'iphone' ? <Share2 size={22} aria-hidden="true"/> : <MoreVertical size={22} aria-hidden="true"/>)}</li>)}</ol>
       </section>
       <section className="phone-install-notes" aria-label="About the phone app"><article><ShieldCheck size={23}/><div><h3>Your workspace stays yours.</h3><p>Sign in with your existing account. Your business permissions and separate demo workspace still apply.</p></div></article><article><RefreshCw size={23}/><div><h3>Always connected to the latest.</h3><p>This is the installable web app. An internet connection is needed to load and save business work. Updates arrive when you open it online.</p></div></article></section>
-      <footer className="phone-install-footer"><span>Specificity in Simplicity.</span><a href="/">Continue in your browser <ArrowUpRight size={15}/></a></footer>
+      <footer className="phone-install-footer"><span>Specificity in Simplicity.</span><Link href="/">Continue in your browser <ArrowUpRight size={15}/></Link></footer>
     </div>
   </main>;
 }

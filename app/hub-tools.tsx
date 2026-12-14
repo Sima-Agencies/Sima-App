@@ -3,7 +3,8 @@ import { InvoicePaper } from '../components/invoice-studio';
 import { invoiceAmounts } from '../lib/business-suite';
 import type { CSSProperties } from 'react';
 import { type Brand,type Workspace,money,total } from '../lib/workspace';
-export const date=(v:string)=>v?new Date(v.length===10?v+'T12:00:00':v).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}):'No date set';
+import {formatDate} from '../lib/format';
+export const date=(value:string)=>value?formatDate(value):'No date set';
 export const safeURL=(v:string)=>{try{const u=new URL(v.startsWith('http')?v:'https://'+v);return ['https:','http:'].includes(u.protocol)?u.href:'#'}catch{return '#'}};
 export function download(name:string,content:string,type='application/json'){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 const xml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));

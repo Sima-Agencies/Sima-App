@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from './after-mount';
 
 import {useEffect, useRef, useState} from 'react';
 import {Camera, FileUp, ShieldCheck} from 'lucide-react';
@@ -40,12 +41,11 @@ export function SignedDocumentScanner({initialFile}:{initialFile?:File|null}){
     }catch(error){if(sequence===request.current)setMessage(error instanceof Error?error.message:'The image could not be read.');}
     finally{if(sequence===request.current)setBusy(false);}
   }
-  useEffect(()=>{
+  useEffect(()=>afterMount(()=>{
     latestCode.current='';setFile(null);setCode('');setResult(null);setBusy(false);setMessage('');
     if(initialFile && (initialFile.type.startsWith('image/')||/\.(?:png|jpe?g|webp)$/i.test(initialFile.name)))void scan(initialFile,null);
     else if(initialFile){setFile(initialFile);setMessage('Original selected. Photograph the QR or upload a cropped image of its page.');}
-    return ()=>{request.current++;};
-  },[initialFile]);
+  },()=>{request.current++;}),[initialFile]);
   async function compare(original:File|null){
     setFile(original);const raw=latestCode.current;
     if(!raw)return;

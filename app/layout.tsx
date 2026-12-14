@@ -15,6 +15,8 @@ import "./booking.css";
 import "./mobile-fixes.css";
 import "./voice-tasks.css";
 import "./new-look.css";
+import "./mobile-refinement.css";
+import "./smart-inbox.css";
 
 export const metadata: Metadata = {
   title: "Sima Business Hub — Your business needs a home.",

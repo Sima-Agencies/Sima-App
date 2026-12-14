@@ -3,15 +3,19 @@ import {ArrowLeft,ArrowRight} from 'lucide-react';
 
 export const guidedSections:Record<string,{label:string,description:string}[]>={
  finance:[
-  {label:'Overview',description:'Understand the money coming in and going out.'},
+  {label:'Overview',description:'Understand the money coming in and going out.'},{label:'Customers',description:'Customer records for your invoices and quotations.'},
   {label:'Invoices',description:'Find saved invoices, record payments and send receipts.'},
   {label:'Quotations',description:'Prepare a price and move accepted work forward.'},
   {label:'Scan documents',description:'Capture a receipt, supplier invoice or payment proof.'},
   {label:'Tax filings',description:'Prepare a period, track evidence and record a confirmed SARS filing.'},
   {label:'Expenses & purchases',description:'Keep purchases and other financial records together.'},
+  {label:'Cash planning',description:'Enter opening balances and recurring expenses.'},
   {label:'Analysis & pricing',description:'Review receivables or work out a selling price.'}
  ],
+ jobs:[{label:'Overview',description:''},{label:'Job cards',description:''},{label:'My tasks',description:''},{label:'Timeline',description:''}],
+ profile:[{label:'Overview',description:''},{label:'Business details',description:''}],
  crm:[
+  {label:'Overview',description:'See sales, bookings and follow-ups.'},
   {label:'Leads',description:'Find potential customers, manage contacts and prepare a proposal.'},
   {label:'Bookings',description:'Set your hours and share a link for clients to book.'},
   {label:'Point of sale',description:'Record a sale and manage the items you sell.'}
@@ -21,6 +25,7 @@ export const guidedSections:Record<string,{label:string,description:string}[]>={
   {label:'Daily records',description:'Keep meetings and operating notes in one place.'}
  ],
  growth:[
+  {label:'Overview',description:'See tenders, deadlines and support.'},
   {label:'Tenders',description:'Find relevant tenders, prepare applications and track closing dates.'},
   {label:'Opportunities',description:'Find relevant support and take the first step.'}
  ],

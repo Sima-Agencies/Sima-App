@@ -37,6 +37,21 @@ export function bookableServiceDuration(workspace:Workspace|undefined,service:st
  const item=workspace?.products.find(product=>product.active&&product.bookable&&!product.customerIds?.length&&product.name===service);
  return item?.durationMinutes||defaultMinutes;
 }
+export type PublicBookingService = {name:string;description:string;duration:number;price?:number;priceType?:string;deposit?:number};
+
+export function publicBookingServices(workspace:Workspace|undefined, manual:string[], defaultMinutes:number):PublicBookingService[] {
+ const approved = new Map((workspace?.products || [])
+  .filter(item => item.active && item.bookable && !item.customerIds?.length)
+  .map(item => [item.name.trim().replace(/\s+/g,' ').toLowerCase(),item]));
+ return bookableServices(workspace,manual).filter(name=>name.toLowerCase()!=='other').map(name=>{
+  const item = approved.get(name.toLowerCase());
+  return {
+   name, description:item?.description || '', duration:item?.durationMinutes || defaultMinutes,
+   price:item && item.pricingModel!=='request-quote' ? item.price : undefined,
+   priceType:item?.pricingModel, deposit:item?.bookingDeposit || undefined,
+  };
+ });
+}
 export const bookingRequestSchema=z.object({
  startAt:z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/),
  name:z.string().trim().min(2).max(120),

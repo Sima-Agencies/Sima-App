@@ -5,7 +5,7 @@ import {readdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {emptyWorkspace} from '../lib/workspace.ts';
 import {invoiceDetailsSchema} from '../lib/business-suite.ts';
-const base='http://127.0.0.1:5178';
+const base=process.env.SIMA_TEST_ORIGIN||'http://127.0.0.1:5178';
 const mock=readFileSync('build/sites-vite-plugin.ts','utf8');
 const email=mock.match(/const localEmail = "([^"]+)"/)[1];
 const find=(dir)=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?find(join(dir,e.name)):[join(dir,e.name)]);

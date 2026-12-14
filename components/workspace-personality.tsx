@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from './after-mount';
 import {useState,useEffect,useRef} from 'react';
 import {LogOut,UserRound} from 'lucide-react';
 import {prepareBrandImage} from './brand-media';
@@ -6,7 +7,7 @@ import {ThemeControl} from './theme-control';
 export function WorkspacePersonality({name}:{name:string}){
  const root=useRef<HTMLDivElement>(null);
  const [open,setOpen]=useState(false),[motion,setMotion]=useState(true),[compact,setCompact]=useState(false),[photo,setPhoto]=useState(''),[message,setMessage]=useState('');
- useEffect(()=>{try{setMotion(localStorage.getItem('sima-motion')!=='off');setCompact(localStorage.getItem('sima-density')==='compact');setPhoto(localStorage.getItem('sima-personal-photo')||'')}catch{}},[]);
+ useEffect(()=>afterMount(()=>{try{setMotion(localStorage.getItem('sima-motion')!=='off');setCompact(localStorage.getItem('sima-density')==='compact');setPhoto(localStorage.getItem('sima-personal-photo')||'')}catch{}}),[]);
  useEffect(()=>{document.documentElement.dataset.motion=motion?'on':'off';document.documentElement.dataset.density=compact?'compact':'comfortable';window.dispatchEvent(new Event('sima-visual-preferences'))},[motion,compact]);
  useEffect(()=>{if(!open)return;const outside=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false)};const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)}},[open]);
  function preference(key:string,value:string){try{localStorage.setItem(key,value)}catch{setMessage('This browser could not save preferences.')}}

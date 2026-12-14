@@ -49,7 +49,7 @@ export async function bookingReceiptPdf(receipt:Receipt,business:Business){
   ctx.fillStyle='#eee8f4';ctx.fillRect(80,y-45,1080,1);
   ctx.fillStyle=primary;ctx.font='bold 27px Arial';ctx.fillText(label.toUpperCase(),80,y,980);
   ctx.fillStyle='#30253a';ctx.font='31px Arial';
-  const words=value.split(/\s+/);let line='',lines:string[]=[];
+  const words=value.split(/\s+/);let line='';const lines:string[]=[];
   for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>1050&&line){lines.push(line);line=word}else line=next}if(line)lines.push(line);
   for(const text of lines.slice(0,3)){y+=46;ctx.fillText(text,80,y,1050)}
   y+=78;

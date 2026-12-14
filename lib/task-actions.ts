@@ -2,7 +2,7 @@ import type { Task, Workspace } from './workspace';
 
 export function appendTasks(data: Workspace, projectId: string, incoming: Omit<Task,'id'>[]): Workspace {
   if (!incoming.length || incoming.length > 5) throw Error('Add between one and five tasks at a time.');
-  let jobs = [...data.jobs];
+  const jobs = [...data.jobs];
   let targetId = projectId || jobs[0]?.id;
   if (!targetId) {
     targetId = crypto.randomUUID();

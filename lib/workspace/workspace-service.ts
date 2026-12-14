@@ -132,6 +132,7 @@ export const workspaceService = {
 function mergeProtectedFields(input: Workspace, previous: Workspace): Workspace {
   const data = { ...input, clientProjects: previous.clientProjects };
   // Keep private and additive fields that older clients may not send.
+  if (data.cashPlanning === undefined) data.cashPlanning = previous.cashPlanning;
   if (data.salesItems === undefined) data.salesItems = previous.salesItems;
   if (data.salesNotes === undefined) data.salesNotes = previous.salesNotes;
   if (data.jobTemplates === undefined) data.jobTemplates = previous.jobTemplates;

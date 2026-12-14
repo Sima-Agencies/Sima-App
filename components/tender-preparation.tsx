@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from './after-mount';
 import {useEffect,useRef,useState} from 'react';
 import {CheckCircle2,FilePlus2,FolderOpen,Download,AlertCircle} from 'lucide-react';
 import type {Workspace} from '../lib/workspace';
@@ -9,7 +10,7 @@ export function TenderPreparation({data,workspace,application,readOnly,onCreateP
  const epoch=useRef(0);
  const query='?workspace='+encodeURIComponent(workspace);
  async function load(){if(readOnly)return;const request=++epoch.current;setBusy(true);try{const r=await fetch('/api/vault'+query);const value=await r.json() as {files?:VaultFile[];error?:string};if(!r.ok)throw Error(value.error||'Unable to load documents.');if(request!==epoch.current)return;setFiles(value.files||[]);setLoaded(true);}catch(error){if(request===epoch.current)setMessage(error instanceof Error?error.message:'Unable to load documents.');}finally{if(request===epoch.current)setBusy(false);}}
- useEffect(()=>{setSelected([]);setFiles([]);setLoaded(false);void load();return()=>{epoch.current++;};},[workspace,application.id,readOnly]);
+ useEffect(()=>afterMount(()=>{setSelected([]);setFiles([]);setLoaded(false);void load();},()=>{epoch.current++;}),[workspace,application.id,readOnly]);
  const hasProfile=data.creations.some(c=>c.kind==='profile')||files.some(f=>/company.?profile|business.?profile/i.test(f.name));
  const attached=(category:string)=>data.compliance.some(c=>c.category===category&&!!c.fileId&&files.some(f=>f.id===c.fileId));
  const checks=[{name:'Company profile',available:hasProfile,action:'Create a company profile',run:onCreateProfile||(()=>onOpen('create'))},{name:'Company registration record',available:attached('CIPC'),action:'Add registration evidence',run:()=>onOpen('compliance')},{name:'Tax compliance record',available:attached('Tax compliance'),action:'Review tax evidence',run:()=>onOpen('compliance')},{name:'Supplier registration record',available:attached('CSD'),action:'Add supplier evidence',run:()=>onOpen('compliance')},{name:'Relevant capability and experience',available:!!(data.businessDetails?.capabilities&&data.businessDetails?.references),action:'Complete business details',run:()=>onOpen('profile')}];

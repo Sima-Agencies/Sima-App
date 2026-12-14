@@ -7,7 +7,8 @@ type CameraControls={stop:()=>void};
 type ZxingModule={BrowserMultiFormatReader:new()=>{decodeFromConstraints:(constraints:MediaStreamConstraints,video:HTMLVideoElement,callback:(result:{getText:()=>string}|undefined,error:unknown,controls:CameraControls)=>void)=>Promise<CameraControls>}};
 export function BarcodeScanner({onCode,disabled}:{onCode:(code:string)=>void;disabled?:boolean}){
  const [open,setOpen]=useState(false),[message,setMessage]=useState(''),[manual,setManual]=useState('');
- const video=useRef<HTMLVideoElement>(null),callback=useRef(onCode);callback.current=onCode;
+ const video=useRef<HTMLVideoElement>(null),callback=useRef(onCode);
+ useEffect(()=>{callback.current=onCode},[onCode]);
  useEffect(()=>{if(!open)return;let ended=false,stream:MediaStream|undefined,controls:CameraControls|undefined,timer:ReturnType<typeof setTimeout>|undefined;
  const stop=()=>{ended=true;if(timer)clearTimeout(timer);controls?.stop();stream?.getTracks().forEach(t=>t.stop());if(video.current){const source=video.current.srcObject as MediaStream|null;source?.getTracks().forEach(t=>t.stop());video.current.srcObject=null;}};
  const found=(text:string)=>{if(ended||!text.trim())return;stop();callback.current(text.trim());setOpen(false);setMessage('Barcode read. Check the selected item and quantity before adding it.');};

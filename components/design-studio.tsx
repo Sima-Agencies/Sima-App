@@ -65,8 +65,9 @@ export function DesignStudio({business,initialBrand,saved,onSave,readOnly}:Props
  const [design,setDesign]=useState<Design>(()=>initial?.design||starter(business,initialBrand)),[brief,setBrief]=useState(initial?.brief||''),[goal,setGoal]=useState<Goal>(initial?.goal||'Browse');
  const [step,setStep]=useState(initial?1:0),[screen,setScreen]=useState(0),[wire,setWire]=useState(false),[phone,setPhone]=useState(false);
  const [busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[uploading,setUploading]=useState(false),[message,setMessage]=useState(''),[sketch,setSketch]=useState<Awaited<ReturnType<typeof prepare>>|null>(null);
- const active=useRef<AbortController|null>(null),requestId=useRef(0),latestSaved=useRef(saved);
- useEffect(()=>{if(latestSaved.current===saved)return;latestSaved.current=saved;if(initial){setDesign(initial.design);setBrief(initial.brief);setGoal(initial.goal);setScreen(0);setStep(1);}},[saved,initial]);
+ const active=useRef<AbortController|null>(null),requestId=useRef(0);
+ const [latestSaved,setLatestSaved]=useState(saved);
+ if(latestSaved!==saved){setLatestSaved(saved);if(initial){setDesign(initial.design);setBrief(initial.brief);setGoal(initial.goal);setScreen(0);setStep(1);}}
  useEffect(()=>()=>{active.current?.abort();requestId.current++;},[]);
  const idx=Math.min(screen,design.screens.length-1),item=design.screens[idx],html=useMemo(()=>asHtml(design,wire,idx),[design,wire,idx]);
  const audits=[

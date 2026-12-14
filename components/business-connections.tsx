@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from './after-mount';
 import {useEffect,useState} from 'react';
 import {ArrowUpRight,CheckCircle2,Link2,ShieldCheck,Clock,FolderCheck} from 'lucide-react';
 import type {Workspace} from '../lib/workspace';
@@ -13,7 +14,7 @@ export function BusinessConnections({data,workspace,role,onAssets}:{data:Workspa
  const [legalName,setLegalName]=useState(''),[registrationNumber,setRegistrationNumber]=useState(''),[confirmed,setConfirmed]=useState(false);
  const owner=role==='owner',gaps=setupGaps(data),completed=gaps.filter(g=>g.done).length;
  async function load(){if(workspace==='public-preview'){setRecords([]);setLegalName(data.brand.business);setReady(true);return;}setReady(false);const r=await fetch('/api/connections?workspace='+encodeURIComponent(workspace)),v=await r.json() as {records?:RecordRow[],error?:string};if(!r.ok)throw Error(v.error||'Unable to load.');setRecords(v.records||[]);const identity=v.records?.find(x=>x.provider==='identity');setLegalName(identity?.data.legalName||data.brand.business);setRegistrationNumber(identity?.data.registrationNumber||'');setReady(true);}
- useEffect(()=>{setMessage('');setSelected('');load().catch(e=>setMessage(e.message));},[workspace]);
+ useEffect(()=>afterMount(()=>{setMessage('');setSelected('');load().catch(e=>setMessage(e.message));}),[workspace]);
  async function act(body:unknown){setBusy(true);setMessage('');try{const r=await fetch('/api/connections?workspace='+encodeURIComponent(workspace),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),v=await r.json() as {error?:string,message:string};if(!r.ok)throw Error(v.error);await load();setMessage(v.message);setSelected('');setConfirmed(false);}catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');}finally{setBusy(false);}}
  return <div className="connection-centre"><section className="readiness-hero"><div><span className="eyebrow">LESS UPLOADING. MORE DOING.</span><h2>Connect once.<br/>Keep moving.</h2><p>Your company identity, approved work and next connections in one place. Start with what works today.</p><button className="btn lime" onClick={onAssets}>Open my business assets <ArrowUpRight size={16}/></button></div><div className="connection-summary"><Link2 size={38}/><strong>0</strong><span>live external connections</span><small>Provider access is being arranged</small></div></section>
  <div className="connection-steps"><span><b>01</b>Confirm your business</span><span><b>02</b>Choose the sources you need</span><span><b>03</b>Authorise when available</span></div>
@@ -24,6 +25,6 @@ export function BusinessConnections({data,workspace,role,onAssets}:{data:Workspa
 }
 export function ConnectionQueue({demo,onBusiness}:{demo:boolean,onBusiness:(id:string)=>void}){
  const [rows,setRows]=useState<{id:string,workspaceId:string,business:string,provider:string,status:string,updatedAt:string}[]>([]),[error,setError]=useState('');
- useEffect(()=>{setRows([]);if(demo)return;fetch('/api/admin/connections').then(async r=>{if(!r.ok)throw Error('Unable to load pilot requests.');return r.json() as Promise<{records:{id:string,workspaceId:string,business:string,provider:string,status:string,updatedAt:string}[]}>;}).then(v=>setRows(v.records)).catch(e=>setError(e.message));},[demo]);
+ useEffect(()=>afterMount(()=>{setRows([]);if(demo)return;fetch('/api/admin/connections').then(async r=>{if(!r.ok)throw Error('Unable to load pilot requests.');return r.json() as Promise<{records:{id:string,workspaceId:string,business:string,provider:string,status:string,updatedAt:string}[]}>;}).then(v=>setRows(v.records)).catch(e=>setError(e.message));}),[demo]);
  return <section className="panel form-panel"><span className="eyebrow">INTEGRATION PILOT</span><h2>Connection requests</h2><p>Contact interest only. A request is not provider authorisation or a verified connection. Latest 200 records; identity details and credentials are excluded.</p>{error&&<p role="alert">{error}</p>}{demo?<p>Switch to live records to see actual owner requests. Demo companies do not submit provider requests.</p>:rows.length?rows.map(r=><div className="handover-row" key={r.id}><Link2 size={20}/><div><b>{r.business}</b><small>{connectionProviders.find(p=>p.id===r.provider)?.name||r.provider} · {r.status} · {new Date(r.updatedAt).toLocaleString('en-ZA')}</small></div><button className="btn small" onClick={()=>onBusiness(r.workspaceId)}>Open business <ArrowUpRight size={15}/></button></div>):<p>No pilot requests recorded.</p>}</section>;
 }

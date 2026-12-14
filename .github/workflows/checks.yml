@@ -27,6 +27,20 @@ jobs:
             node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute site-creator-d1 --local --config dist/server/wrangler.json --persist-to .wrangler/state --file "$migration"
           done
       - run: npm run test:integration:local
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:responsive
+      - name: Test the signed-in Smart Inbox on mobile
+        env:
+          SIMA_TEST_ORIGIN: http://127.0.0.1:5192
+        run: |
+          npm run start -- --port 5192 > /tmp/sima-inbox-preview.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for retry in {1..35}; do
+            if curl --quiet --fail "$SIMA_TEST_ORIGIN/demo" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --show-error --fail "$SIMA_TEST_ORIGIN/demo" > /dev/null
+          node scripts/verify-smart-inbox-mobile.mjs
       - run: npm run lint
-
 

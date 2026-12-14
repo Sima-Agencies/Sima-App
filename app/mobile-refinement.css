@@ -1,0 +1,143 @@
+/* Final mobile rules, loaded after historical overrides. */
+.back-to-top{display:grid!important;place-items:center!important;padding:0!important;line-height:1!important}
+.new-look-context{display:none!important}
+.sima-new-look:not(.view-home) .page-heading{display:none!important}
+@media(max-width:767px){.sima-new-look.view-home .page-heading h2{font-size:25px!important;line-height:1.25!important}.finance-overview .table-scroll{max-width:100%;overflow-x:auto}.finance-overview table :is(td,th){white-space:normal;word-break:normal;overflow-wrap:break-word;min-width:90px}.sales-register .section-heading .btn.primary{background:var(--new-lime)!important;color:var(--new-plum)!important}}
+.new-look-secondary{flex-wrap:nowrap!important;overflow-x:auto!important;white-space:nowrap!important;scrollbar-width:none;max-width:100%;padding-bottom:5px}
+.new-look-secondary button{flex:0 0 auto;white-space:nowrap!important}
+.new-look-primary{min-width:0;scroll-padding:12px}.new-look-primary button{flex-shrink:0}
+@media(max-width:767px){.new-look-primary{box-sizing:border-box;width:100%;justify-content:space-between;gap:0}.new-look-primary button{padding:10px 9px!important;font-size:11px!important}}
+.mobile-workspace-nav.mobile-favourites{background:var(--new-plum)!important;color:var(--new-soft)!important}
+.mobile-workspace-nav.mobile-favourites button{background:transparent!important;border:0!important;border-radius:16px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:8px 3px!important}
+.mobile-workspace-nav.mobile-favourites button>span{color:#fff!important}
+.mobile-workspace-nav.mobile-favourites button.active{background:var(--new-raised)!important;box-shadow:inset 0 -3px 0 var(--new-lime)!important}
+.mobile-workspace-nav.mobile-favourites button.active>span{color:var(--new-lime)!important}
+.mobile-workspace-nav.mobile-favourites .mobile-nav-icon{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;width:28px!important;height:28px!important;display:grid;place-items:center;padding:0!important}
+.mobile-workspace-nav.mobile-favourites button.favourite-create .mobile-nav-icon{background:var(--new-lime)!important;color:var(--new-plum)!important;border-radius:50%!important;width:36px!important;height:36px!important}
+.sales-register>.section-heading{position:relative}.sales-register>.section-heading .button-row{margin-left:auto}
+.sale-item-suggestions{position:relative!important;z-index:10;list-style:none;padding:6px!important;margin:4px 0!important;border:1px solid var(--new-line);border-radius:12px;background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 8px 20px #0002}
+.sale-item-suggestions button{width:100%;text-align:left;white-space:normal!important;min-height:44px;line-height:1.4;padding:8px}
+.sima-new-look :is(.crm-workspace,.finance-overview,.ops-records) :is(button,.btn){height:auto!important;white-space:normal;line-height:1.4;overflow-wrap:break-word}
+@media(max-width:767px){
+ html:has(.signin-page),body:has(.signin-page){height:auto!important;min-height:100%;overflow-y:auto!important;overflow-x:clip!important;position:static!important}
+ .signin-page{display:flex!important;flex-direction:column;height:auto!important;min-height:100dvh;overflow:visible!important;position:relative!important}
+ .signin-story{flex:none;padding:22px 24px!important}.signin-story h1{font-size:25px!important;margin:8px 0!important}.signin-story-cards{display:none!important}
+ .signin-form{flex:none;height:auto!important;overflow:visible!important;padding:22px 24px 40px!important;box-sizing:border-box;width:100%}.signin-form>div{min-width:0;width:100%}
+ .signin-form h2,.signin-form:has(input[name=confirmPassword]) h2{font-size:28px!important;line-height:1.2}
+ .auth-mode-tabs{display:grid!important;grid-template-columns:1fr 1fr;width:100%!important;box-sizing:border-box}.auth-mode-tabs button{font-size:14px!important;min-height:44px;padding:10px!important}
+ .signin-form form>.btn,.signin-form .signin-google{display:flex;min-height:48px!important;font-size:15px!important;padding:12px!important;box-sizing:border-box;align-items:center;justify-content:center}
+ .signin-form input{box-sizing:border-box;min-width:0;font-size:16px}.signin-password button{width:40px;height:40px;top:5px}
+ .b44-home-heading h1,.b44-home-heading h2,.b44-home-title,.b44-home h1{font-size:25px!important;line-height:1.25!important}
+ .sima-new-look .panel{min-width:0;max-width:100%;box-sizing:border-box}.sima-new-look .form-grid{grid-template-columns:minmax(0,1fr)!important}
+ .sima-new-look :is(.crm-workspace,.finance-overview,.ops-records) .button-row{display:flex;flex-wrap:wrap;gap:8px}
+ .sima-new-look :is(.crm-workspace,.finance-overview,.ops-records) .btn{padding:9px 12px!important;font-size:12px!important;min-height:40px;max-width:100%}
+ .sima-new-look :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+ .sima-new-look .section-heading{flex-wrap:wrap;gap:10px}.sima-new-look .section-heading>div{min-width:0}
+ .sima-new-look .record-row,.sima-new-look .activity-row{height:auto;min-height:44px;flex-wrap:wrap;gap:8px}.sima-new-look .record-row :is(b,p,span){white-space:normal;overflow:visible}
+}
+
+.area-overview {display:grid;gap:1rem;min-width:0}
+.area-overview-banner {position:relative;isolation:isolate;min-height:180px;display:flex;align-items:center;overflow:hidden;border-radius:24px;padding:1rem 1.5rem;background:linear-gradient(110deg,#70558e,#302638);color:white}
+.area-overview-banner img {position:absolute;z-index:-2;inset:0 0 0 auto;width:69%;height:100%;object-fit:cover}
+.area-overview-banner::after {content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(270deg,rgba(30,24,37,0),rgba(30,24,37,.86) 75%)}
+.area-overview-banner h1 {font-size:clamp(1.5rem,4vw,2.4rem);margin:0;color:inherit}
+.area-overview-banner p {margin:.25rem 0 .7rem;color:inherit}
+.area-overview-banner .area-overview-secondary {background:#302638;color:white}
+.area-overview-metrics,.area-overview-body {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.area-overview-metrics button {display:grid;text-align:left;padding:1rem;gap:.4rem;overflow-wrap:anywhere}
+.area-overview-metrics button strong {font-size:clamp(1rem,3.2vw,1.6rem)}
+.area-overview-body {grid-template-columns:repeat(2,minmax(0,1fr))}
+.area-overview-body h2 {font-size:1.12rem}
+.area-overview-bar {display:grid;grid-template-columns:1fr auto;width:100%;min-height:44px;text-align:left;gap:4px;padding:6px 0;background:none;color:inherit}
+.area-overview-bar i {grid-column:1 / -1;height:6px;background:var(--new-line);overflow:hidden;border-radius:10px}
+.area-overview-bar i b {display:block;height:100%;background:var(--new-primary)}
+.area-overview-body .activity-row {min-height:44px}
+@media(max-width:767px) {
+ .area-overview-banner {min-height:150px;padding:.75rem 1rem}
+ .area-overview-metrics button {padding:.6rem}
+ .area-overview-body {grid-template-columns:minmax(0,1fr)}
+ .mobile-workspace-nav button {min-height:44px;min-width:0}
+}
+
+.b44-more {padding:1rem}
+.b44-more > :not(summary) {margin-top:1rem}
+.b44-more summary {min-height:44px;cursor:pointer;align-content:center;font-weight:700}
+.b44-home-choices {display:grid;gap:.6rem}
+.b44-home-choices label {display:flex;align-items:center;gap:.6rem;min-height:44px}
+.b44-opportunity-extra {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:767px) {
+ .b44-home .home-info-grid {display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:min(100%,23rem);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain}
+ .b44-home .home-info-card {min-width:0;scroll-snap-align:start}
+ .b44-home .b44-opportunity-extra {grid-template-columns:1fr}
+}
+
+.invoice-summary {border:1px solid var(--new-line);border-radius:16px;padding:.5rem .8rem}
+.invoice-summary summary {min-height:44px;align-content:center;cursor:pointer;font-weight:700}
+.invoice-status-chips,.invoice-age-choices {display:flex;flex-wrap:wrap;gap:.45rem}
+.invoice-status-chips button,.invoice-age-choices button {min-height:44px}
+.invoice-status-chips button[aria-pressed=true],.invoice-age-choices button[aria-pressed=true] {background:var(--new-plum);color:white}
+.invoice-age-choices {margin-block:.6rem}
+.invoice-age-choices button {display:grid;text-align:left}
+
+.work-gantt {min-width:0}
+.work-gantt-scroll {max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.work-gantt-controls {align-items:end;flex-wrap:wrap}
+.work-gantt-bar {cursor:grab;outline-offset:3px}
+.work-gantt-handle {cursor:ew-resize}
+.work-gantt-phone {display:none}
+.work-gantt-full,.work-gantt-detail {inset:0;margin:auto;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);width:min(100%,32rem);overflow:auto;padding:1rem;border:1px solid var(--new-line);border-radius:18px;background:var(--new-soft);color:var(--new-plum)}
+.work-gantt-full {width:calc(100vw - 24px)}
+.work-gantt-full::backdrop,.work-gantt-detail::backdrop {background:#302638a8}
+@media(max-width:767px) {
+ .work-gantt-desktop {display:none}
+ .work-gantt-phone {display:grid;gap:.6rem}
+ .work-gantt-phone button {min-height:44px}
+ .work-gantt-full {width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+}
+
+.expense-register,.expense-month {display:grid;gap:.65rem;min-width:0}
+.expense-month h2,.expense-total {display:flex;justify-content:space-between;gap:.6rem;background:var(--new-soft);font-size:.95rem;padding:.65rem;z-index:1}
+.expense-month h2 {position:sticky;top:0}
+.expense-total {position:sticky;bottom:0;border-radius:12px}
+.expense-card {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.65rem;align-items:center;padding:.75rem;touch-action:pan-y}
+.expense-card h3,.expense-card p {margin:0;overflow-wrap:anywhere}
+.expense-card > strong {text-align:right}
+.expense-card .button-row {grid-column:2/-1;flex-wrap:wrap}
+.expense-card button {min-height:44px}
+.expense-summary-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.expense-summary-grid svg {width:100px;height:100px}
+.expense-month-bar {display:grid;gap:.35rem;padding:.3rem 0}
+.expense-month-bar progress {width:100%}
+@media(max-width:767px) {
+ .expense-total {bottom:66px}
+ .expense-card .button-row {grid-column:1/-1}
+ .expense-summary-grid {grid-template-columns:minmax(0,1fr)}
+}
+
+.smart-intake-review {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.smart-intake-review blockquote,.smart-intake-review pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.smart-intake-review button {min-height:44px}
+@media(max-width:767px) {.smart-intake-review {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:767px) {
+ .sima-new-look .expense-register button.btn,.sima-new-look .expense-register button.text-btn {min-height:44px!important}
+}
+
+.crm-browser-controls {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.65rem}
+.crm-segments,.crm-stage-chips {display:flex;gap:.35rem;min-width:0}
+.crm-segments button {border-radius:12px;padding:.4rem .6rem;background:var(--new-soft);color:var(--new-plum);min-height:44px}
+.crm-segments button[aria-pressed=true],.crm-stage-chips button[aria-pressed=true] {background:var(--new-plum);color:white}
+.crm-stage-chips {overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:.25rem}
+.crm-stage-chips button {flex:none;min-height:44px}
+.crm-stage-chips small {display:block}
+.crm-list-card {display:flex;justify-content:space-between;align-items:center;padding:.7rem;border-radius:14px;gap:.6rem;overflow-wrap:anywhere}
+.crm-floating-add {display:none}
+@media(max-width:767px) {
+ .crm-browser-controls {display:grid;position:sticky;top:0;z-index:3;background:var(--new-soft);padding:.35rem;grid-template-columns:minmax(0,1fr)}
+ .crm-segments {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.15rem}
+ .crm-segments button {font-size:clamp(.68rem,2.6vw,.86rem);padding:.25rem .12rem;overflow-wrap:normal}
+ .crm-stage-chips .crm-all-stages {display:none}
+ .sima-new-look .crm-stage-chips button,.sima-new-look .crm-workspace .crm-card,.sima-new-look .crm-list-card .btn {min-height:44px!important}
+ .crm-list-card {align-items:flex-start;flex-wrap:wrap}
+ .crm-floating-add {display:flex;position:fixed;right:1.1rem;bottom:calc(4.8rem + env(safe-area-inset-bottom));z-index:17;min-height:44px!important}
+ .crm-lead-sheet {margin:auto auto 0;max-width:100vw;width:100vw;border-radius:20px 20px 0 0}
+}

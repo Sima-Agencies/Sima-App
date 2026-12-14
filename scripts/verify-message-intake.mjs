@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {extract,normalize,normalPhone} from '../lib/intake/message.ts';
+const raw='[12/12/2026, 09:14] Sipho: Please send a quote for the work.\nMy budget is R2 500.\n12/12/2026, 9:16 PM - SIMA: I will review it.\n12/12/2026, 21:18 - Sipho: Use 082 123 4567. Friday works for me. Other options are 2.5k and r 1,200.50.\n<Media omitted>';
+const messages=normalize(raw);
+assert.equal(messages.length,3);
+assert.equal(messages[1].time,'21:16');
+assert.match(messages[0].text,/\nMy budget/);
+assert.equal(normalPhone('082 123 4567'),'+27821234567');
+const result=extract(raw,{today:'2026-12-12',owner:'SIMA'});
+assert.equal(result.intent,'quote');
+assert.equal(result.customer.name,'Sipho');
+assert.equal(result.customer.phone,'+27821234567');
+assert.deepEqual(result.amounts.map(item=>item.value),[2500,2500,1200.5]);
+assert.equal(result.dates[0].value,'2026-12-18');
+assert.equal(extract('Please follow up next week, kuseni.',{today:'2026-12-12',owner:'SIMA'}).dates.length,0,'Ambiguous dates require review');
+console.log('PASS: exported message formats, multiline text, rand amounts, SA phone numbers and reviewable dates.');

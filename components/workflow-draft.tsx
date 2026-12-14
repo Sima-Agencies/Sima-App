@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from './after-mount';
 import {useRef,useState,useEffect} from 'react';
 import {Sparkles} from 'lucide-react';
 import {isDraftKind,draftFields} from '../lib/draft-workflows';
@@ -9,10 +10,9 @@ export function WorkflowDraft({kind,context,readOnly,onUse}:Props){
   const [brief,setBrief]=useState(''),[draft,setDraft]=useState<Record<string,string>|null>(null);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
   const pending=useRef<AbortController|null>(null);
-  useEffect(()=>{
-    pending.current?.abort();setDraft(null);setBusy(false);setMessage('');
-    return ()=>pending.current?.abort();
-  },[context,kind]);
+  useEffect(()=>afterMount(()=>{
+    setDraft(null);setBusy(false);setMessage('');
+  },()=>pending.current?.abort()),[context,kind]);
   if(readOnly||!isDraftKind(kind))return null;
   async function generate(){
     if(!isDraftKind(kind))return;

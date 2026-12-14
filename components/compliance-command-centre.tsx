@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from './after-mount';
 import {useEffect,useState} from 'react';
 import {ShieldCheck,FileText,Upload,Download,ArrowUpRight,Plus,Check,CheckCircle2,Clock,AlertTriangle,HelpCircle,ExternalLink,Calendar,User,FolderOpen,FileCheck,FileSpreadsheet} from 'lucide-react';
 import type {Workspace} from '../lib/workspace';
@@ -53,7 +54,7 @@ export function ComplianceCommandCentre({data,workspace,role,save,onOpen}:{data:
   }
  }
 
- useEffect(()=>{loadFiles();},[workspace]);
+ useEffect(()=>afterMount(()=>{void loadFiles();}),[workspace]);
 
  const insight=businessInsight(data,files,reviewSchema.parse({}));
  const today=new Date().toISOString().slice(0,10);
@@ -64,7 +65,7 @@ export function ComplianceCommandCentre({data,workspace,role,save,onOpen}:{data:
  const verifiedRequirements=data.compliance.filter(c=>c.status==='verified'&&c.fileId&&files.some(f=>f.id===c.fileId)).length;
  const missingRequirements=totalRequirements-documentedRequirements;
  const needsReviewCount=data.compliance.filter(c=>c.status==='needs_review'||(c.reviewDate&&c.reviewDate<today)).length;
- const upcomingExpiries=data.compliance.filter(c=>c.reviewDate&&c.reviewDate>=today&&c.reviewDate<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)).length;
+ const upcomingExpiries=data.compliance.filter(c=>c.reviewDate&&c.reviewDate>=today&&c.reviewDate<=new Date(Date.parse(today+'T12:00:00Z')+30*86400000).toISOString().slice(0,10)).length;
  const readinessPercentage=totalRequirements>0?Math.round((documentedRequirements/totalRequirements)*100):0;
 
  async function toggleItemCompletion(id:string){

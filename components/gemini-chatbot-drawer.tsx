@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from './after-mount';
 
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -65,15 +66,14 @@ export function GeminiChatbotDrawer({
   useEffect(()=>{
     if(!isOpen)return;
     let active=true;
-    setService('checking');
-    setCloudReply('pending');
+    const cancelRead=afterMount(()=>{setService('checking');setCloudReply('pending');});
     deviceAIAvailability().then(value=>{if(active)setDevice(value);});
     fetch('/api/ai/chat').then(async r=>{
       if(!r.ok)throw Error();
       const status=await r.json() as {configured:boolean};
       if(active)setService(status.configured?'ready':'unconfigured');
     }).catch(()=>{if(active)setService('unavailable');});
-    return ()=>{active=false;activeRequest.current?.abort();setLoading(false);};
+    return ()=>{cancelRead();active=false;activeRequest.current?.abort();setLoading(false);};
   },[isOpen]);
   const local=device!=='unavailable';
   const canChat=local||service==='ready';

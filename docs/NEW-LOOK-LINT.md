@@ -1,6 +1,6 @@
-# Outstanding lint errors
+# Historical lint baseline
 
-Current full lint run: 68 errors. These remain a release limitation; no rule is disabled to hide them.
+The original release audit reported 68 errors. The follow-up cleared all lint errors without disabling rules. The table below records the original findings.
 
 React effect and ref errors require further component refactors and behavior checks. JSX and legacy link rules also remain. The invoice, graphic and tender editor fixes are complete; the full list below records the remaining work.
 

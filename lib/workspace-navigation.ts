@@ -1,5 +1,5 @@
 // Presentation only: existing view identifiers and stored business records remain unchanged.
-export const workspaceViews=['home','manage','build','finance','crm','operations','tasks','jobs','projects','brand','create','assets','website','compliance','growth','advisory','profile','connections','desk','connect','performance','notifications','automations','search'] as const;
+export const workspaceViews=['home','manage','build','finance','crm','operations','tasks','jobs','projects','brand','create','assets','website','compliance','growth','advisory','profile','connections','desk','connect','performance','notifications','automations','search','intake','inbox'] as const;
 export type WorkspaceView=typeof workspaceViews[number];
 export type Area='home'|'manage'|'build'|'compliance'|'grow'|'business'|'protect';
 export type Destination={view:WorkspaceView,label:string,description:string,tab?:string};
@@ -31,19 +31,23 @@ export function areaFor(view:WorkspaceView,tab=''):Area{
  if(['growth','advisory'].includes(view))return 'grow';
  return 'business';
 }
-export function viewLabel(view:WorkspaceView){return ({home:'Home',manage:'Manage',build:'Build',operations:'Work',jobs:'Job cards',growth:'Tenders',compliance:'Compliance',profile:'Business profile',connections:'Connected services',connect:'Service request',desk:'Help Desk',performance:'Financial analysis',automations:'Reminder rules',notifications:'Notifications',search:'Search',tasks:'Tasks',projects:'Projects & timeline',finance:'Finance',crm:'Sales',create:'Create',assets:'Files & assets',brand:'Brand kit & design',website:'Web & domain',advisory:'Support organisations'} satisfies Record<WorkspaceView,string>)[view]}
+export function viewLabel(view:WorkspaceView){return ({home:'Home',manage:'Manage',build:'Build',operations:'Work',jobs:'Job cards',growth:'Tenders',compliance:'Compliance',profile:'Business profile',connections:'Connected services',connect:'Service request',desk:'Help Desk',performance:'Financial analysis',automations:'Reminder rules',notifications:'Notifications',search:'Search',intake:'Smart intake',inbox:'Smart Inbox',tasks:'Tasks',projects:'Projects & timeline',finance:'Finance',crm:'Sales',create:'Create',assets:'Files & assets',brand:'Brand kit & design',website:'Web & domain',advisory:'Support organisations'} satisfies Record<WorkspaceView,string>)[view]}
 
 // The five everyday components are presentation only. Historical view URLs and
 // the existing workspace schema remain intact for saved links and records.
 export const homeNavigation={id:'home',label:'Home',view:'home',items:[]} as const;
 export const coreNavigation=[
- {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Invoices',label:'Invoices'},{view:'finance',tab:'Quotations',label:'Quotations'},{view:'finance',tab:'Scan documents',label:'Documents & signing'},{view:'finance',tab:'Expenses & purchases',label:'Expenses'},{view:'finance',tab:'Tax filings',label:'Tax filings'}]},
- {id:'sales',label:'Sales',description:'Find leads, serve customers and take bookings.',view:'crm',items:[{view:'crm',tab:'Leads',label:'Leads & customers'},{view:'crm',tab:'Bookings',label:'Bookings'},{view:'crm',tab:'Point of sale',label:'Point of sale'}]},
- {id:'operations',label:'Work',description:'Job cards, tasks and timelines.',view:'jobs',items:[{view:'jobs',label:'Job cards'},{view:'operations',tab:'Email summaries',label:'Email reader'},{view:'operations',tab:'Daily records',label:'Daily records'}]},
- {id:'grow',label:'Tenders',description:'Tenders, compliance and business support.',view:'growth',items:[{view:'growth',tab:'Tenders',label:'Tender feed'},{view:'growth',tab:'Opportunities',label:'Support organisations'},{view:'compliance',label:'Compliance'}]},
- {id:'create',label:'Create',description:'Designs, documents and your brand.',view:'create',items:[{view:'create',tab:'Graphics',label:'Design templates'},{view:'brand',label:'Brand kit & design'},{view:'assets',label:'Files & assets'},{view:'website',label:'Web, domain & SEO'}]},
+ homeNavigation,
+ {id:'finance',label:'Finance',description:'Quotes, invoices and cash flow.',view:'finance',items:[{view:'finance',tab:'Overview',label:'Overview'},{view:'finance',tab:'Customers',label:'Customers'},{view:'finance',tab:'Invoices',label:'Invoices'},{view:'finance',tab:'Quotations',label:'Quotations'},{view:'finance',tab:'Scan documents',label:'Documents & signing'},{view:'finance',tab:'Expenses & purchases',label:'Expenses'},{view:'finance',tab:'Tax filings',label:'Tax filings'},{view:'finance',tab:'Cash planning',label:'Cash planning'}]},
+ {id:'sales',label:'Sales',description:'Find leads, serve customers and take bookings.',view:'crm',items:[{view:'crm',tab:'Overview',label:'Overview'},{view:'crm',tab:'Leads',label:'Leads & customers'},{view:'crm',tab:'Bookings',label:'Bookings'},{view:'crm',tab:'Point of sale',label:'Point of sale'}]},
+ {id:'operations',label:'Work',description:'Job cards, tasks and timelines.',view:'jobs',items:[{view:'jobs',tab:'Overview',label:'Overview'},{view:'jobs',tab:'Job cards',label:'Job cards'},{view:'jobs',tab:'My tasks',label:'My tasks'},{view:'jobs',tab:'Timeline',label:'Timeline'},{view:'inbox',label:'Smart Inbox'},{view:'intake',label:'Smart intake'},{view:'operations',tab:'Daily records',label:'Daily records'}]},
+ {id:'grow',label:'Tenders',description:'Tenders, compliance and business support.',view:'growth',items:[{view:'growth',tab:'Overview',label:'Overview'},{view:'growth',tab:'Tenders',label:'Tender feed'},{view:'growth',tab:'Opportunities',label:'Support organisations'},{view:'compliance',label:'Compliance'}]},
+ {id:'create',label:'Create',description:'Designs, documents and your brand.',view:'create',items:[{view:'create',tab:'Overview',label:'Overview'},{view:'create',tab:'Graphics',label:'Design templates'},{view:'brand',label:'Brand kit & design'},{view:'assets',label:'Files & assets'},{view:'website',label:'Web, domain & SEO'}]},
+ {id:'profile',label:'Profile',description:'Your business details and settings.',view:'profile',items:[{view:'profile',tab:'Overview',label:'Overview'},{view:'profile',tab:'Business details',label:'Business details'}]},
 ] as const;
-export const primaryNavigation=[homeNavigation,...coreNavigation] as const;
+export const primaryNavigation=coreNavigation.filter(item=>item.id!=='profile');
+export const mobileNavigation=coreNavigation.filter(item=>item.id==='home'||item.id==='finance'||item.id==='sales'||item.id==='create'||item.id==='profile')
+ .sort((a,b)=>['home','finance','create','sales','profile'].indexOf(a.id)-['home','finance','create','sales','profile'].indexOf(b.id));
 export type CoreArea=typeof coreNavigation[number]['id'];
 export function coreAreaFor(view:WorkspaceView,tab=''):CoreArea|null{
  if(view==='create'&&['Quotations','Invoices','Receipts'].includes(tab))return 'finance';
@@ -51,7 +55,9 @@ export function coreAreaFor(view:WorkspaceView,tab=''):CoreArea|null{
  if(['create','build','brand','assets','website'].includes(view))return 'create';
  if(['finance','performance'].includes(view))return 'finance';
  if(view==='crm')return 'sales';
- if(['operations','manage','tasks','jobs','projects'].includes(view))return 'operations';
+ if(view==='profile')return 'profile';
+ if(view==='home')return 'home';
+ if(['operations','manage','tasks','jobs','projects','intake','inbox'].includes(view))return 'operations';
  if(['growth','advisory','compliance'].includes(view))return 'grow';
  return null;
 }

@@ -2,8 +2,15 @@ import {z} from 'zod';
 import type {Workspace} from './workspace.ts';
 import {invoiceAmounts,type InvoiceDetails} from './business-suite.ts';
 export const crmStages=['New lead','Contacted','Qualified','Proposal','Won','Lost'] as const;
-export const crmDealSchema=z.object({id:z.string().min(1).max(100),title:z.string().trim().min(1).max(200),contactId:z.string().max(100).default(''),stage:z.enum(crmStages).default('New lead'),value:z.number().min(0).max(1e12).default(0),source:z.string().max(200).default(''),nextFollowUp:z.string().regex(/^(|\d{4}-\d{2}-\d{2})$/).default(''),projectId:z.string().max(100).default(''),quoteId:z.string().max(100).default(''),notes:z.string().max(4000).default(''),createdAt:z.string().max(40),activities:z.array(z.object({id:z.string().max(100),kind:z.enum(['Note','Call','Email','Meeting','Stage change']),body:z.string().min(1).max(2000),at:z.string().max(40)})).max(200).default([])});
+export const crmDealSchema=z.object({sourceRef:z.string().max(100).optional(),id:z.string().min(1).max(100),title:z.string().trim().min(1).max(200),contactId:z.string().max(100).default(''),stage:z.enum(crmStages).default('New lead'),value:z.number().min(0).max(1e12).default(0),source:z.string().max(200).default(''),nextFollowUp:z.string().regex(/^(|\d{4}-\d{2}-\d{2})$/).default(''),projectId:z.string().max(100).default(''),quoteId:z.string().max(100).default(''),notes:z.string().max(4000).default(''),createdAt:z.string().max(40),activities:z.array(z.object({id:z.string().max(100),kind:z.enum(['Note','Call','Email','Meeting','Stage change']),body:z.string().min(1).max(2000),at:z.string().max(40)})).max(200).default([])});
 export type CrmDeal=z.infer<typeof crmDealSchema>;
+export const crmPipelineStages=[
+ {key:'New lead',label:'New'},{key:'Contacted',label:'Contacted'},{key:'Proposal',label:'Quoted'},
+ {key:'Won',label:'Won'},{key:'Lost',label:'Lost'},
+] as const;
+export function crmPipelineStage(stage:CrmDeal['stage']){return stage==='Qualified'?'Contacted':stage;}
+export function crmStageLabel(stage:CrmDeal['stage']){return crmPipelineStages.find(item=>item.key===crmPipelineStage(stage))?.label||stage;}
+
 export function crmSummary(deals:CrmDeal[]){const closed=deals.filter(d=>['Won','Lost'].includes(d.stage));return {open:deals.filter(d=>!['Won','Lost'].includes(d.stage)).length,pipeline:deals.filter(d=>!['Won','Lost'].includes(d.stage)).reduce((n,d)=>n+d.value,0),won:deals.filter(d=>d.stage==='Won').reduce((n,d)=>n+d.value,0),winRate:closed.length?Math.round(closed.filter(d=>d.stage==='Won').length/closed.length*100):null};}
 export function crmFollowUp(data:Workspace,deal:CrmDeal):Workspace{
  if(data.jobs.some(j=>j.tasks.some(t=>t.source?.category==='crm'&&t.source.id===deal.id&&!t.done)))return data;

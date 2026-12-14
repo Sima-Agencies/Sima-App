@@ -13,6 +13,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
+    "test:responsive": "node --experimental-strip-types scripts/verify-responsive.mjs",
     "test:unit": "node scripts/verify-unit.mjs",
     "test:workspace": "node --experimental-strip-types scripts/verify-regressions.mjs",
     "db:init:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute site-creator-d1 --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_absent_korath.sql",
@@ -61,6 +62,7 @@
     "eslint": "9.39.4",
     "eslint-config-next": "16.3.4",
     "json-rpc-2.0": "1.7.1",
+    "playwright": "^1.66.0",
     "raw-body": "3.0.2",
     "react-server-dom-webpack": "19.2.6",
     "tailwindcss": "4.2.1",
@@ -77,4 +79,3 @@
     }
   }
 }
-

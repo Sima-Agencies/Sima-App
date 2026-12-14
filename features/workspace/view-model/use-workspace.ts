@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from '../../../components/after-mount';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emptyWorkspace, type Brand, type Workspace } from '../../../lib/workspace';
@@ -42,7 +43,7 @@ export function useWorkspace(publicDemo: boolean) {
     return snapshot.role;
   }, [publicDemo]);
 
-  useEffect(() => { reload().catch(error => setFailure(error instanceof Error ? error.message : 'Unable to load workspace.')); }, [reload]);
+  useEffect(() => afterMount(() => { reload().catch(error => setFailure(error instanceof Error ? error.message : 'Unable to load workspace.')); }), [reload]);
 
   const save = useCallback(async (next: Workspace) => {
     if (!['owner', 'editor'].includes(role)) return false;

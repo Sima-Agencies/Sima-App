@@ -1,9 +1,10 @@
 'use client';
 import {useState,useEffect,useRef} from 'react';
+import {formatDate} from '../lib/format';
 import {WorkspaceMetrics} from './workspace-metrics';
 import {QuickLead} from './quick-lead';
 import {invoiceAmounts,invoiceState} from '../lib/business-suite';
-import {crmStages,newCrmDeal,crmDealSchema,crmSummary,crmFollowUp,type CrmDeal} from '../lib/crm';
+import {crmStages,crmPipelineStages,crmPipelineStage,crmStageLabel,newCrmDeal,crmDealSchema,crmSummary,crmFollowUp,type CrmDeal} from '../lib/crm';
 import type {Workspace} from '../lib/workspace';
 import {money} from '../lib/workspace';
 import {
@@ -30,7 +31,8 @@ export function CrmWorkspace({
  onOpen,
  onCreateDocument,
  onAddCustomer,
- onEditCustomer
+ onEditCustomer,
+ initialLayout='Pipeline'
 }:{
  data:Workspace,
  save:(w:Workspace)=>Promise<boolean>,
@@ -38,16 +40,19 @@ export function CrmWorkspace({
  onOpen:(view:string,tab?:string)=>void,
  onCreateDocument?:(kind:'quote'|'invoice',customerId:string)=>void,
  onAddCustomer?:()=>void,
- onEditCustomer?:(id:string)=>void
+ onEditCustomer?:(id:string)=>void,
+ initialLayout?:'Pipeline'|'Contacts'
 }){
  const [edit,setEdit]=useState<CrmDeal|null>(null);
  const [query,setQuery]=useState('');
- const [pipelineStage,setPipelineStage]=useState<string>(()=>{const requested=typeof window==='undefined'?'':new URLSearchParams(window.location.search).get('stage');return requested&&crmStages.includes(requested as typeof crmStages[number])?requested:crmStages[0]});
- const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'|'Add lead'>('Pipeline');
+ const [pipelineStage,setPipelineStage]=useState<string>(()=>{const requested=typeof window==='undefined'?'':new URLSearchParams(window.location.search).get('stage');return requested&&crmStages.includes(requested as typeof crmStages[number])?crmPipelineStage(requested as CrmDeal['stage']):crmStages[0]});
+ const [layout,setLayout]=useState<'Pipeline'|'List'|'Contacts'|'Follow-ups'|'CustomerJourney'|'Add lead'>(initialLayout);
  const [selectedContactId,setSelectedContactId]=useState<string>('');
  const [showStatement,setShowStatement]=useState(false);
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
+ const [limit,setLimit]=useState(20);
+ const quickLead=useRef<HTMLDialogElement>(null);
  const [activity,setActivity]=useState('');
  const [activityKind,setActivityKind]=useState<CrmDeal['activities'][number]['kind']>('Note');
 
@@ -121,12 +126,13 @@ export function CrmWorkspace({
    {layout==='Add lead'&&<QuickLead data={data} save={save} readOnly={readOnly} onOpen={onOpen}/>}
 
    {/* Layout Selector and Search */}
-   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'12px'}}>
-    <div className="view-tabs" style={{margin:0}}>
-     {(['Pipeline','List','Contacts','CustomerJourney','Follow-ups','Add lead'] as const).map(v=>(
+   <div className="crm-browser-controls">
+    <div className="crm-segments" aria-label="Sales records">
+     {(['Pipeline','List','Contacts','CustomerJourney','Follow-ups'] as const).map(v=>(
       <button
        key={v}
        className={layout===v?'active':''}
+       aria-pressed={layout===v}
        onClick={()=>{
         setLayout(v);
         if(v==='CustomerJourney'&&!selectedContactId&&data.contacts.length){
@@ -134,12 +140,12 @@ export function CrmWorkspace({
         }
        }}
       >
-       {v==='CustomerJourney'?'Customer Journey (History)':v}
+       {v==='CustomerJourney'?'Journey':v}
       </button>
      ))}
     </div>
 
-    <label className="search" style={{margin:0,minWidth:'240px'}}>
+    <label className="search" style={{margin:0,minWidth:0}}>
      <Search size={16}/>
      <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search leads, contacts, deals…"/>
     </label>
@@ -205,7 +211,7 @@ export function CrmWorkspace({
            <div key={d.id} style={{padding:'8px 10px',background:'#f9fafb',borderRadius:'6px',fontSize:'12px'}}>
             <b style={{color:'#30283b'}}>{d.title}</b>
             <div style={{display:'flex',justifyContent:'space-between',marginTop:'4px',color:'#6b7280'}}>
-             <span>Stage: {d.stage}</span>
+             <span>Stage: {crmStageLabel(d.stage)}</span>
              <strong>{money(d.value)}</strong>
             </div>
            </div>
@@ -269,7 +275,7 @@ export function CrmWorkspace({
        <div className="panel" style={{padding:'16px'}}>
         <h4>Deliverables</h4>
         {contactProjects.flatMap(j=>j.deliverables.map(d=><div className="activity-row" key={j.id+d.id}><span><b>{d.title}</b><small>{j.title} · {d.approved?'Approved':'Awaiting approval'}</small></span>{/^https?:\/\//i.test(d.url)&&<a className="btn small" href={d.url} target="_blank" rel="noopener noreferrer">Open deliverable ↗</a>}</div>))}
-        {!contactProjects.some(j=>j.deliverables.length)&&<p>No deliverables linked to this customer's projects yet.</p>}
+        {!contactProjects.some(j=>j.deliverables.length)&&<p>No deliverables linked to this customer&apos;s projects yet.</p>}
        </div>
        <div className="panel" style={{padding:'16px'}}>
         <h4>Relationship activity</h4>
@@ -304,7 +310,7 @@ export function CrmWorkspace({
 
      <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
       {data.contacts.filter(c=>(c.name+c.company+c.email).toLowerCase().includes(query.toLowerCase())).map(c=>(
-       <div key={c.id} className="activity-row" style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px'}}>
+       <div key={c.id} className="activity-row crm-list-card">
         <span>
          <b>{c.name} · {c.company}</b>
          <small>{c.email||'No email'} · {c.phone||'No phone'}</small>
@@ -338,20 +344,28 @@ export function CrmWorkspace({
    )}
 
    {/* Pipeline Kanban View */}
-   {layout==='Pipeline'&&<div className="pipeline-stage-picker"><label>Pipeline stage <select aria-label="Pipeline stage" value={pipelineStage} onChange={e=>setPipelineStage(e.target.value)}>{crmStages.map(stage=><option key={stage}>{stage}</option>)}<option>All stages</option></select></label><button className="btn small" disabled={pipelineStage===crmStages[crmStages.length-1]} onClick={()=>setPipelineStage(crmStages[Math.min(crmStages.length-1,Math.max(0,crmStages.indexOf(pipelineStage as typeof crmStages[number]))+1)])}>Next stage →</button></div>}
+   {layout==='Pipeline'&&<div className="crm-stage-chips" aria-label="Pipeline stages">
+    {crmPipelineStages.map(stage=>{
+     const matches=visible.filter(deal=>crmPipelineStage(deal.stage)===stage.key);
+     return <button className="btn" type="button" key={stage.key} aria-pressed={pipelineStage===stage.key} onClick={()=>setPipelineStage(stage.key)}>
+      {stage.label} <b>{matches.length}</b><small>{money(matches.reduce((total,deal)=>total+deal.value,0))}</small>
+     </button>;
+    })}
+    <button type="button" className="btn crm-all-stages" aria-pressed={pipelineStage==='All stages'} onClick={()=>setPipelineStage('All stages')}>All stages</button>
+   </div>}
    {layout==='Pipeline'&&(
     <div className="crm-pipeline" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))',gap:'14px'}}>
-     {crmStages.filter(stage=>pipelineStage==='All stages'||stage===pipelineStage).map(stage=>(
+     {crmPipelineStages.filter(stage=>pipelineStage==='All stages'||stage.key===pipelineStage).map(({key:stage,label})=>(
       <section key={stage} style={{background:'#faf9fc',borderRadius:'12px',border:'1px solid #eae5f1',padding:'14px'}}>
        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'12px',paddingBottom:'8px',borderBottom:'2px solid #ede7f5'}}>
-        <h3 style={{fontSize:'14px',margin:0,fontWeight:700,color:'#30283b'}}>{stage}</h3>
+        <h3 style={{fontSize:'14px',margin:0,fontWeight:700,color:'#30283b'}}>{label}</h3>
         <span style={{fontSize:'11px',fontWeight:700,padding:'2px 8px',borderRadius:'10px',background:'#ede7f5',color:'#746791'}}>
-         {visible.filter(d=>d.stage===stage).length}
+         {visible.filter(d=>crmPipelineStage(d.stage)===stage).length}
         </span>
        </div>
 
        <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-        {visible.filter(d=>d.stage===stage).map(d=>(
+        {visible.filter(d=>crmPipelineStage(d.stage)===stage).map(d=>(
          <button
           className="panel crm-card"
           key={d.id}
@@ -366,15 +380,15 @@ export function CrmWorkspace({
           {d.nextFollowUp&&(
            <small style={{display:'block',color:'#c2410c',fontSize:'11px',marginTop:'4px'}}>
             <Clock size={11} style={{verticalAlign:'middle',marginRight:'3px'}}/>
-            Follow up: {d.nextFollowUp}
+            Follow up: {formatDate(d.nextFollowUp)}
            </small>
           )}
          </button>
         ))}
 
-        {!visible.filter(d=>d.stage===stage).length&&(
+        {!visible.filter(d=>crmPipelineStage(d.stage)===stage).length&&(
          <div style={{padding:'20px 10px',textAlign:'center',color:'#9ca3af',fontSize:'12px',border:'1px dashed #e5e7eb',borderRadius:'8px'}}>
-          No deals in {stage}
+          No deals in {label}
          </div>
         )}
        </div>
@@ -387,18 +401,19 @@ export function CrmWorkspace({
    {['List','Follow-ups'].includes(layout)&&(
     <section className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff'}}>
      <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
-      {listed.map(d=>(
-        <div key={d.id} className="activity-row" style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'12px 14px'}}>
+      {listed.slice(0,limit).map(d=>(
+        <div key={d.id} className="activity-row crm-list-card">
          <div>
           <b style={{fontSize:'14px',color:'#30283b'}}>{d.title}</b>
           <small style={{display:'block',color:'#6b7280',marginTop:'2px'}}>
-           {data.contacts.find(c=>c.id===d.contactId)?.name||'No contact'} · Stage: {d.stage} · {money(d.value)}
-           {d.nextFollowUp&&` · Follow-up: ${d.nextFollowUp}`}
+           {data.contacts.find(c=>c.id===d.contactId)?.name||'No contact'} · Stage: {crmStageLabel(d.stage)} · {money(d.value)}
+           {d.nextFollowUp&&` · Follow-up: ${formatDate(d.nextFollowUp)}`}
           </small>
          </div>
          <button className="btn small" onClick={()=>{setActivity('');setEdit(structuredClone(d));}}>Open record ↗</button>
         </div>
        ))}
+      {listed.length>limit&&<button type="button" className="btn" onClick={()=>setLimit(limit+20)}>Show more leads</button>}
       {!listed.length&&(
        <div style={{padding:'24px',textAlign:'center',color:'#888'}}>{layout==='Follow-ups'?'No open deals with scheduled follow-ups.':'No matching CRM records found.'}</div>
       )}
@@ -406,6 +421,12 @@ export function CrmWorkspace({
     </section>
    )}
 
+   {!readOnly&&<><button type="button" className="btn lime crm-floating-add" onClick={()=>quickLead.current?.showModal()}><Plus size={18}/>Add lead</button>
+    <dialog ref={quickLead} className="work-gantt-detail crm-lead-sheet" aria-label="Add lead">
+     <div className="button-row"><button type="button" className="btn" onClick={()=>quickLead.current?.close()}>Close</button>
+      <button type="button" className="btn" onClick={()=>{quickLead.current?.close();onOpen('intake')}}>Paste a message</button></div>
+     <QuickLead data={data} save={save} readOnly={readOnly} onOpen={onOpen} manual onSaved={()=>{quickLead.current?.close();setMessage('Lead saved.');setLayout('Pipeline');setPipelineStage('New lead')}}/>
+    </dialog></>}
    {/* Edit/Create Deal Modal Panel */}
    {edit&&(
     <section ref={editorRef} aria-label="Deal editor" className="panel form-panel" style={{borderRadius:'14px',padding:'24px',background:'#fff',border:'2px solid #746791'}}>

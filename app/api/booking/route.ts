@@ -1,7 +1,10 @@
-import {env} from 'cloudflare:workers';
+import {env,waitUntil} from 'cloudflare:workers';
+import {bookingOwnerEmail,runBookingDelivery} from '../../../lib/booking-delivery';
+import {emailConfigured} from '../../../lib/email-delivery';
 import {z} from 'zod';
 import {getChatGPTUser} from '../../chatgpt-auth';
 import {bookingSettingsSchema,bookingStartAllowed,bookableServices,endOfSlot,manualBookingServices} from '../../../lib/booking';
+import {expandStoredWorkspace} from '../../../lib/workspace-storage';
 import {workspaceSchema} from '../../../lib/workspace';
 import {resolveWorkspace} from '../../../lib/workspace-access';
 import {isSameOrigin,readBoundedJson} from '../../../lib/request-security';
@@ -22,10 +25,14 @@ export async function GET(request:Request){
    row=await select();
   }
   const bookings=await db.prepare("SELECT id,start_at AS startAt,end_at AS endAt,name,email,phone,service,notes,status,created_at AS createdAt FROM sima_bookings WHERE workspace_id=? AND start_at>=? ORDER BY start_at LIMIT 300").bind(key,new Date(Date.now()-30*86400000).toISOString().slice(0,10)).all();
+  const delivery=await db.prepare(`SELECT e.body_ref AS bookingId,e.kind,e.status,e.attempts,e.last_error AS lastError,e.sent_at AS sentAt
+   FROM email_outbox e JOIN sima_bookings b ON b.id=e.body_ref AND b.workspace_id=e.workspace_id
+   WHERE e.workspace_id=? AND b.start_at>=? ORDER BY b.start_at LIMIT 600`)
+   .bind(key,new Date(Date.now()-30*86400000).toISOString().slice(0,10)).all();
   const saved=await db.prepare('SELECT data FROM sima_workspaces WHERE user_id=?').bind(key).first<{data:string}>();
-  let workspace;try{if(saved)workspace=workspaceSchema.safeParse(JSON.parse(saved.data)).data}catch{/* Keep manual services if an older workspace needs repair. */}
+  let workspace;try{if(saved)workspace=workspaceSchema.safeParse(expandStoredWorkspace(JSON.parse(saved.data))).data}catch{/* Keep manual services if an older workspace needs repair. */}
   const config=row?settings(row):bookingSettingsSchema.parse({});
-  return Response.json({settings:{...config,services:bookableServices(workspace,config.services)},manualServices:manualBookingServices(workspace,config.services),url:row?new URL('/book/'+row.token,request.url).href:'',bookings:bookings.results},{headers:{'Cache-Control':'no-store'}});
+  return Response.json({settings:{...config,services:bookableServices(workspace,config.services)},manualServices:manualBookingServices(workspace,config.services),url:row?new URL('/book/'+row.token,request.url).href:'',bookings:bookings.results,delivery:delivery.results,emailConfigured:emailConfigured()},{headers:{'Cache-Control':'no-store'}});
  }catch(error){return Response.json({error:error instanceof Error?error.message:'Unable to load bookings.'},{status:403});}
 }
 
@@ -40,8 +47,22 @@ export async function PUT(request:Request){
 
 export async function PATCH(request:Request){
  if(!isSameOrigin(request))return Response.json({error:'Invalid origin.'},{status:403});
- try{const {key}=await access(request,true),input=z.union([z.object({id:z.string().uuid(),action:z.literal('reschedule'),startAt:z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/)}),z.object({id:z.string().uuid(),action:z.literal('cancel').optional()})]).parse(await readBoundedJson(request,1000));
+ try{const {key}=await access(request,true),input=z.union([z.object({id:z.string().uuid(),action:z.literal('resend-email')}),z.object({id:z.string().uuid(),action:z.literal('reschedule'),startAt:z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/)}),z.object({id:z.string().uuid(),action:z.literal('cancel').optional()})]).parse(await readBoundedJson(request,1000));
   const db=env.DB!;
+  if(input.action==='resend-email'){
+   if(!emailConfigured())return Response.json({error:'Configure booking email in Settings first.'},{status:503});
+   const owner=await bookingOwnerEmail(db,key);
+   const now=Date.now();
+   const changed=await db.prepare(`UPDATE email_outbox SET status='pending',next_attempt_at=?,last_error='',
+    "to"=CASE WHEN kind='booking_owner' AND "to"='' THEN ? ELSE "to" END
+    WHERE workspace_id=? AND body_ref=? AND (status='failed' OR (status='pending' AND next_attempt_at>?) OR
+    (status='skipped' AND kind='booking_owner' AND ?<>'')) AND EXISTS(
+      SELECT 1 FROM sima_bookings b WHERE b.id=email_outbox.body_ref AND b.workspace_id=email_outbox.workspace_id AND b.status='booked'
+    )`).bind(now,owner,key,input.id,now,owner).run();
+   if(!changed.meta.changes)return Response.json({error:'No failed booking emails can be retried.'},{status:409});
+   waitUntil(runBookingDelivery(input.id).catch(()=>console.warn('Booking email resend failed.')));
+   return Response.json({ok:true});
+  }
   if(input.action==='reschedule'){
    const current=await db.prepare("SELECT start_at AS startAt,end_at AS endAt FROM sima_bookings WHERE id=? AND workspace_id=? AND status='booked'").bind(input.id,key).first<{startAt:string;endAt:string}>();
    const row=await db.prepare('SELECT token,enabled,weekdays,open_time,close_time,slot_minutes,notice_hours,max_days,services FROM sima_booking_schedules WHERE workspace_id=?').bind(key).first<ScheduleRow>();

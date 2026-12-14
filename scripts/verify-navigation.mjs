@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import {workspaceAreas,workspaceViews,isWorkspaceView,areaFor,viewLabel} from '../lib/workspace-navigation.ts';
+import {mobileNavigation,primaryNavigation,workspaceAreas,workspaceViews,isWorkspaceView,areaFor,viewLabel} from '../lib/workspace-navigation.ts';
 // A preservation check against the pre-restructure view contract, rather than only the new menu.
 const existing=['crm','performance','notifications','automations','finance','brand','operations','growth','desk','search','connections','home','tasks','advisory','connect','create','assets','projects','profile','website','compliance'];
 assert.deepEqual(workspaceAreas.map(a=>a.label),['Home','Manage','Build','Compliance','Tenders','My Business']);
 for(const view of existing){assert.ok(isWorkspaceView(view),`Lost legacy destination: ${view}`);assert.ok(viewLabel(view),`Missing label: ${view}`);}
 for(const area of workspaceAreas)for(const link of [{view:area.view},...area.items])assert.ok(workspaceViews.includes(link.view),`Invalid target ${link.view}`);
+assert.deepEqual(primaryNavigation.map(item=>item.label),['Home','Finance','Sales','Work','Tenders','Create']);
+assert.deepEqual(mobileNavigation.map(item=>item.label),['Home','Finance','Create','Sales','Profile']);
 assert.equal(isWorkspaceView('__proto__'),false);assert.equal(isWorkspaceView('https://example.com'),false);
 assert.equal(areaFor('operations'),'manage');assert.equal(areaFor('profile'),'business');
 assert.equal(areaFor('growth'),'grow');assert.equal(areaFor('connections'),'business');

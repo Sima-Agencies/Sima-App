@@ -25,3 +25,25 @@ export const groupMemberships=sqliteTable('sima_group_memberships',{id:text('id'
 export const businessConnections=sqliteTable('sima_business_connections',{id:text('id').primaryKey(),workspaceId:text('workspace_id').notNull(),provider:text('provider').notNull(),status:text('status').notNull(),data:text('data').notNull(),actorId:text('actor_id').notNull(),updatedAt:text('updated_at').notNull()});
 export const bookingSchedules=sqliteTable('sima_booking_schedules',{workspaceId:text('workspace_id').primaryKey(),token:text('token').notNull().unique(),enabled:integer('enabled').notNull().default(0),weekdays:text('weekdays').notNull(),openTime:text('open_time').notNull(),closeTime:text('close_time').notNull(),slotMinutes:integer('slot_minutes').notNull(),noticeHours:integer('notice_hours').notNull(),maxDays:integer('max_days').notNull(),services:text('services').notNull(),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull()});
 export const bookings=sqliteTable('sima_bookings',{id:text('id').primaryKey(),workspaceId:text('workspace_id').notNull(),startAt:text('start_at').notNull(),endAt:text('end_at').notNull(),name:text('name').notNull(),email:text('email').notNull(),phone:text('phone').notNull(),service:text('service').notNull(),notes:text('notes').notNull(),status:text('status').notNull().default('booked'),createdAt:text('created_at').notNull()},table=>[index('sima_bookings_calendar').on(table.workspaceId,table.startAt),uniqueIndex('sima_bookings_open_slot').on(table.workspaceId,table.startAt).where(sql`${table.status} = 'booked'`)]);
+export const emailOutbox=sqliteTable('email_outbox',{
+ id:text('id').primaryKey(),workspaceId:text('workspace_id').notNull(),kind:text('kind').notNull(),to:text('to').notNull(),
+ subject:text('subject').notNull(),bodyRef:text('body_ref').notNull(),status:text('status').notNull(),
+ attempts:integer('attempts').notNull().default(0),nextAttemptAt:integer('next_attempt_at'),
+ lastError:text('last_error').notNull().default(''),sentAt:integer('sent_at'),leaseId:text('lease_id'),
+},table=>[index('email_outbox_booking').on(table.workspaceId,table.bodyRef)]);
+export const leadMonitorRuns=sqliteTable('lead_monitor_runs',{
+ workspaceId:text('workspace_id').primaryKey(),nextCheckAt:integer('next_check_at').notNull(),
+});
+export const invoiceDeliveryEvents=sqliteTable('invoice_delivery_events',{
+ workspaceId:text('workspace_id').notNull(),invoiceId:text('invoice_id').notNull(),
+ kind:text('kind').notNull(),occurredAt:text('occurred_at').notNull(),
+},table=>[uniqueIndex('invoice_delivery_event_key').on(table.workspaceId,table.invoiceId,table.kind)]);
+export const intakeProposals=sqliteTable('intake_proposals',{
+ id:text('id').primaryKey(),workspaceId:text('workspace_id').notNull(),sourceHash:text('source_hash').notNull(),
+ sourceText:text('source_text').notNull(),status:text('status').notNull().default('review'),
+ createdAt:integer('created_at').notNull(),expiresAt:integer('expires_at').notNull(),
+},table=>[uniqueIndex('intake_proposal_source').on(table.workspaceId,table.sourceHash),index('intake_proposal_expiry').on(table.expiresAt)]);
+export const auditLog=sqliteTable('audit_log',{
+ id:text('id').primaryKey(),workspaceId:text('workspace_id').notNull(),actorId:text('actor_id').notNull(),
+ action:text('action').notNull(),objectRef:text('object_ref').notNull(),occurredAt:integer('occurred_at').notNull(),
+},table=>[index('audit_log_workspace').on(table.workspaceId,table.occurredAt)]);

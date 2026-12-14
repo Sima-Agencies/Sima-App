@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {emptyWorkspace,total} from '../lib/workspace.ts';
 import {appendTasks} from '../lib/task-actions.ts';
-const base='http://127.0.0.1:5178';
+const base=process.env.SIMA_TEST_ORIGIN||'http://127.0.0.1:5178';
 assert.equal((await fetch(base+'/api/workspace')).status,401,'anonymous API read denied');
 assert.equal((await fetch(base+'/api/workspace',{headers:{'oai-authenticated-user-id':'forged','oai-authenticated-user-email':'forged@example.test'}})).status,401,'local preview rejects spoofed identity');
 for(const endpoint of ['chat','task-assistant'])assert.equal((await fetch(base+'/api/ai/'+endpoint,{method:'POST',headers:{origin:base,'Content-Type':'application/json'},body:'{}'})).status,401);

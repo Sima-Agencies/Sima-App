@@ -1,5 +1,7 @@
 /* Installation shell only. Never store business pages, API responses or files. */
 const SHELL_CACHE = 'sima-phone-shell-v1';
+self.addEventListener('push',event=>event.waitUntil(self.registration.showNotification('SIMA Business Hub',{body:'Your workspace has a new update. Open SIMA to review it.',icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',tag:'sima-workspace-update',data:{url:'/business?view=notifications'}})));
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil(clients.openWindow('/business?view=notifications'))});
 const SHELL_URLS = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting()));

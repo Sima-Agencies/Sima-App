@@ -4,7 +4,7 @@ import {readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash,randomBytes} from 'node:crypto';
 
-const base='http://127.0.0.1:5178';
+const base=process.env.SIMA_TEST_ORIGIN||'http://127.0.0.1:5178';
 const find=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?find(join(dir,entry.name)):[join(dir,entry.name)]);
 const file=find('.wrangler/state/v3/d1').find(path=>path.endsWith('.sqlite')&&!path.endsWith('metadata.sqlite'));
 assert.ok(file,'Initialize local D1 first');

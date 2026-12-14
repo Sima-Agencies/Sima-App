@@ -16,6 +16,13 @@ assert.equal(forecast[0].net,0,'forecast starts at zero because no bank balance 
 assert.equal(forecast[1].income,100);
 assert.equal(forecast[1].outgoings,60);
 assert.equal(forecast[1].net,40);
+data.cashPlanning={opening:{date:'2026-12-11',amount:200},recurring:[{id:'salary',name:'Salary',kind:'salary',amount:110,day:12}]};
+const delayed=cashForecast(data,'2026-12-11',30,7);
+assert.equal(delayed[0].net,200);
+assert.equal(delayed[1].outgoings,170);
+assert.equal(delayed[1].income,0);
+assert.equal(delayed[8].income,100);
+assert.equal(delayed[8].net,130);
 data.crmDeals=[{id:'lead',title:'Website',contactId:'c1',stage:'New lead',value:3000,source:'manual',nextFollowUp:'',projectId:'',quoteId:'',notes:'',createdAt:'2026-12-01',activities:[]}];
-assert.deepEqual(pipelineStages(data).map(item=>item.count),[1,0,0,0]);
+assert.deepEqual(pipelineStages(data).map(item=>item.count),[1,0,0,0,0]);
 console.log('Home infographic calculations passed');

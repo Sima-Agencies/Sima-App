@@ -1,4 +1,5 @@
 'use client';
+import {afterMount} from '../../components/after-mount';
 import {useEffect,useRef,useState} from 'react';
 import type {Workspace} from '../../lib/workspace';
 import type {TenderSearchResult} from '../../lib/tender-search';
@@ -6,6 +7,7 @@ import type {TenderFeed} from '../../lib/tender-feed';
 import {applicationOutline,defaultTenderKeywords,isOpenTender,matchTender,tenderApplicationSchema,tenderPreferencesSchema,type TenderApplication,type TenderNotice} from '../../lib/tenders';
 
 export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean>,workspace:string,readOnly:boolean){
+ const [now]=useState(Date.now);
  const [feed,setFeed]=useState<TenderFeed|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [keywords,setKeywords]=useState(data.tenderPreferences.keywords||defaultTenderKeywords(data));
  const [province,setProvince]=useState(data.tenderPreferences.province),[alerts,setAlerts]=useState(data.tenderPreferences.alertsEnabled);
@@ -28,7 +30,7 @@ export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean
   }catch(e){setMessage(e instanceof Error?e.message:'Unable to load the saved feed.');}
   finally{if(refresh)setBusy(false);}
  }
- useEffect(()=>{void requestFeed();return ()=>searchRequest.current?.abort();},[workspace]);
+ useEffect(()=>afterMount(()=>{void requestFeed();},()=>searchRequest.current?.abort()),[workspace]);
  useEffect(()=>{
    if(readOnly)return;
    let active=true;
@@ -90,6 +92,6 @@ export function useTenders(data:Workspace,save:(data:Workspace)=>Promise<boolean
  }
  function makeOutline(){return editor?applicationOutline(data,editor):'';}
  const unseen=savedMatches.filter(n=>!data.tenderPreferences.lastSeenAt||n.publishedAt>data.tenderPreferences.lastSeenAt);
- const closing=data.tenderApplications.filter(a=>!['Submitted','Awarded','Unsuccessful','Withdrawn'].includes(a.status)&&a.notice.closesAt&&Date.parse(a.notice.closesAt)-Date.now()<7*86400000);
+ const closing=data.tenderApplications.filter(a=>!['Submitted','Awarded','Unsuccessful','Withdrawn'].includes(a.status)&&a.notice.closesAt&&Date.parse(a.notice.closesAt)-now<7*86400000);
  return {feed,busy,message,setMessage,currentLive,searching,searchStatus,searchNow,cloudReady,keywords,setKeywords:(v:string)=>{resetSearch();setKeywords(v);},province,setProvince:(v:string)=>{resetSearch();setProvince(v);},alerts,setAlerts,selected,setSelectedId,tab,setTab,editor,setEditor,matches,unseen,closing,requestFeed,persist,shortlist,savePreferences,assist,makeOutline};
 }
